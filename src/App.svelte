@@ -87,7 +87,7 @@
 
     <div class="tabs">
       <button class:active={tab === 'classic'} onclick={() => (tab = 'classic')}>Classique</button>
-      <button class:active={tab === 'multi'} onclick={() => (tab = 'multi')}>🎲 Multi</button>
+      <button class:active={tab === 'multi'} onclick={() => (tab = 'multi')}>🃏 Multi</button>
       <button class:active={tab === 'party'} onclick={() => (tab = 'party')}>🎉 Party</button>
     </div>
 
