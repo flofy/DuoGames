@@ -28,41 +28,48 @@
 </script>
 
 <div class="shell" style="--c:{game.color}">
-  <div class="stage" class:dom={game.dom}>
-    {#key round}
-      <game.component {mode} onpoint={point} />
-    {/key}
-
-    <div class="hud">
-      <Burger ingame side="right" onmenu={onexit} onrestart={again} />
-      <div class="score">
-        <span class="pill p1">{s1}</span>
-        <span class="pill p2">{s2}</span>
-      </div>
+  {#if game.standalone}
+    <div class="standalone">
+      <game.component {mode} {onexit} />
     </div>
+  {:else}
+    <div class="stage" class:dom={game.dom}>
+      {#key round}
+        <game.component {mode} onpoint={point} />
+      {/key}
 
-    {#key round}
-      <div class="intro outlined">{game.name}</div>
-    {/key}
-
-    {#if winner}
-      <div class="overlay">
-        <div class="card">
-          <div class="trophy">🏆</div>
-          <h2 class="outlined" style="color: var(--p{winner})">{name(winner)} gagne !</h2>
-          <p>{s1} – {s2}{game.target > 1 ? ` · premier à ${game.target}` : ''}</p>
-          <div class="actions">
-            <button class="primary" onclick={again}>Rejouer</button>
-            <button onclick={onexit}>Menu</button>
-          </div>
+      <div class="hud">
+        <Burger ingame side="right" onmenu={onexit} onrestart={again} />
+        <div class="score">
+          <span class="pill p1">{s1}</span>
+          <span class="pill p2">{s2}</span>
         </div>
       </div>
-    {/if}
-  </div>
+
+      {#key round}
+        <div class="intro outlined">{game.name}</div>
+      {/key}
+
+      {#if winner}
+        <div class="overlay">
+          <div class="card">
+            <div class="trophy">🏆</div>
+            <h2 class="outlined" style="color: var(--p{winner})">{name(winner)} gagne !</h2>
+            <p>{s1} – {s2}{game.target > 1 ? ` · premier à ${game.target}` : ''}</p>
+            <div class="actions">
+              <button class="primary" onclick={again}>Rejouer</button>
+              <button onclick={onexit}>Menu</button>
+            </div>
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
   .shell { height: 100%; }
+  .standalone { height: 100%; }
   .stage {
     height: 100%; position: relative; container-type: size;
     display: flex; align-items: center; justify-content: center;

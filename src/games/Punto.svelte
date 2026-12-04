@@ -1,0 +1,193 @@
+<script>
+  import {
+    createPuntoGame, drawPuntoCard, getPuntoLegalMoves, placePuntoCard,
+    passPuntoCard, choosePuntoBotMove
+  } from '../lib/punto.js';
+
+  let { mode = '1p', onexit = () => {} } = $props();
+  let playerCount = $state(2);
+  let game = $state(null);
+  let current = $derived(game ? game.players[game.currentPlayer] : null);
+  let legalMoves = $derived(game ? getPuntoLegalMoves(game) : []);
+  let humanTurn = $derived(Boolean(current && !current.isBot && !game?.gameOver));
+  let opponents = $derived(game ? game.players.slice(1) : []);
+  let localPlayers = $derived(game ? game.players.slice(0, 1) : []);
+
+  function startGame() {
+    const bots = mode === '1p' ? Array.from({ length: playerCount - 1 }, (_, i) => i + 1) : [];
+    game = drawPuntoCard(createPuntoGame(playerCount, bots));
+  }
+  function canPlay(row, col) {
+    return legalMoves.some((move) => move.row === row && move.col === col);
+  }
+  function play(row, col) {
+    if (humanTurn && canPlay(row, col)) game = placePuntoCard(game, row, col);
+  }
+  function pass() {
+    if (humanTurn && legalMoves.length === 0) game = passPuntoCard(game);
+  }
+
+  $effect(() => {
+    if (!game || game.gameOver || !current?.isBot || !current.card) return;
+    const timer = setTimeout(() => {
+      const move = choosePuntoBotMove(game);
+      game = move ? placePuntoCard(game, move.row, move.col) : passPuntoCard(game);
+    }, 700);
+    return () => clearTimeout(timer);
+  });
+</script>
+
+<div class="punto">
+  <header class="topbar">
+    <button class="nav-button" onclick={onexit} aria-label="Retour au menu">←</button>
+    <div class="brand"><strong>Punto</strong><span>Le jeu de cartes tactique</span></div>
+    {#if game}
+      <button class="nav-button" onclick={startGame} aria-label="Recommencer">↻</button>
+    {:else}
+      <span class="top-spacer"></span>
+    {/if}
+  </header>
+
+  {#if !game}
+    <section class="setup">
+      <div class="logo-card">●</div>
+      <h1>Punto</h1>
+      <p>Aligne quatre cartes de ta couleur. Recouvre les cartes plus faibles pour changer la donne.</p>
+      <div class="count-label">Nombre de joueurs</div>
+      <div class="player-count">
+        {#each [2, 3, 4] as count}
+          <button class:chosen={playerCount === count} onclick={() => (playerCount = count)}>{count}</button>
+        {/each}
+      </div>
+      <p class="mode-note">
+        {#if mode === '1p'}Tu joues contre {playerCount === 2 ? 'un bot' : 'des bots'}.
+        {:else}Tous les joueurs jouent à tour de rôle sur cet écran.{/if}
+      </p>
+      <button class="start-button" onclick={startGame}>Commencer la partie</button>
+      <p class="rules">Pose à côté d'une carte ou recouvre une valeur inférieure. Les diagonales comptent aussi.</p>
+    </section>
+  {:else}
+    <section class="arena" class:landscape-duel={game.players.length === 2}>
+      <div class="player-row opponents">
+        {#each opponents as player}
+          <div class="player-panel" class:active={game.currentPlayer === player.id}
+            class:turned={mode === '2p' && player.id > 0} style="--player-color: {player.color}">
+            <div class="player-meta">
+              <strong>{player.name}{player.isBot ? ' · IA' : ''}</strong>
+              <small>{player.deck.length} cartes</small>
+            </div>
+            {#if player.card}<span class="current-card">{player.card.number}</span>
+            {:else}<span class="card-placeholder">···</span>{/if}
+          </div>
+        {/each}
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" aria-label="Plateau Punto">
+          {#each game.board as line, row}
+            {#each line as card, col}
+              <button class="cell" class:legal={humanTurn && canPlay(row, col)}
+                disabled={!humanTurn || !canPlay(row, col)} onclick={() => play(row, col)}
+                aria-label={card ? `Ligne ${row + 1}, colonne ${col + 1}, carte ${card.number}` : `Case ${row + 1}, colonne ${col + 1}`}>
+                {#if card}
+                  <span class="piece" style="--player-color: {game.players[card.player].color}">{card.number}</span>
+                {/if}
+              </button>
+            {/each}
+          {/each}
+        </div>
+      </div>
+
+      <div class="player-row locals">
+        {#each localPlayers as player}
+          <div class="player-panel" class:active={game.currentPlayer === player.id} style="--player-color: {player.color}">
+            <div class="player-meta"><strong>{player.name}</strong><small>{player.deck.length} cartes</small></div>
+            {#if player.card}<span class="current-card">{player.card.number}</span>
+            {:else}<span class="card-placeholder">···</span>{/if}
+          </div>
+        {/each}
+      </div>
+
+      <div class="turn-status">
+        {#if game.winner !== null}<strong>{game.players[game.winner].name} gagne !</strong>
+        {:else if game.gameOver}<strong>Fin de partie · plus de cartes</strong>
+        {:else if current?.isBot}<span>L'IA réfléchit…</span>
+        {:else}<span>{current?.name}, à toi de jouer</span>{/if}
+        {#if humanTurn && legalMoves.length === 0}<button class="pass-button" onclick={pass}>Passer cette carte</button>{/if}
+      </div>
+    </section>
+
+    {#if game.gameOver}
+      <div class="result-overlay">
+        <div class="result-card">
+          <div class="trophy">🏆</div>
+          <h2>{game.winner === null ? 'Bien joué !' : `${game.players[game.winner].name} gagne !`}</h2>
+          <p>{game.moves} cartes posées</p>
+          <button class="start-button" onclick={startGame}>Rejouer</button>
+          <button class="secondary-button" onclick={() => (game = null)}>Changer les joueurs</button>
+        </div>
+      </div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .punto {
+    --ink: #1f1a2e; height: 100dvh; min-height: 0; width: 100%; overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    color: var(--ink); background: radial-gradient(circle at 50% 40%, #fff8df 0, #ffe7a0 70%, #ffd84d 100%);
+    font-family: var(--font, system-ui, sans-serif); user-select: none; -webkit-user-select: none;
+  }
+  .topbar { flex: 0 0 42px; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: min(100%,760px); margin: 0 auto; }
+  .brand { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .brand strong { font-size: 24px; font-weight: 900; letter-spacing: .5px; }
+  .brand span { margin-top: 3px; font-size: 10px; font-weight: 700; opacity: .7; }
+  .nav-button { width: 36px; height: 36px; flex: 0 0 36px; border: 2px solid var(--ink); border-radius: 11px; background: #fff; box-shadow: 0 3px 0 var(--ink); font-size: 24px; line-height: 1; font-weight: 800; }
+  .top-spacer { width: 36px; flex: 0 0 36px; }
+  .setup { width: min(100%,420px); margin: auto; padding: 18px 20px; border: 3px solid var(--ink); border-radius: 22px; background: rgba(255,255,255,.94); box-shadow: 0 7px 0 var(--ink); text-align: center; }
+  .logo-card { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 8px; border: 3px solid var(--ink); border-radius: 50%; background: #2d9cdb; color: #fff; box-shadow: 0 4px 0 var(--ink); font-size: 38px; line-height: 1; }
+  .setup h1 { margin: 0; font-size: 36px; font-weight: 900; }
+  .setup p { margin: 8px 0 16px; font-size: 14px; line-height: 1.35; font-weight: 600; }
+  .count-label { margin-bottom: 8px; font-weight: 800; }
+  .player-count { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .player-count button { padding: 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
+  .player-count button.chosen { background: #ffd84d; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .setup .mode-note { min-height: 20px; margin: 12px 0; color: #594d6e; }
+  .start-button { width: 100%; padding: 12px 16px; border: 2px solid var(--ink); border-radius: 13px; background: #ff3d7f; color: #fff; box-shadow: 0 4px 0 var(--ink); font-size: 16px; font-weight: 900; }
+  .start-button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .setup .rules { margin: 14px 0 0; font-size: 11px; opacity: .7; }
+  .arena { flex: 1; min-height: 0; width: min(100%,760px); margin: 0 auto; display: grid; grid-template-rows: minmax(36px,auto) minmax(0,1fr) minmax(36px,auto) auto; justify-items: center; align-items: center; gap: 5px; }
+  .player-row { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+  .player-panel { flex: 1; min-width: 0; max-width: 230px; min-height: 38px; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); opacity: .76; }
+  .player-panel.active { opacity: 1; outline: 3px solid var(--player-color); outline-offset: 1px; }
+  .player-panel.turned { transform: rotate(180deg); }
+  .player-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+  .player-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 900; }
+  .player-meta small { margin-top: 2px; font-size: 10px; font-weight: 700; opacity: .65; }
+  .current-card,.card-placeholder { flex: 0 0 29px; width: 29px; height: 29px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--player-color); color: #fff; font-size: 17px; font-weight: 900; box-shadow: 0 2px 0 var(--ink); }
+  .card-placeholder { background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
+  .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
+  .board { width: min(92vw,72dvh); aspect-ratio: 1; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: clamp(4px,1vw,7px); border: 3px solid var(--ink); border-radius: 15px; background: #d7c7a2; box-shadow: 0 5px 0 var(--ink); }
+  .cell { min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; aspect-ratio: 1; border: 1.5px solid rgba(31,26,46,.18); border-radius: 50%; background: rgba(255,255,255,.45); touch-action: manipulation; }
+  .cell.legal { border: 2px dashed #1b7b62; background: rgba(255,255,255,.75); }
+  .cell:disabled { cursor: default; }
+  .piece { width: 94%; height: 94%; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--player-color); color: #fff; font-size: clamp(13px,3.2vw,24px); font-weight: 900; line-height: 1; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
+  .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
+  .turn-status strong { font-size: 14px; }
+  .pass-button { padding: 4px 9px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 11px; font-weight: 800; }
+  .result-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(31,26,46,.68); }
+  .result-card { width: min(100%,320px); padding: 22px; border: 3px solid var(--ink); border-radius: 22px; background: #fff; box-shadow: 0 7px 0 var(--ink); text-align: center; }
+  .trophy { font-size: 46px; }
+  .result-card h2 { margin: 4px 0; font-size: 25px; font-weight: 900; }
+  .result-card p { margin: 0 0 16px; font-size: 13px; opacity: .7; }
+  .secondary-button { margin-top: 12px; padding: 8px; background: transparent; font-size: 12px; font-weight: 800; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .arena.landscape-duel { grid-template-columns: minmax(76px,1fr) auto minmax(76px,1fr); grid-template-rows: minmax(0,1fr); gap: 8px; }\n    .arena:not(.landscape-duel) { gap: 3px; }\n    .arena:not(.landscape-duel) .board { width: min(52dvh,45vw); }\n    .arena:not(.landscape-duel) .player-panel { min-height: 32px; }
+    .landscape-duel .opponents { grid-column: 1; grid-row: 1; flex-direction: column; }
+    .landscape-duel .board-wrap { grid-column: 2; grid-row: 1; }
+    .landscape-duel .locals { grid-column: 3; grid-row: 1; }
+    .landscape-duel .player-panel { width: 100%; min-height: 78px; flex-direction: column; justify-content: center; }
+    .landscape-duel .board { width: min(72dvh,58vw); }
+  }
+</style>
