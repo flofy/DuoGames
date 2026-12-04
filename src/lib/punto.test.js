@@ -14,7 +14,7 @@ describe('Punto: deck and placement', () => {
     expect(game.players).toHaveLength(4);
     expect(new Set(game.players.map((player) => player.color)).size).toBe(4);
     expect(game.players.slice(1).every((player) => player.isBot)).toBe(true);
-    expect(game.players.every((player) => player.deck).every((deck) => deck.length === 18)).toBe(true);
+    expect(game.players.every((player) => player.deck.length === 18)).toBe(true);
   });
   it('creates 18 cards with two copies of each value from 1 to 9', () => {
     const deck = createPuntoDeck(0, () => 0.5);
