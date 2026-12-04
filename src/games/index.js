@@ -18,7 +18,7 @@ import Soda from './Soda.svelte';
 import Punto from './Punto.svelte';
 
 export const games = [
-  { id: 'punto', standalone: true, name: 'Punto', emoji: '🔴', target: 1, component: Punto, color: '#e2b93b', desc: 'Alignez quatre cartes ou recouvrez celles de l’adversaire' },
+  { id: 'punto', standalone: true, multi: true, name: 'Punto', emoji: '🔴', target: 1, component: Punto, color: '#e2b93b', desc: 'Alignez quatre cartes ou recouvrez celles de l’adversaire' },
   { id: 'ttt', dom: true, name: 'Morpion', emoji: '❌', target: 3, component: TicTacToe, color: '#ff7a59', desc: 'Alignez 3 symboles' },
   { id: 'uttt', dom: true, name: 'Ultimate morpion', emoji: '🔳', target: 1, component: UltimateTTT, color: '#ff5fa2', desc: '9 grilles, un seul vainqueur' },
   { id: 'pong', name: 'Ping-pong', emoji: '🏓', target: 5, component: PingPong, color: '#19c3a3', desc: 'Glissez la raquette' },
