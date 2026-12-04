@@ -99,7 +99,7 @@
     </div>
 
     <div class="you">
-      <div class="player-title">🔵 {game.current === 0 ? 'À toi' : 'Joueur 1'} <span>{game.players[0].hand.length} cartes</span></div>
+      <div class="player-title">{displayIndex === 0 ? '🔵 Joueur 1' : '🔴 Joueur 2'} <span>{game.players[0].hand.length} cartes</span></div>
       <div class="piles">
         {#each game.players[displayIndex].piles as c, i}
           <button class="pile" class:can={c && !(mode === '1p' && game.current === 1) && validMove({type:'discard-pile',color:i})} disabled={mode === '1p' && game.current === 1} onclick={() => c && choose({type:'discard-pile',color:i})}>
