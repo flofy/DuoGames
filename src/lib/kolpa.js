@@ -67,7 +67,7 @@ export function legalMoves(game, playerIndex = game.current) {
   const isMatch = (card) => announcement
     ? (card.joker || (announcement.color !== null && card.color === announcement.color) || (announcement.value !== null && card.value === announcement.value))
     : matches(card, target);
-  const hand = player.hand.map((card, index) => ({ type: 'discard-hand', index, card })).filter((move) => isMatch(move.card));
+  const hand = player.hand.map((card, index) => ({ type: 'discard-hand', index, card })).filter((move) => !move.card.joker && isMatch(move.card));
   const piles = player.piles.map((pile, color) => ({ type: 'discard-pile', color, card: pile.at(-1) })).filter((move) => move.card && isMatch(move.card));
   const jokers = player.hand.map((card, index) => ({ type: 'joker', index, card })).filter((move) => move.card.joker);
   const matching = [...hand, ...piles];
