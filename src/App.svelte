@@ -46,7 +46,24 @@
 
 {#snippet card(g)}
   <button class="card" style="--c:{g.color};--i:{games.indexOf(g)}" onclick={() => open(g)}>
-    <span class="emoji">{g.emoji}</span>
+    <span class="emoji">
+      {#if g.id === 'punto'}
+        <svg class="punto-icon" viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#1f1a2e" stroke-width="2.8" stroke-linejoin="round">
+            <rect x="7" y="12" width="27" height="38" rx="5" fill="#ff3d7f" transform="rotate(-13 20.5 31)" />
+            <rect x="29" y="8" width="27" height="38" rx="5" fill="#ffd84d" transform="rotate(12 42.5 27)" />
+            <rect x="18" y="13" width="28" height="39" rx="5" fill="#2d9cdb" />
+          </g>
+          <g fill="#fff">
+            <circle cx="25" cy="20" r="2.5" /><circle cx="39" cy="20" r="2.5" />
+            <circle cx="32" cy="32.5" r="2.5" />
+            <circle cx="25" cy="45" r="2.5" /><circle cx="39" cy="45" r="2.5" />
+          </g>
+        </svg>
+      {:else}
+        {g.emoji}
+      {/if}
+    </span>
     <strong class="outlined">{g.name}</strong>
     <small>{g.desc}</small>
   </button>
@@ -163,6 +180,7 @@
     font-size: 34px; width: 62px; height: 62px; display: flex; align-items: center; justify-content: center;
     background: #fff; border: 3px solid var(--ink); border-radius: 50%; margin-bottom: 4px; box-shadow: 0 3px 0 var(--ink);
   }
+  .emoji .punto-icon { width: 54px; height: 54px; overflow: visible; }
   strong { font-size: 18px; font-weight: 700; -webkit-text-stroke-width: 5px; line-height: 1.1; }
   small { color: var(--ink); font-size: 12.5px; line-height: 1.25; font-weight: 600; }
   @keyframes cardIn {
