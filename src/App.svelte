@@ -48,7 +48,7 @@
 
 {#snippet card(g)}
   <button class="card" style="--c:{g.color};--i:{games.indexOf(g)}" onclick={() => open(g)}>
-    <span class="emoji">
+    <span class="emoji" class:punto-emoji={g.id === 'punto'}>
       {#if g.id === 'punto'}
         <svg class="punto-icon" viewBox="0 0 64 64" aria-hidden="true">
           <g stroke="#1f1a2e" stroke-width="2.8" stroke-linejoin="round">
@@ -190,6 +190,8 @@
     background: #fff; border: 3px solid var(--ink); border-radius: 50%; margin-bottom: 4px; box-shadow: 0 3px 0 var(--ink);
   }
   .emoji .punto-icon { width: 54px; height: 54px; overflow: visible; }
+  .emoji.punto-emoji { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .emoji.punto-emoji .punto-icon { width: 62px; height: 62px; }
   strong { font-size: 18px; font-weight: 700; -webkit-text-stroke-width: 5px; line-height: 1.1; }
   small { color: var(--ink); font-size: 12.5px; line-height: 1.25; font-weight: 600; }
   @keyframes cardIn {
