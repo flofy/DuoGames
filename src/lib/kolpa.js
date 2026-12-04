@@ -1,9 +1,10 @@
-// Logique pure de Kolpa : paquet, coups légaux et décompte des manches.
+// Logique pure de Kolpa : partie locale de 2 à 6 participants.
 export const COLORS = ['#e94f8b', '#2878d0', '#24a36b', '#f0b52d', '#8b5bd6'];
 export const COLOR_NAMES = ['rose', 'bleu', 'vert', 'jaune', 'violet'];
 export const cardKey = (c) => c.joker ? 'joker' : `${c.color}-${c.value}`;
 export const matches = (a, b) => !!a && !!b && (a.joker || b.joker || a.color === b.color || a.value === b.value);
 export const cardPoints = (c) => c.joker ? 10 : c.value;
+export const MAX_PLAYERS = 6;
 
 export function createDeck(rng = Math.random) {
   const deck = [];
@@ -18,22 +19,32 @@ export function createDeck(rng = Math.random) {
   return deck;
 }
 
-export function createGame(rng = Math.random) {
-  let deck = createDeck(rng);
-  const players = [1, 2].map((id) => ({
-    id, hand: deck.splice(0, 5), piles: Array.from({ length: 5 }, () => []), score: 0
+export function createPlayers({ playerCount = 6, humanCount = 1, names = [] } = {}) {
+  const count = Math.max(2, Math.min(MAX_PLAYERS, Number(playerCount) || MAX_PLAYERS));
+  const humans = Math.max(1, Math.min(count, Number(humanCount) || 1));
+  return Array.from({ length: count }, (_, index) => ({
+    id: `player-${index + 1}`,
+    name: names[index] || (index < humans ? `Joueur ${index + 1}` : `Bot ${index + 1 - humans}`),
+    type: index < humans ? 'human' : 'bot',
+    hand: [],
+    piles: Array.from({ length: 5 }, () => []),
+    score: 0
   }));
-  let first = 0;
-  // La personne qui porte le vêtement le plus coloré commence : départ aléatoire en version numérique.
-  if (rng() >= 0.5) first = 1;
+}
+
+export function createGame(options = {}, rng = Math.random) {
+  if (typeof options === 'function') { rng = options; options = {}; }
+  const players = createPlayers(options);
+  let deck = createDeck(rng);
+  for (const player of players) player.hand = deck.splice(0, 5);
+  const first = Math.floor(rng() * players.length);
   let starter = deck.shift();
   while (starter?.joker) { deck.push(starter); starter = deck.shift(); }
   return { players, deck, discard: [starter], current: first, announced: null, round: 1, finished: false, winner: null };
 }
 
 export function recycleDeck(game, rng = Math.random) {
-  if (game.deck.length) return game;
-  if (game.discard.length <= 1) return game;
+  if (game.deck.length || game.discard.length <= 1) return game;
   const top = game.discard.at(-1);
   const rest = game.discard.slice(0, -1);
   for (let i = rest.length - 1; i > 0; i--) {
@@ -47,29 +58,21 @@ export function recycleDeck(game, rng = Math.random) {
 
 export const topCard = (game) => game.discard.at(-1);
 export const personalTops = (player) => player.piles.map((pile) => pile.at(-1)).filter(Boolean);
+
 export function legalMoves(game, playerIndex = game.current) {
   const player = game.players[playerIndex];
+  if (!player || game.finished) return [];
   const target = topCard(game);
   const announcement = game.announced;
-  const isMatch = (c) => announcement
-    ? (c.joker || c.color === announcement.color || c.value === announcement.value)
-    : matches(c, target);
-  const hand = player.hand.map((card, index) => ({ type: 'discard-hand', index, card })).filter((m) => isMatch(m.card));
-  const piles = player.piles.map((pile, color) => ({ type: 'discard-pile', color, card: pile.at(-1) })).filter((m) => m.card && isMatch(m.card));
-  const jokers = player.hand.map((card, index) => ({ type: 'joker', index, card })).filter((m) => m.card.joker);
-  const required = [...hand, ...piles];
-  if (announcement) {
-    if (required.length) return [...required, ...jokers];
-    return [
-      ...player.hand.map((card, index) => card.joker ? null : ({ type: 'personal', index, card })).filter(Boolean),
-      ...jokers
-    ];
-  }
-  if (required.length) return [...required, ...jokers];
-  return [
-    ...player.hand.map((card, index) => card.joker ? null : ({ type: 'personal', index, card })).filter(Boolean),
-    ...jokers
-  ];
+  const isMatch = (card) => announcement
+    ? (card.joker || (announcement.color !== null && card.color === announcement.color) || (announcement.value !== null && card.value === announcement.value))
+    : matches(card, target);
+  const hand = player.hand.map((card, index) => ({ type: 'discard-hand', index, card })).filter((move) => isMatch(move.card));
+  const piles = player.piles.map((pile, color) => ({ type: 'discard-pile', color, card: pile.at(-1) })).filter((move) => move.card && isMatch(move.card));
+  const jokers = player.hand.map((card, index) => ({ type: 'joker', index, card })).filter((move) => move.card.joker);
+  const matching = [...hand, ...piles];
+  if (matching.length) return [...matching, ...jokers];
+  return [...player.hand.map((card, index) => card.joker ? null : ({ type: 'personal', index, card })).filter(Boolean), ...jokers];
 }
 
 export function drawCard(game, playerIndex, rng = Math.random) {
@@ -78,12 +81,11 @@ export function drawCard(game, playerIndex, rng = Math.random) {
 }
 
 export function playMove(game, move, announcement = null, rng = Math.random) {
-  if (game.finished) return game;
+  if (game.finished || !move) return game;
   const player = game.players[game.current];
-  const card = move.type === 'discard-pile'
-    ? player.piles[move.color]
-    : player.hand[move.index];
-  if (!card) return game;
+  const card = move.type === 'discard-pile' ? player.piles[move.color]?.at(-1) : player.hand[move.index];
+  const legal = legalMoves(game).some((candidate) => candidate.type === move.type && candidate.index === move.index && candidate.color === move.color);
+  if (!card || !legal) return game;
   if (move.type === 'personal') {
     player.hand.splice(move.index, 1);
     player.piles[card.color].push(card);
@@ -99,8 +101,23 @@ export function playMove(game, move, announcement = null, rng = Math.random) {
     game.winner = game.current;
     return game;
   }
-  game.current = 1 - game.current;
+  game.current = (game.current + 1) % game.players.length;
   return game;
+}
+
+export function chooseBotMove(game, rng = Math.random) {
+  const options = legalMoves(game);
+  if (!options.length) return null;
+  const rank = (move) => move.type === 'joker' ? 100
+    : move.type === 'discard-hand' ? 60 + cardPoints(move.card)
+    : move.type === 'discard-pile' ? 50 + cardPoints(move.card)
+    : 10 + cardPoints(move.card);
+  const best = Math.max(...options.map(rank));
+  const candidates = options.filter((move) => rank(move) === best);
+  const move = candidates[Math.floor(rng() * candidates.length)];
+  return { move, announcement: move.type === 'joker'
+    ? { color: Math.floor(rng() * 5), value: Math.floor(rng() * 6) }
+    : null };
 }
 
 export function scoreRound(game) {
