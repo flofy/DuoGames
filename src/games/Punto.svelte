@@ -109,7 +109,10 @@
         {#each localPlayers as player}
           <div class="player-panel" class:active={game.currentPlayer === player.id} style="--player-color: {player.color}">
             <div class="player-meta"><strong>{player.name}</strong><small>{player.deck.length} cartes</small></div>
-            {#if player.card}<span class="current-card">{player.card.number}</span>
+            {#if player.card}
+              <span class="current-card" aria-label="{player.card.number} points">
+                {#each pipSlots as slot}<i class:visible={pipLayouts[player.card.number].includes(slot)}></i>{/each}
+              </span>
             {:else}<span class="card-placeholder">···</span>{/if}
           </div>
         {/each}
@@ -173,16 +176,16 @@
   .player-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
   .player-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 900; }
   .player-meta small { margin-top: 2px; font-size: 10px; font-weight: 700; opacity: .65; }
-  .current-card,.card-placeholder { flex: 0 0 25px; width: 25px; height: 34px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--player-color); color: #fff; box-shadow: 0 2px 0 var(--ink); padding: 4px; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 1px; }
+  .current-card,.card-placeholder { flex: 0 0 25px; width: 25px; height: 34px; border: 2px solid var(--ink); border-radius: 10px; background: var(--player-color); color: #fff; box-shadow: 0 2px 0 var(--ink); padding: 4px; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 1px; }
   .current-card i,.piece i { display: block; align-self: center; justify-self: center; width: 72%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.96); box-shadow: inset 0 1px 1px rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.2); opacity: 0; }
   .current-card i.visible,.piece i.visible { opacity: 1; }
-  .card-placeholder { background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
+  .card-placeholder { place-items: center; background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
   .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
   .board { width: min(92vw,72dvh,100%); max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: clamp(4px,1vw,7px); border: 3px solid var(--ink); border-radius: 12px; background: #d7c7a2; box-shadow: 0 5px 0 var(--ink); }
   .cell { min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; aspect-ratio: 1; appearance: none; border: 1.5px solid rgba(31,26,46,.2); border-radius: 9px; background: rgba(255,255,255,.45); touch-action: manipulation; }
   .cell.legal { border: 2px dashed #1b7b62; background: rgba(255,255,255,.75); }
   .cell:disabled { cursor: default; }
-  .piece { width: 94%; height: 94%; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 11px; background: var(--player-color); color: #fff; padding: 8%; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
+  .piece { width: 94%; height: 94%; display: grid; border: 2.5px solid var(--ink); border-radius: 11px; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 4px 9px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 11px; font-weight: 800; }
