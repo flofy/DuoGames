@@ -1,0 +1,252 @@
+<script>
+  import { onMount, onDestroy } from 'svelte';
+  import { sfx } from '../lib/sfx.svelte.js';
+  import { COLORS, COLOR_NAMES, createGame, legalMoves, playMove, scoreRound, chooseBotMove } from '../lib/kolpa.js';
+
+  let { mode = '1p', onpoint = () => {} } = $props();
+  let playerCount = $state(6);
+  let humanCount = $state(mode === '2p' ? 2 : 1);
+  let game = $state(null);
+  let totals = $state([]);
+  let roundResult = $state(null);
+  let selected = $state(null);
+  let jokerMode = $state('color');
+  let jokerChoice = $state({ color: 0, value: 1 });
+  let message = $state('Configure la table puis lance la partie.');
+  let handoff = $state(false);
+  let busy = $state(false);
+  let botTimer;
+
+  const current = $derived(game?.players[game.current]);
+  const moves = $derived(game ? legalMoves(game) : []);
+  const top = $derived(game?.discard.at(-1));
+  const isForced = $derived(moves.some((move) => move.type.startsWith('discard')));
+  const currentIsBot = $derived(current?.type === 'bot');
+
+  function startMatch() {
+    clearTimeout(botTimer);
+    game = createGame({ playerCount, humanCount });
+    totals = Array(playerCount).fill(0);
+    roundResult = null;
+    selected = null;
+    handoff = false;
+    busy = false;
+    message = 'La partie commence !';
+    scheduleBot();
+  }
+  function freshRound() {
+    game = createGame({ playerCount, humanCount });
+    roundResult = null;
+    selected = null;
+    handoff = false;
+    message = 'Nouvelle manche : joue une carte assortie ou construis ta pile.';
+    scheduleBot();
+  }
+  function resetMatch() {
+    clearTimeout(botTimer);
+    game = null;
+    totals = [];
+    roundResult = null;
+    selected = null;
+    handoff = false;
+    busy = false;
+  }
+  function cardLabel(card) { return card.joker ? '★' : card.value; }
+  function cardStyle(card) { return card.joker ? '--card:#222;--ink:#fff' : `--card:${COLORS[card.color]};--ink:#fff`; }
+  function validMove(move) {
+    return moves.some((candidate) => candidate.type === move.type && candidate.index === move.index && candidate.color === move.color);
+  }
+  function finishRound() {
+    const scores = scoreRound(game);
+    const nextTotals = totals.map((score, index) => score + scores[index]);
+    totals = nextTotals;
+    roundResult = { scores, totals: nextTotals };
+    if (nextTotals.some((score) => score >= 50)) {
+      const winnerIndex = nextTotals.indexOf(Math.max(...nextTotals));
+      onpoint(winnerIndex === 0 ? 1 : 2);
+    }
+  }
+  function afterTurn() {
+    if (game.finished) return;
+    if (game.players[game.current].type === 'bot') scheduleBot();
+    else if (humanCount > 1) handoff = true;
+  }
+  function play(move, announcement = null) {
+    if (!game || roundResult || busy || handoff || currentIsBot || !validMove(move)) return;
+    game = playMove(game, move, announcement);
+    selected = null;
+    sfx(move.type === 'personal' ? 'pop' : 'tap');
+    if (game.finished) { finishRound(); return; }
+    message = move.type === 'personal' ? 'Kolpa ! Tu poses dans ta pile et pioches une carte.'
+      : move.type === 'joker' ? 'Joker joué : la contrainte est transmise.' : 'Kol ! Carte assortie.';
+    afterTurn();
+  }
+  function scheduleBot() {
+    clearTimeout(botTimer);
+    if (!game || roundResult || game.players[game.current].type !== 'bot') return;
+    busy = true;
+    botTimer = setTimeout(() => {
+      if (!game || roundResult || game.players[game.current].type !== 'bot') { busy = false; return; }
+      const choice = chooseBotMove(game);
+      busy = false;
+      if (!choice) return;
+      game = playMove(game, choice.move, choice.announcement);
+      sfx(choice.move.type === 'personal' ? 'pop' : 'tap');
+      if (game.finished) finishRound();
+      else {
+        message = `${game.players[(game.current + game.players.length - 1) % game.players.length].name} a joué.`;
+        afterTurn();
+      }
+    }, 650);
+  }
+  function continueTurn() {
+    handoff = false;
+    selected = null;
+    message = `À toi, ${current?.name} !`;
+    if (current?.type === 'bot') scheduleBot();
+  }
+  function choose(move) {
+    if (move.type === 'joker') { selected = move; return; }
+    play(move);
+  }
+  function confirmJoker() {
+    if (!selected || selected.type !== 'joker') return;
+    const announcement = jokerMode === 'color'
+      ? { color: Number(jokerChoice.color), value: null }
+      : { color: null, value: Number(jokerChoice.value) };
+    play(selected, announcement);
+  }
+  onMount(() => () => clearTimeout(botTimer));
+  onDestroy(() => clearTimeout(botTimer));
+</script>
+
+<section class="game">
+  {#if !game}
+    <div class="setup">
+      <div class="eyebrow">KOLPA · JUSQU’À 6 JOUEURS</div>
+      <h2>Compose ta table</h2>
+      <p>Joue contre des bots ou partage l’écran pour jouer chacun son tour.</p>
+      <label>Nombre de participants
+        <select bind:value={playerCount} onchange={() => (humanCount = Math.min(humanCount, playerCount))}>
+          {#each [2, 3, 4, 5, 6] as count}<option value={count}>{count} joueurs</option>{/each}
+        </select>
+      </label>
+      <label>Joueurs humains
+        <select bind:value={humanCount}>
+          {#each Array.from({ length: playerCount }, (_, index) => index + 1) as count}
+            <option value={count}>{count} humain{count > 1 ? 's' : ''} · {playerCount - count} bot{playerCount - count > 1 ? 's' : ''}</option>
+          {/each}
+        </select>
+      </label>
+      <div class="preview"><span>👤 {humanCount} humain{humanCount > 1 ? 's' : ''}</span><span>🤖 {playerCount - humanCount} bot{playerCount - humanCount > 1 ? 's' : ''}</span></div>
+      <button class="primary" onclick={startMatch}>Lancer la partie</button>
+    </div>
+  {:else}
+    <header class="summary">
+      <div><small>Manche</small><strong>{game.round}</strong></div>
+      <div class="turn">{roundResult ? 'Manche terminée' : (busy ? 'Les bots jouent…' : handoff ? 'Passe le téléphone' : `Au tour de ${current?.name}`)}</div>
+      <button class="subtle" onclick={resetMatch}>Configuration</button>
+    </header>
+    <div class="scoreboard">
+      {#each game.players as player, index}
+        <div class="score-chip" class:active={index === game.current}>
+          <span>{player.type === 'bot' ? '🤖' : '👤'} {player.name}</span>
+          <strong>{totals[index] ?? 0}</strong><small>{player.hand.length} cartes</small>
+        </div>
+      {/each}
+    </div>
+    <div class="center">
+      <div class="discard-label">DÉFAUSSE · « KOL ! »</div>
+      {#if top}
+        <div class="playing-card discard" style={cardStyle(top)}>
+          {#if top.joker}<span>★</span><small>JOKER</small>{:else}<small>{COLOR_NAMES[top.color]}</small><strong>{top.value}</strong>{/if}
+        </div>
+      {/if}
+      {#if game.announced}<p class="announcement">Joker : {game.announced.color !== null ? COLOR_NAMES[game.announced.color] : game.announced.value}</p>{/if}
+      <p class="hint">{message}</p>
+    </div>
+    <div class="players">
+      {#each game.players as player, index}
+        <article class="player" class:active={index === game.current}>
+          <div class="player-title"><span>{player.type === 'bot' ? '🤖' : '👤'} {player.name}</span><small>{player.hand.length} cartes · {player.piles.flat().length} posées</small></div>
+          <div class="piles">
+            {#each player.piles as pile, color}
+              {@const card = pile.at(-1)}
+              <div class="pile">
+                {#if card}<span class="playing-card mini" style={cardStyle(card)}>{cardLabel(card)}</span>{:else}<span class="empty">·</span>{/if}
+              </div>
+            {/each}
+          </div>
+          {#if index === game.current && player.type === 'human' && !handoff && !roundResult}
+            <div class="hand">
+              {#each player.hand as card, cardIndex}
+                <button class="playing-card hand-card" class:legal={moves.some((move) => move.index === cardIndex && move.type !== 'discard-pile')} class:selected={selected?.index === cardIndex} style={cardStyle(card)} onclick={() => {
+                  const move = moves.find((candidate) => candidate.index === cardIndex);
+                  if (move) choose(move);
+                }}>
+                  {#if card.joker}<span>★</span><small>JOKER</small>{:else}<small>{COLOR_NAMES[card.color]}</small><strong>{card.value}</strong>{/if}
+                </button>
+              {/each}
+            </div>
+          {:else}
+            <div class="hidden-hand">{#each player.hand as _, cardIndex}<span class="back" aria-hidden="true">✦</span>{/each}</div>
+          {/if}
+        </article>
+      {/each}
+    </div>
+    {#if handoff && !roundResult}
+      <div class="handoff"><strong>Passe le téléphone à {current?.name}</strong><p>Les cartes du joueur précédent sont masquées.</p><button class="primary" onclick={continueTurn}>C’est bon, jouer</button></div>
+    {/if}
+    {#if selected?.type === 'joker'}
+      <div class="joker-panel">
+        <strong>Choisis la contrainte pour le joueur suivant</strong>
+        <div class="choices"><button class:chosen={jokerMode === 'color'} onclick={() => (jokerMode = 'color')}>Couleur</button><button class:chosen={jokerMode === 'value'} onclick={() => (jokerMode = 'value')}>Numéro</button></div>
+        {#if jokerMode === 'color'}<select bind:value={jokerChoice.color}>{#each COLOR_NAMES as name, index}<option value={index}>{name}</option>{/each}</select>
+        {:else}<select bind:value={jokerChoice.value}>{#each [0,1,2,3,4,5] as value}<option value={value}>{value}</option>{/each}</select>{/if}
+        <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
+      </div>
+    {/if}
+    {#if roundResult}
+      <div class="result">
+        <h2>Fin de manche !</h2>
+        {#each game.players as player, index}<p>{player.name} : {roundResult.scores[index] >= 0 ? '+' : ''}{roundResult.scores[index]} · Total {roundResult.totals[index]}</p>{/each}
+        {#if roundResult.totals.some((score) => score >= 50)}<strong>Partie terminée !</strong><button class="primary" onclick={resetMatch}>Rejouer</button>
+        {:else}<button class="primary" onclick={freshRound}>Manche suivante</button>{/if}
+      </div>
+    {:else}
+      <footer><span>{moves.length ? (isForced ? 'Un coup assorti est obligatoire' : 'Aucune carte assortie : pose dans ta pile et pioche') : 'Pas de coup disponible'}</span><button class="subtle" onclick={freshRound}>↻ Manche</button></footer>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .game{width:min(100%,900px);max-height:100%;overflow:auto;padding:10px 12px 20px;color:#27223a;font-family:inherit}
+  .setup,.result,.joker-panel,.handoff{display:grid;gap:12px;padding:18px;background:#fff8e9;border-radius:16px;text-align:center}
+  .eyebrow{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#d64b83}h2{margin:0;color:#d64b83;font-size:25px;-webkit-text-stroke:0;text-shadow:none}
+  .setup p,.handoff p{margin:0;color:#655b4a;font-size:13px;font-weight:600}.setup label{display:grid;gap:6px;text-align:left;font-size:13px;font-weight:800}
+  select{width:100%;padding:10px;border:1px solid #c9bca6;border-radius:9px;background:#fff;color:#27223a;font-weight:700}
+  .preview{display:flex;justify-content:center;gap:18px;font-size:13px;font-weight:800}.primary{background:#f0b52d;color:#27223a;border:0;border-radius:10px;padding:11px 16px;font-weight:900}
+  .summary{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff8e9;border-radius:14px;padding:8px 12px}
+  .summary div{display:grid;gap:1px;text-align:center}.summary small{font-size:10px;color:#686176}.summary strong{font-size:18px;color:#27223a;-webkit-text-stroke:0;text-shadow:none}
+  .turn{font-weight:900;font-size:12px;color:#d64b83}.subtle{border:0;border-radius:8px;background:#fff;padding:7px 10px;font-weight:800;color:#625b6e}
+  .scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+  .score-chip{display:grid;gap:2px;text-align:center;background:#ffffffb8;border-radius:9px;padding:6px 3px;border:2px solid transparent;min-width:0}
+  .score-chip.active{border-color:#24a36b;background:#e6ffe9}.score-chip span{font-size:10px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score-chip strong{font-size:17px;-webkit-text-stroke:0;text-shadow:none;color:#27223a}.score-chip small{font-size:9px;color:#777}
+  .center{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;background:#f6e8ca;border-radius:14px;margin:10px 0}
+  .discard-label{font-size:10px;font-weight:900;letter-spacing:1px;color:#70634e}
+  .playing-card{display:flex;flex-direction:column;justify-content:space-between;align-items:center;background:var(--card);color:var(--ink);border:2px solid #242034;border-radius:9px;box-shadow:0 3px 0 #242034;font-weight:900}
+  .playing-card small{font-size:8px;text-transform:uppercase;opacity:.9}.playing-card strong{font-size:25px;line-height:1;-webkit-text-stroke:0;text-shadow:none}.playing-card span{font-size:25px}
+  .discard{width:66px;height:88px;padding:7px}.discard strong{font-size:36px}.announcement{margin:0;font-size:12px;font-weight:800;color:#8b5bd6}.hint{margin:0;font-size:12px;font-weight:700;text-align:center;color:#655b4a}
+  .players{display:grid;grid-template-columns:1fr;gap:8px}.player{background:#ffffffa8;border-radius:13px;padding:9px;min-width:0}.player.active{box-shadow:inset 0 0 0 2px #24a36b}
+  .player-title{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:800;font-size:12px;margin-bottom:7px}.player-title small{color:#777;font-size:9px;font-weight:700}
+  .piles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.pile{height:48px;display:grid;place-items:center;background:#f1eadb;border:1px dashed #b8ad9c;border-radius:8px;padding:2px;min-width:0}
+  .empty{color:#c1b6a4;font-size:20px}.mini{width:32px;height:42px;padding:3px}
+  .hand{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:8px}.hand-card{width:43px;height:62px;padding:4px 3px;cursor:pointer}
+  .hand-card strong{font-size:25px}.hand-card small{font-size:7px}.hand-card.legal{outline:3px solid #24a36b;transform:translateY(-2px)}.hand-card.selected{outline:3px solid #f0b52d;transform:translateY(-5px)}
+  .hidden-hand{display:flex;justify-content:center;margin-top:8px}.back{width:19px;height:27px;margin-left:-5px;border:2px solid #242034;border-radius:4px;background:repeating-linear-gradient(45deg,#28233c,#28233c 4px,#49405f 4px,#49405f 7px);color:#ffd84d;text-align:center;font-size:10px}
+  .choices{display:flex;justify-content:center;gap:10px}.choices button{padding:7px 10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-weight:700}.choices button.chosen{background:#d64b83;color:#fff}
+  .joker-panel,.handoff,.result{margin:10px 0}.result p{margin:0;font-size:12px;font-weight:700}
+  footer{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:700;color:#625b6e;margin-top:10px}
+  @media(min-width:650px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}.scoreboard{grid-template-columns:repeat(6,minmax(0,1fr))}.player-title{font-size:13px}.pile{height:56px}.mini{width:36px;height:48px}}
+</style>

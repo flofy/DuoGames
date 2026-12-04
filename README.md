@@ -1,12 +1,12 @@
 # Jeux à deux
 
-Collection de mini-jeux pour 1 ou 2 joueurs sur le même écran (clone inspiré de « Jeux à deux : multijoueur »), en Svelte 5 + Vite, style cartoon.
+Collection de mini-jeux pour 1 ou plusieurs joueurs sur le même écran (clone inspiré de « Jeux à deux : multijoueur »), en Svelte 5 + Vite, style cartoon.
 
-**Jeux** : Morpion, Ultimate morpion, Ping-pong, Air hockey, Serpents, Sumo, Billard (2 couleurs), Mini-golf, Bataille navale (placement par glisser-déposer), Wheelie, Dots and Boxes, Carrom, Punto, Flobopuyo (puzzle versus façon Puyo Puyo : chaînes, déchets, clavier ou tactile).
+**Jeux** : Morpion, Ultimate morpion, Ping-pong, Air hockey, Serpents, Sumo, Billard (2 couleurs), Mini-golf, Bataille navale (placement par glisser-déposer), Wheelie, Dots and Boxes, Carrom, Punto, Kolpa (jeu de cartes tactique de 2 à 6 joueurs, avec bots et pass-and-play), Flobopuyo (puzzle versus façon Puyo Puyo : chaînes, déchets, clavier ou tactile).
 
-**Party** (duels courts façon 1-2-Switch, joueurs face à face, chacun sa moitié d'écran) : Duel au far west, Combien de billes, Coffre-fort, Soda.
+**Multi** : Punto, Flobopuyo, Kolpa, Duel au far west, Combien de billes, Coffre-fort, Soda.
 
-**Fonctions** : mode solo contre l'IA, score de coupe sauvegardé, bruitages synthétisés (WebAudio), menu burger (son, plein écran, recommencer, retour menu), animation de lancement.
+**Fonctions** : mode solo contre l'IA, parties locales Kolpa jusqu'à 6 participants (bots et pass-and-play), score de coupe sauvegardé, bruitages synthétisés (WebAudio), menu burger (son, plein écran, recommencer, retour menu), animation de lancement.
 
 ## Démarrer
 
@@ -33,6 +33,7 @@ src/
     UpdateBanner.svelte   bandeau « Nouvelle version disponible » (PWA)
     pwa.svelte.js         enregistrement du service worker
     punto.js              logique pure de Punto (règles, IA) + tests
+    kolpa.js              logique pure de Kolpa (2 à 6 joueurs, bots, coups légaux, score) + tests
     puyo.js               logique pure de Flobopuyo (grille, chaînes, déchets, IA) + tests
     party/                logique pure des jeux Party + tests (duel, marbles, safe, soda)
   games/                  un composant par jeu + index.js (liste)

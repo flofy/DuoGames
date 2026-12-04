@@ -16,6 +16,7 @@ import Marbles from './Marbles.svelte';
 import SafeCrack from './SafeCrack.svelte';
 import Soda from './Soda.svelte';
 import Punto from './Punto.svelte';
+import Kolpa from './Kolpa.svelte';
 
 export const games = [
   { id: 'punto', standalone: true, multi: true, name: 'Punto', emoji: '🔴', target: 1, component: Punto, color: '#e2b93b', desc: 'Alignez quatre cartes ou recouvrez celles de l’adversaire' },
@@ -35,5 +36,6 @@ export const games = [
   { id: 'ouest', dom: true, party: true, half: true, name: 'Duel au far west', emoji: '🤠', target: 3, component: FarWest, color: '#e07a3f', desc: 'Dégainez après le signal' },
   { id: 'billes', dom: true, party: true, half: true, name: 'Combien de billes', emoji: '🔵', target: 3, component: Marbles, color: '#3f8fe0', desc: 'Cachez, devinez, bluffez' },
   { id: 'coffre', dom: true, party: true, half: true, name: 'Coffre-fort', emoji: '🔐', target: 3, component: SafeCrack, color: '#6c5ce7', desc: 'Tournez la molette, trouvez le code' },
-  { id: 'soda', dom: true, party: true, half: true, name: 'Soda', emoji: '🥤', target: 3, component: Soda, color: '#e8484f', desc: 'Secouez sans faire exploser' }
+  { id: 'soda', dom: true, party: true, half: true, name: 'Soda', emoji: '🥤', target: 3, component: Soda, color: '#e8484f', desc: 'Secouez sans faire exploser' },
+  { id: 'kolpa', dom: true, multi: true, name: 'Kolpa', emoji: '🃏', target: 1, component: Kolpa, color: '#d64b83', desc: 'Ça colle… ou ça ne colle pas !' }
 ];
