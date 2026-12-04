@@ -30,9 +30,6 @@
   });
   let boardRows = $derived(boardBounds.maxRow - boardBounds.minRow + 1);
   let boardColumns = $derived(boardBounds.maxCol - boardBounds.minCol + 1);
-  let boardSide = $derived(Math.max(boardRows, boardColumns));
-  let boardOffsetRow = $derived(Math.floor((boardSide - boardRows) / 2));
-  let boardOffsetCol = $derived(Math.floor((boardSide - boardColumns) / 2));
 
   function startGame() {
     const bots = mode === '1p' ? Array.from({ length: playerCount - 1 }, (_, i) => i + 1) : [];
@@ -113,21 +110,20 @@
       </div>
 
       <div class="board-wrap">
-        <div class="board" aria-label="Plateau Punto" style="--board-side: {boardSide}">
+        <div class="board" aria-label="Plateau Punto">
           {#each game.board as line, row}
-            {#if row >= boardBounds.minRow && row <= boardBounds.maxRow}
-              {#each line as card, col}
-                {#if col >= boardBounds.minCol && col <= boardBounds.maxCol}
-                  <button class="cell" style="grid-row: {row - boardBounds.minRow + boardOffsetRow + 1}; grid-column: {col - boardBounds.minCol + boardOffsetCol + 1}" class:legal={humanTurn && canPlay(row, col)}
-                    disabled={!humanTurn || !canPlay(row, col)} onclick={() => play(row, col)}
-                    aria-label="Case de jeu">
-                    {#if card}
-                      <span class="piece" style="--player-color: {game.players[card.player].color}" aria-label="{card.number} points">{#each pipSlots as slot}<i class:visible={pipLayouts[card.number].includes(slot)}></i>{/each}</span>
-                    {/if}
-                  </button>
+            {#each line as card, col}
+              {@const outside = row < boardBounds.minRow || row > boardBounds.maxRow || col < boardBounds.minCol || col > boardBounds.maxCol}
+              <button class="cell" class:outside class:legal={humanTurn && canPlay(row, col)}
+                disabled={!humanTurn || outside || !canPlay(row, col)} onclick={() => play(row, col)}
+                aria-label="Case de jeu">
+                {#if card}
+                  {#key card.id}
+                    <span class="piece" style="--player-color: {game.players[card.player].color}" aria-label="{card.number} points">{#each pipSlots as slot}<i class:visible={pipLayouts[card.number].includes(slot)}></i>{/each}</span>
+                  {/key}
                 {/if}
-              {/each}
-            {/if}
+              </button>
+            {/each}
           {/each}
         </div>
       </div>
@@ -209,11 +205,14 @@
   .current-card i.visible,.piece i.visible { opacity: 1; }
   .card-placeholder { place-items: center; background: #e8e4ed; color: #8d8498; box-shadow: none; }
   .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; height: 100%; width: 100%; overflow: hidden; }
-  .board { width: min(100%,72dvh); height: auto; max-height: 100%; max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--board-side),minmax(0,1fr)); grid-template-rows: repeat(var(--board-side),minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
+  .board { width: min(100%,72dvh); height: auto; max-height: 100%; max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: repeat(6,minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
   .cell { min-width: 0; min-height: 0; width: 100%; aspect-ratio: 1; padding: 0; display: grid; place-items: center; appearance: none; border: 0; border-radius: 0; background: rgba(255,255,255,.28); touch-action: manipulation; }
   .cell.legal { background: rgba(27,123,98,.28); box-shadow: inset 0 0 0 3px rgba(27,123,98,.5); }
+  .cell.outside { filter: blur(1.6px); opacity: .24; transform: scale(.92); background: rgba(255,255,255,.16); transition: opacity .22s ease, filter .22s ease, transform .22s ease; }
+  .cell:not(.outside) { transition: background .18s ease, box-shadow .18s ease; }
   .cell:disabled { cursor: default; }
-  .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: none; }
+  .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: none; animation: tile-place .34s cubic-bezier(.2,1.35,.45,1) both; transform-origin: center; }
+  @keyframes tile-place { 0% { opacity: 0; transform: scale(.42) rotate(-12deg); } 65% { opacity: 1; transform: scale(1.12) rotate(3deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 6px 10px; border: 0; border-radius: 3px; background: #fff; font-size: 11px; font-weight: 800; }
