@@ -16,6 +16,7 @@
   let playerCount = $state(2);
   let botDifficulty = $state('normal');
   let game = $state(null);
+  let showResult = $state(false);
   let current = $derived(game ? game.players[game.currentPlayer] : null);
   let legalMoves = $derived(game ? getPuntoLegalMoves(game) : []);
   let humanTurn = $derived(Boolean(current && !current.isBot && !game?.gameOver));
@@ -45,6 +46,15 @@
   function pass() {
     if (humanTurn && legalMoves.length === 0) game = passPuntoCard(game);
   }
+
+  $effect(() => {
+    if (!game?.gameOver) {
+      showResult = false;
+      return;
+    }
+    const timer = setTimeout(() => (showResult = true), 1250);
+    return () => clearTimeout(timer);
+  });
 
   $effect(() => {
     if (!game || game.gameOver || !current?.isBot || !current.card) return;
@@ -152,7 +162,7 @@
       </div>
     </section>
 
-    {#if game.gameOver}
+    {#if game.gameOver && showResult}
       <div class="result-overlay">
         <div class="result-card">
           <div class="trophy">🏆</div>
@@ -215,7 +225,11 @@
   .cell:not(.outside) { transition: background .18s ease, box-shadow .18s ease; }
   .cell:disabled { cursor: default; }
   .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: none; animation: tile-place .34s cubic-bezier(.2,1.35,.45,1) both; transform-origin: center; }
-  @keyframes tile-place { 0% { opacity: 0; transform: scale(.42) rotate(-12deg); } 65% { opacity: 1; transform: scale(1.12) rotate(3deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+  @keyframes tile-place {
+    0% { opacity: 0; transform: translateY(-42%) scale(.82) rotate(-7deg); filter: brightness(1.18); }
+    58% { opacity: 1; transform: translateY(3%) scale(1.04) rotate(1.5deg); filter: brightness(1.04); }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: brightness(1); }
+  }
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 6px 10px; border: 0; border-radius: 3px; background: #fff; font-size: 11px; font-weight: 800; }
