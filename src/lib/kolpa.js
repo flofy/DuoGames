@@ -21,7 +21,7 @@ export function createDeck(rng = Math.random) {
 export function createGame(rng = Math.random) {
   let deck = createDeck(rng);
   const players = [1, 2].map((id) => ({
-    id, hand: deck.splice(0, 5), piles: Array(5).fill(null), score: 0
+    id, hand: deck.splice(0, 5), piles: Array.from({ length: 5 }, () => []), score: 0
   }));
   let first = 0;
   // La personne qui porte le vêtement le plus coloré commence : départ aléatoire en version numérique.
@@ -46,7 +46,7 @@ export function recycleDeck(game, rng = Math.random) {
 }
 
 export const topCard = (game) => game.discard.at(-1);
-export const personalTops = (player) => player.piles.filter(Boolean);
+export const personalTops = (player) => player.piles.map((pile) => pile.at(-1)).filter(Boolean);
 export function legalMoves(game, playerIndex = game.current) {
   const player = game.players[playerIndex];
   const target = topCard(game);
@@ -55,7 +55,7 @@ export function legalMoves(game, playerIndex = game.current) {
     ? (c.joker || c.color === announcement.color || c.value === announcement.value)
     : matches(c, target);
   const hand = player.hand.map((card, index) => ({ type: 'discard-hand', index, card })).filter((m) => isMatch(m.card));
-  const piles = personalTops(player).map((card) => ({ type: 'discard-pile', color: card.color, card })).filter((m) => isMatch(m.card));
+  const piles = player.piles.map((pile, color) => ({ type: 'discard-pile', color, card: pile.at(-1) })).filter((m) => m.card && isMatch(m.card));
   const jokers = player.hand.map((card, index) => ({ type: 'joker', index, card })).filter((m) => m.card.joker);
   const required = [...hand, ...piles];
   if (announcement) {
@@ -86,10 +86,10 @@ export function playMove(game, move, announcement = null, rng = Math.random) {
   if (!card) return game;
   if (move.type === 'personal') {
     player.hand.splice(move.index, 1);
-    player.piles[card.color] = card;
+    player.piles[card.color].push(card);
     drawCard(game, game.current, rng);
   } else {
-    if (move.type === 'discard-pile') player.piles[move.color] = null;
+    if (move.type === 'discard-pile') player.piles[move.color].pop();
     else player.hand.splice(move.index, 1);
     game.discard.push(card);
     game.announced = card.joker ? announcement : null;
@@ -105,7 +105,7 @@ export function playMove(game, move, announcement = null, rng = Math.random) {
 
 export function scoreRound(game) {
   return game.players.map((player) => {
-    const positive = personalTops(player).reduce((sum, card) => sum + cardPoints(card), 0);
+    const positive = player.piles.flat().reduce((sum, card) => sum + cardPoints(card), 0);
     const negative = player.hand.reduce((sum, card) => sum + cardPoints(card), 0);
     return positive - negative;
   });
