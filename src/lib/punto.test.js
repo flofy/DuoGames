@@ -9,6 +9,13 @@ const card = (player, number) => ({ id: `${player}-${number}`, player, number })
 const emptyBoard = () => Array.from({ length: PUNTO_SIZE }, () => Array(PUNTO_SIZE).fill(null));
 
 describe('Punto: deck and placement', () => {
+  it('supports four players with distinct colors and complete decks', () => {
+    const game = createPuntoGame(4, [1, 2, 3], () => 0.5);
+    expect(game.players).toHaveLength(4);
+    expect(new Set(game.players.map((player) => player.color)).size).toBe(4);
+    expect(game.players.slice(1).every((player) => player.isBot)).toBe(true);
+    expect(game.players.every((player) => player.deck).every((deck) => deck.length === 18)).toBe(true);
+  });
   it('creates 18 cards with two copies of each value from 1 to 9', () => {
     const deck = createPuntoDeck(0, () => 0.5);
     expect(deck).toHaveLength(18);
@@ -73,6 +80,11 @@ describe('Punto: victory and turns', () => {
     game = passPuntoCard(game);
     expect(game.currentPlayer).toBe(1);
     expect(game.players[1].card).not.toBeNull();
+  });
+  it('lets an easy bot choose randomly from legal moves', () => {
+    const game = drawPuntoCard(createPuntoGame(2, [1], () => 0.2));
+    const firstMove = getPuntoLegalMoves(game)[0];
+    expect(choosePuntoBotMove(game, () => 0, 'easy')).toEqual(firstMove);
   });
   it('returns an immediate winning move for the bot', () => {
     const game = createPuntoGame(2, [1], () => 0.2);
