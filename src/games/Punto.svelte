@@ -95,7 +95,7 @@
       <div class="player-row opponents">
         {#each opponents as player}
           <div class="player-panel" class:active={game.currentPlayer === player.id}
-            class:turned={mode === '2p' && player.id > 0} style="--player-color: {player.color}">
+            class:turned={mode === '2p' && game.players.length === 2 && player.id > 0} style="--player-color: {player.color}">
             <div class="player-meta">
               <strong>{player.name}{player.isBot ? ' · IA' : ''}</strong>
               <small>{player.deck.length} cartes</small>
@@ -107,7 +107,7 @@
       </div>
 
       <div class="board-wrap">
-        <div class="board" aria-label="Plateau Punto" style="--board-columns: {boardBounds.maxCol - boardBounds.minCol + 1}">
+        <div class="board" aria-label="Plateau Punto" style="--board-columns: {boardBounds.maxCol - boardBounds.minCol + 1}; --board-rows: {boardBounds.maxRow - boardBounds.minRow + 1}">
           {#each game.board as line, row}
             {#if row >= boardBounds.minRow && row <= boardBounds.maxRow}
               {#each line as card, col}
@@ -203,12 +203,12 @@
   .current-card i,.piece i { display: block; align-self: center; justify-self: center; width: 72%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.96); box-shadow: inset 0 1px 1px rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.2); opacity: 0; }
   .current-card i.visible,.piece i.visible { opacity: 1; }
   .card-placeholder { place-items: center; background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
-  .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
-  .board { width: min(92vw,72dvh,100%); max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--board-columns),minmax(0,1fr)); grid-auto-rows: 1fr; gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
+  .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; height: 100%; width: 100%; overflow: hidden; }
+  .board { height: min(100%,72dvh); width: auto; max-width: 100%; aspect-ratio: var(--board-columns) / var(--board-rows); display: grid; grid-template-columns: repeat(var(--board-columns),minmax(0,1fr)); grid-template-rows: repeat(var(--board-rows),minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
   .cell { min-width: 0; min-height: 0; width: 100%; aspect-ratio: 1; padding: 0; display: grid; place-items: center; appearance: none; border: 0; border-radius: 0; background: rgba(255,255,255,.28); touch-action: manipulation; }
   .cell.legal { background: rgba(27,123,98,.24); box-shadow: inset 0 0 0 2px rgba(27,123,98,.45); }
   .cell:disabled { cursor: default; }
-  .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
+  .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: none; }
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 4px 9px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 11px; font-weight: 800; }
