@@ -27,6 +27,11 @@
     if (!occupied.length) return { minRow: 1, maxRow: 4, minCol: 1, maxCol: 4 };
     return { minRow: Math.max(0, Math.min(...occupied.map(p => p.row)) - 1), maxRow: Math.min(5, Math.max(...occupied.map(p => p.row)) + 1), minCol: Math.max(0, Math.min(...occupied.map(p => p.col)) - 1), maxCol: Math.min(5, Math.max(...occupied.map(p => p.col)) + 1) };
   });
+  let boardRows = $derived(boardBounds.maxRow - boardBounds.minRow + 1);
+  let boardColumns = $derived(boardBounds.maxCol - boardBounds.minCol + 1);
+  let boardSide = $derived(Math.max(boardRows, boardColumns));
+  let boardOffsetRow = $derived(Math.floor((boardSide - boardRows) / 2));
+  let boardOffsetCol = $derived(Math.floor((boardSide - boardColumns) / 2));
 
   function startGame() {
     const bots = mode === '1p' ? Array.from({ length: playerCount - 1 }, (_, i) => i + 1) : [];
@@ -107,12 +112,12 @@
       </div>
 
       <div class="board-wrap">
-        <div class="board" aria-label="Plateau Punto" style="--board-columns: {boardBounds.maxCol - boardBounds.minCol + 1}; --board-rows: {boardBounds.maxRow - boardBounds.minRow + 1}">
+        <div class="board" aria-label="Plateau Punto" style="--board-side: {boardSide}">
           {#each game.board as line, row}
             {#if row >= boardBounds.minRow && row <= boardBounds.maxRow}
               {#each line as card, col}
                 {#if col >= boardBounds.minCol && col <= boardBounds.maxCol}
-                  <button class="cell" class:legal={humanTurn && canPlay(row, col)}
+                  <button class="cell" style="grid-row: {row - boardBounds.minRow + boardOffsetRow + 1}; grid-column: {col - boardBounds.minCol + boardOffsetCol + 1}" class:legal={humanTurn && canPlay(row, col)}
                     disabled={!humanTurn || !canPlay(row, col)} onclick={() => play(row, col)}
                     aria-label="Case de jeu">
                     {#if card}
@@ -204,7 +209,7 @@
   .current-card i.visible,.piece i.visible { opacity: 1; }
   .card-placeholder { place-items: center; background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
   .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; height: 100%; width: 100%; overflow: hidden; }
-  .board { height: min(100%,72dvh); width: auto; max-width: 100%; aspect-ratio: var(--board-columns) / var(--board-rows); display: grid; grid-template-columns: repeat(var(--board-columns),minmax(0,1fr)); grid-template-rows: repeat(var(--board-rows),minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
+  .board { width: min(100%,72dvh); height: auto; max-height: 100%; max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--board-side),minmax(0,1fr)); grid-template-rows: repeat(var(--board-side),minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
   .cell { min-width: 0; min-height: 0; width: 100%; aspect-ratio: 1; padding: 0; display: grid; place-items: center; appearance: none; border: 0; border-radius: 0; background: rgba(255,255,255,.28); touch-action: manipulation; }
   .cell.legal { background: rgba(27,123,98,.24); box-shadow: inset 0 0 0 2px rgba(27,123,98,.45); }
   .cell:disabled { cursor: default; }
