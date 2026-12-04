@@ -117,11 +117,36 @@ export function passPuntoCard(state) {
   return advancePuntoTurn({ ...state, players });
 }
 
+function longestPuntoLine(board, playerId) {
+  let longest = 0;
+  for (let row = 0; row < PUNTO_SIZE; row++) {
+    for (let col = 0; col < PUNTO_SIZE; col++) {
+      if (board[row][col]?.player !== playerId) continue;
+      for (const [dr, dc] of DIRECTIONS) {
+        const previousRow = row - dr, previousCol = col - dc;
+        if (previousRow >= 0 && previousCol >= 0 && previousRow < PUNTO_SIZE && previousCol < PUNTO_SIZE &&
+          board[previousRow][previousCol]?.player === playerId) continue;
+        let length = 0, r = row, c = col;
+        while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE && board[r][c]?.player === playerId) {
+          length++;
+          r += dr;
+          c += dc;
+        }
+        longest = Math.max(longest, length);
+      }
+    }
+  }
+  return longest;
+}
+
 export function choosePuntoBotMove(state, rng = Math.random, difficulty = 'normal') {
   const player = state.players[state.currentPlayer];
   const moves = getPuntoLegalMoves(state);
   if (!player?.card || moves.length === 0) return null;
   if (difficulty === 'easy') return moves[Math.floor(rng() * moves.length)];
+  const opponentThreat = difficulty === 'hard'
+    ? Math.max(...state.players.filter((entry) => entry.id !== player.id).map((entry) => longestPuntoLine(state.board, entry.id)), 0)
+    : 0;
   let bestScore = -Infinity, bestMoves = [];
   for (const move of moves) {
     const board = placePuntoCardOnBoard(state.board, move.row, move.col, player.card);
@@ -129,31 +154,24 @@ export function choosePuntoBotMove(state, rng = Math.random, difficulty = 'norma
     const target = state.board[move.row][move.col];
     const center = 5 - Math.abs(move.row - 2.5) - Math.abs(move.col - 2.5);
     const cover = target && target.player !== player.id ? 2.5 : 0;
-    let ownLine = 0, threat = 0;
+    let ownLine = 1;
     for (const [dr, dc] of DIRECTIONS) {
-      let own = 1;
+      let count = 1;
       for (const sign of [-1, 1]) {
         let r = move.row + dr * sign, c = move.col + dc * sign;
         while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE && board[r][c]?.player === player.id) {
-          own++; r += dr * sign; c += dc * sign;
+          count++;
+          r += dr * sign;
+          c += dc * sign;
         }
       }
-      ownLine = Math.max(ownLine, own);
-      if (difficulty === 'hard') {
-        for (const opponent of state.players) {
-          if (opponent.id === player.id) continue;
-          let run = 0;
-          for (const sign of [-1, 1]) {
-            let r = move.row + dr * sign, c = move.col + dc * sign;
-            while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE && board[r][c]?.player === opponent.id) {
-              run++; r += dr * sign; c += dc * sign;
-            }
-          }
-          threat = Math.max(threat, run + 1);
-        }
-      }
+      ownLine = Math.max(ownLine, count);
     }
-    const score = center + cover + ownLine * (difficulty === 'hard' ? 3 : 2) - threat * (difficulty === 'hard' ? 2.5 : 0) + rng();
+    const remainingThreat = difficulty === 'hard'
+      ? Math.max(...state.players.filter((entry) => entry.id !== player.id).map((entry) => longestPuntoLine(board, entry.id)), 0)
+      : 0;
+    const defense = opponentThreat - remainingThreat;
+    const score = center + cover + ownLine * (difficulty === 'hard' ? 3 : 2) + defense * 3 + rng();
     if (score > bestScore) { bestScore = score; bestMoves = [move]; }
     else if (score === bestScore) bestMoves.push(move);
   }
