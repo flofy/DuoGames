@@ -15,8 +15,10 @@ import FarWest from './FarWest.svelte';
 import Marbles from './Marbles.svelte';
 import SafeCrack from './SafeCrack.svelte';
 import Soda from './Soda.svelte';
+import Punto from './Punto.svelte';
 
 export const games = [
+  { id: 'punto', standalone: true, multi: true, name: 'Punto', emoji: '🔴', target: 1, component: Punto, color: '#e2b93b', desc: 'Alignez quatre cartes ou recouvrez celles de l’adversaire' },
   { id: 'ttt', dom: true, name: 'Morpion', emoji: '❌', target: 3, component: TicTacToe, color: '#ff7a59', desc: 'Alignez 3 symboles' },
   { id: 'uttt', dom: true, name: 'Ultimate morpion', emoji: '🔳', target: 1, component: UltimateTTT, color: '#ff5fa2', desc: '9 grilles, un seul vainqueur' },
   { id: 'pong', name: 'Ping-pong', emoji: '🏓', target: 5, component: PingPong, color: '#19c3a3', desc: 'Glissez la raquette' },
@@ -30,7 +32,6 @@ export const games = [
   { id: 'dots', name: 'Dots and Boxes', emoji: '🔲', target: 1, component: DotsBoxes, color: '#c77dff', desc: 'Fermez un maximum de carrés' },
   { id: 'carrom', name: 'Carrom', emoji: '🎯', target: 1, component: Carrom, color: '#e8863a', desc: "Rentrez vos pièces avant l'autre" },
   { id: 'puyo', dom: true, party: true, name: 'Flobopuyo', emoji: '🟢', target: 3, component: Puyo, color: '#4cd964', desc: 'Alignez 4 blobs, envoyez des déchets' },
-  // Party : duels courts façon 1-2-Switch (moitiés d'écran face à face)
   { id: 'ouest', dom: true, party: true, half: true, name: 'Duel au far west', emoji: '🤠', target: 3, component: FarWest, color: '#e07a3f', desc: 'Dégainez après le signal' },
   { id: 'billes', dom: true, party: true, half: true, name: 'Combien de billes', emoji: '🔵', target: 3, component: Marbles, color: '#3f8fe0', desc: 'Cachez, devinez, bluffez' },
   { id: 'coffre', dom: true, party: true, half: true, name: 'Coffre-fort', emoji: '🔐', target: 3, component: SafeCrack, color: '#6c5ce7', desc: 'Tournez la molette, trouvez le code' },

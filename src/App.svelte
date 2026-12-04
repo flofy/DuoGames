@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { games } from './games/index.js';
   import GameShell from './lib/GameShell.svelte';
+  import PuntoIcon from './games/PuntoIcon.svelte';
   import Burger from './lib/Burger.svelte';
   import UpdateBanner from './lib/UpdateBanner.svelte';
   import { stats, recentGames } from './lib/store.svelte.js';
@@ -13,7 +14,9 @@
   let leaving = $state(false);
   let tab = $state('classic');
   const title = 'Jeux à deux'.split('');
-  const classic = games.filter((g) => !g.party);
+  // Catégories exclusives : un jeu n'apparaît qu'une seule fois dans le catalogue.
+  const classic = games.filter((g) => !g.party && !g.multi);
+  const multi = games.filter((g) => g.multi && !g.party);
   const party = games.filter((g) => g.party);
 
   // Reordonne les jeux : dernier joué en premier, les jamais joués gardent leur ordre relatif
@@ -46,7 +49,13 @@
 
 {#snippet card(g)}
   <button class="card" style="--c:{g.color};--i:{games.indexOf(g)}" onclick={() => open(g)}>
-    <span class="emoji">{g.emoji}</span>
+    <span class="emoji" class:punto-emoji={g.id === 'punto'}>
+      {#if g.id === 'punto'}
+        <PuntoIcon />
+      {:else}
+        {g.emoji}
+      {/if}
+    </span>
     <strong class="outlined">{g.name}</strong>
     <small>{g.desc}</small>
   </button>
@@ -78,12 +87,19 @@
 
     <div class="tabs">
       <button class:active={tab === 'classic'} onclick={() => (tab = 'classic')}>Classique</button>
+      <button class:active={tab === 'multi'} onclick={() => (tab = 'multi')}>🎲 Multi</button>
       <button class:active={tab === 'party'} onclick={() => (tab = 'party')}>🎉 Party</button>
     </div>
 
     {#if tab === 'classic'}
       <div class="grid">
         {#each ordered(classic) as g (g.id)}
+          {@render card(g)}
+        {/each}
+      </div>
+    {:else if tab === 'multi'}
+      <div class="grid">
+        {#each ordered(multi) as g (g.id)}
           {@render card(g)}
         {/each}
       </div>
@@ -142,7 +158,7 @@
   .mid { color: #e08a00; }
   .reset { background: transparent; font-size: 20px; color: var(--muted); }
   .tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px;
     background: #fff; border: 3px solid var(--ink); border-radius: 18px;
     box-shadow: 0 5px 0 var(--ink); margin-bottom: 16px;
   }
@@ -163,6 +179,9 @@
     font-size: 34px; width: 62px; height: 62px; display: flex; align-items: center; justify-content: center;
     background: #fff; border: 3px solid var(--ink); border-radius: 50%; margin-bottom: 4px; box-shadow: 0 3px 0 var(--ink);
   }
+  .emoji .punto-icon { width: 54px; height: 54px; overflow: visible; }
+  .emoji.punto-emoji { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .emoji.punto-emoji .punto-icon { width: 62px; height: 62px; }
   strong { font-size: 18px; font-weight: 700; -webkit-text-stroke-width: 5px; line-height: 1.1; }
   small { color: var(--ink); font-size: 12.5px; line-height: 1.25; font-weight: 600; }
   @keyframes cardIn {
