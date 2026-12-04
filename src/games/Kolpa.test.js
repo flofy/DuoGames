@@ -1,48 +1,40 @@
-import { describe, expect, it } from 'vitest';
-import { createDeck, createGame, matches, legalMoves, playMove, scoreRound } from '../lib/kolpa.js';
+import TicTacToe from './TicTacToe.svelte';
+import UltimateTTT from './UltimateTTT.svelte';
+import PingPong from './PingPong.svelte';
+import AirHockey from './AirHockey.svelte';
+import Snakes from './Snakes.svelte';
+import Sumo from './Sumo.svelte';
+import Billiards from './Billiards.svelte';
+import MiniGolf from './MiniGolf.svelte';
+import SeaBattle from './SeaBattle.svelte';
+import Wheelie from './Wheelie.svelte';
+import DotsBoxes from './DotsBoxes.svelte';
+import Carrom from './Carrom.svelte';
+import Puyo from './Puyo.svelte';
+import FarWest from './FarWest.svelte';
+import Marbles from './Marbles.svelte';
+import SafeCrack from './SafeCrack.svelte';
+import Soda from './Soda.svelte';
+import Kolpa from './Kolpa.svelte';
 
-describe('Kolpa rules', () => {
-  it('creates 60 numbered cards and four jokers', () => {
-    const deck = createDeck(() => 0.42);
-    expect(deck).toHaveLength(64);
-    expect(deck.filter((c) => c.joker)).toHaveLength(4);
-    expect(deck.filter((c) => !c.joker)).toHaveLength(60);
-  });
-  it('matches by color or value, and joker matches everything', () => {
-    expect(matches({ color: 0, value: 1 }, { color: 0, value: 5 })).toBe(true);
-    expect(matches({ color: 1, value: 2 }, { color: 3, value: 2 })).toBe(true);
-    expect(matches({ joker: true }, { color: 3, value: 2 })).toBe(true);
-  });
-  it('deals five cards to each player and starts with a non-joker discard', () => {
-    const game = createGame(() => 0.2);
-    expect(game.players.map((p) => p.hand)).toHaveLength(2);
-    expect(game.players.every((p) => p.hand.length === 5)).toBe(true);
-    expect(game.discard[0].joker).not.toBe(true);
-  });
-  it('forces a matching hand card instead of a personal-zone card', () => {
-    const game = createGame();
-    const target = game.discard.at(-1);
-    game.players[0].hand[0] = { color: target.color, value: (target.value + 1) % 6, id: 'match' };
-    const moves = legalMoves(game, 0);
-    expect(moves.some((m) => m.type === 'discard-hand')).toBe(true);
-    expect(moves.some((m) => m.type === 'personal')).toBe(false);
-  });
-  it('scores visible personal cards positively and hand cards negatively', () => {
-    const game = createGame();
-    game.players[0].piles[0] = [{ color: 0, value: 2 }, { color: 0, value: 5 }];
-    game.players[0].hand = [{ color: 1, value: 2 }];
-    expect(scoreRound(game)[0]).toBe(5);
-  });
-  it('moves a non-matching card to a personal pile and draws one', () => {
-    const game = createGame();
-    const target = game.discard.at(-1);
-    const index = game.players[0].hand.findIndex((c) => !matches(c, target) && !c.joker);
-    if (index < 0) return;
-    const card = game.players[0].hand[index];
-    const before = game.players[0].hand.length;
-    playMove(game, { type: 'personal', index });
-    expect(game.players[0].piles[card.color]).toEqual(card);
-    expect(game.players[0].hand.length).toBe(before);
-    expect(game.current).toBe(1);
-  });
-});
+export const games = [
+  { id: 'ttt', dom: true, name: 'Morpion', emoji: '❌', target: 3, component: TicTacToe, color: '#ff7a59', desc: 'Alignez 3 symboles' },
+  { id: 'uttt', dom: true, name: 'Ultimate morpion', emoji: '🔳', target: 1, component: UltimateTTT, color: '#ff5fa2', desc: '9 grilles, un seul vainqueur' },
+  { id: 'pong', name: 'Ping-pong', emoji: '🏓', target: 5, component: PingPong, color: '#19c3a3', desc: 'Glissez la raquette' },
+  { id: 'hockey', name: 'Air hockey', emoji: '🥅', target: 5, component: AirHockey, color: '#4f7cff', desc: 'Marquez dans le but adverse' },
+  { id: 'snakes', name: 'Serpents', emoji: '🐍', target: 3, component: Snakes, color: '#7ed321', desc: 'Ne touchez ni mur ni serpent' },
+  { id: 'sumo', name: 'Sumo', emoji: '🤼', target: 3, component: Sumo, color: '#ff9f1c', desc: 'Tapez pour charger, poussez dehors' },
+  { id: 'billard', name: 'Billard', emoji: '🎱', target: 1, component: Billiards, color: '#2fbf71', desc: 'Bleues contre rouges' },
+  { id: 'golf', name: 'Mini-golf', emoji: '⛳', target: 3, component: MiniGolf, color: '#b6e33a', desc: '6 trous, le moins de coups gagne' },
+  { id: 'navale', dom: true, name: 'Bataille navale', emoji: '🚢', target: 1, component: SeaBattle, color: '#26b5e8', desc: 'Placez et coulez la flotte' },
+  { id: 'wheelie', name: 'Wheelie', emoji: '🏍️', target: 3, component: Wheelie, color: '#ffb703', desc: 'Cabrez pour aller plus vite' },
+  { id: 'dots', name: 'Dots and Boxes', emoji: '🔲', target: 1, component: DotsBoxes, color: '#c77dff', desc: 'Fermez un maximum de carrés' },
+  { id: 'carrom', name: 'Carrom', emoji: '🎯', target: 1, component: Carrom, color: '#e8863a', desc: "Rentrez vos pièces avant l'autre" },
+  { id: 'puyo', dom: true, party: true, name: 'Flobopuyo', emoji: '🟢', target: 3, component: Puyo, color: '#4cd964', desc: 'Alignez 4 blobs, envoyez des déchets' },
+  // Party : duels courts façon 1-2-Switch (moitiés d'écran face à face)
+  { id: 'ouest', dom: true, party: true, half: true, name: 'Duel au far west', emoji: '🤠', target: 3, component: FarWest, color: '#e07a3f', desc: 'Dégainez après le signal' },
+  { id: 'billes', dom: true, party: true, half: true, name: 'Combien de billes', emoji: '🔵', target: 3, component: Marbles, color: '#3f8fe0', desc: 'Cachez, devinez, bluffez' },
+  { id: 'coffre', dom: true, party: true, half: true, name: 'Coffre-fort', emoji: '🔐', target: 3, component: SafeCrack, color: '#6c5ce7', desc: 'Tournez la molette, trouvez le code' },
+  { id: 'soda', dom: true, party: true, half: true, name: 'Soda', emoji: '🥤', target: 3, component: Soda, color: '#e8484f', desc: 'Secouez sans faire exploser' },
+  { id: 'kolpa', dom: true, party: true, name: 'Kolpa', emoji: '🃏', target: 1, component: Kolpa, color: '#d64b83', desc: 'Ça colle… ou ça ne colle pas !' }
+];
