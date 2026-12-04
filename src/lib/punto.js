@@ -117,10 +117,11 @@ export function passPuntoCard(state) {
   return advancePuntoTurn({ ...state, players });
 }
 
-export function choosePuntoBotMove(state, rng = Math.random) {
+export function choosePuntoBotMove(state, rng = Math.random, difficulty = 'normal') {
   const player = state.players[state.currentPlayer];
   const moves = getPuntoLegalMoves(state);
   if (!player?.card || moves.length === 0) return null;
+  if (difficulty === 'easy') return moves[Math.floor(rng() * moves.length)];
   let bestScore = -Infinity, bestMoves = [];
   for (const move of moves) {
     const board = placePuntoCardOnBoard(state.board, move.row, move.col, player.card);
@@ -128,19 +129,31 @@ export function choosePuntoBotMove(state, rng = Math.random) {
     const target = state.board[move.row][move.col];
     const center = 5 - Math.abs(move.row - 2.5) - Math.abs(move.col - 2.5);
     const cover = target && target.player !== player.id ? 2.5 : 0;
-    let ownLine = 0;
+    let ownLine = 0, threat = 0;
     for (const [dr, dc] of DIRECTIONS) {
-      let count = 0;
+      let own = 1;
       for (const sign of [-1, 1]) {
         let r = move.row + dr * sign, c = move.col + dc * sign;
-        while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE &&
-          board[r][c]?.player === player.id) {
-          count++; r += dr * sign; c += dc * sign;
+        while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE && board[r][c]?.player === player.id) {
+          own++; r += dr * sign; c += dc * sign;
         }
       }
-      ownLine = Math.max(ownLine, count);
+      ownLine = Math.max(ownLine, own);
+      if (difficulty === 'hard') {
+        for (const opponent of state.players) {
+          if (opponent.id === player.id) continue;
+          let run = 0;
+          for (const sign of [-1, 1]) {
+            let r = move.row + dr * sign, c = move.col + dc * sign;
+            while (r >= 0 && c >= 0 && r < PUNTO_SIZE && c < PUNTO_SIZE && board[r][c]?.player === opponent.id) {
+              run++; r += dr * sign; c += dc * sign;
+            }
+          }
+          threat = Math.max(threat, run + 1);
+        }
+      }
     }
-    const score = center + cover + ownLine * 2 + rng();
+    const score = center + cover + ownLine * (difficulty === 'hard' ? 3 : 2) - threat * (difficulty === 'hard' ? 2.5 : 0) + rng();
     if (score > bestScore) { bestScore = score; bestMoves = [move]; }
     else if (score === bestScore) bestMoves.push(move);
   }
