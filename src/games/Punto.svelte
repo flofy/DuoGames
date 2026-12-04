@@ -13,12 +13,20 @@
     9: [0, 1, 2, 3, 4, 5, 6, 7, 8]
   };
   let playerCount = $state(2);
+  let botDifficulty = $state('normal');
   let game = $state(null);
   let current = $derived(game ? game.players[game.currentPlayer] : null);
   let legalMoves = $derived(game ? getPuntoLegalMoves(game) : []);
   let humanTurn = $derived(Boolean(current && !current.isBot && !game?.gameOver));
   let opponents = $derived(game ? game.players.slice(1) : []);
   let localPlayers = $derived(game ? game.players.slice(0, 1) : []);
+  let boardBounds = $derived.by(() => {
+    if (!game) return { minRow: 1, maxRow: 4, minCol: 1, maxCol: 4 };
+    const occupied = [];
+    game.board.forEach((line, row) => line.forEach((card, col) => { if (card) occupied.push({ row, col }); }));
+    if (!occupied.length) return { minRow: 1, maxRow: 4, minCol: 1, maxCol: 4 };
+    return { minRow: Math.max(0, Math.min(...occupied.map(p => p.row)) - 1), maxRow: Math.min(5, Math.max(...occupied.map(p => p.row)) + 1), minCol: Math.max(0, Math.min(...occupied.map(p => p.col)) - 1), maxCol: Math.min(5, Math.max(...occupied.map(p => p.col)) + 1) };
+  });
 
   function startGame() {
     const bots = mode === '1p' ? Array.from({ length: playerCount - 1 }, (_, i) => i + 1) : [];
@@ -37,7 +45,7 @@
   $effect(() => {
     if (!game || game.gameOver || !current?.isBot || !current.card) return;
     const timer = setTimeout(() => {
-      const move = choosePuntoBotMove(game);
+      const move = choosePuntoBotMove(game, Math.random, botDifficulty);
       game = move ? placePuntoCard(game, move.row, move.col) : passPuntoCard(game);
     }, 700);
     return () => clearTimeout(timer);
@@ -66,6 +74,15 @@
           <button class:chosen={playerCount === count} onclick={() => (playerCount = count)}>{count}</button>
         {/each}
       </div>
+      {#if mode === '1p'}
+        <label class="difficulty-control">Intelligence des bots
+          <select bind:value={botDifficulty}>
+            <option value="easy">Facile · coups aléatoires</option>
+            <option value="normal">Normale · tactique</option>
+            <option value="hard">Difficile · défensive</option>
+          </select>
+        </label>
+      {/if}
       <p class="mode-note">
         {#if mode === '1p'}Tu joues contre {playerCount === 2 ? 'un bot' : 'des bots'}.
         {:else}Tous les joueurs jouent à tour de rôle sur cet écran.{/if}
@@ -90,17 +107,21 @@
       </div>
 
       <div class="board-wrap">
-        <div class="board" aria-label="Plateau Punto">
+        <div class="board" aria-label="Plateau Punto" style="--board-columns: {boardBounds.maxCol - boardBounds.minCol + 1}">
           {#each game.board as line, row}
-            {#each line as card, col}
-              <button class="cell" class:legal={humanTurn && canPlay(row, col)}
-                disabled={!humanTurn || !canPlay(row, col)} onclick={() => play(row, col)}
-                aria-label={card ? `Ligne ${row + 1}, colonne ${col + 1}, carte ${card.number}` : `Case ${row + 1}, colonne ${col + 1}`}>
-                {#if card}
-                  <span class="piece" style="--player-color: {game.players[card.player].color}" aria-label="{card.number} points">{#each pipSlots as slot}<i class:visible={pipLayouts[card.number].includes(slot)}></i>{/each}</span>
+            {#if row >= boardBounds.minRow && row <= boardBounds.maxRow}
+              {#each line as card, col}
+                {#if col >= boardBounds.minCol && col <= boardBounds.maxCol}
+                  <button class="cell" class:legal={humanTurn && canPlay(row, col)}
+                    disabled={!humanTurn || !canPlay(row, col)} onclick={() => play(row, col)}
+                    aria-label="Case de jeu">
+                    {#if card}
+                      <span class="piece" style="--player-color: {game.players[card.player].color}" aria-label="{card.number} points">{#each pipSlots as slot}<i class:visible={pipLayouts[card.number].includes(slot)}></i>{/each}</span>
+                    {/if}
+                  </button>
                 {/if}
-              </button>
-            {/each}
+              {/each}
+            {/if}
           {/each}
         </div>
       </div>
@@ -164,12 +185,14 @@
   .player-count { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
   .player-count button { padding: 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
   .player-count button.chosen { background: #ffd84d; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .difficulty-control { display: grid; gap: 6px; margin: 12px 0; text-align: left; font-size: 13px; font-weight: 800; }
+  .difficulty-control select { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #f0edf5; color: var(--ink); font: inherit; }
   .setup .mode-note { min-height: 20px; margin: 12px 0; color: #594d6e; }
   .start-button { width: 100%; padding: 12px 16px; border: 2px solid var(--ink); border-radius: 13px; background: #ff3d7f; color: #fff; box-shadow: 0 4px 0 var(--ink); font-size: 16px; font-weight: 900; }
   .start-button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   .setup .rules { margin: 14px 0 0; font-size: 11px; opacity: .7; }
   .arena { flex: 1; min-height: 0; width: min(100%,760px); margin: 0 auto; display: grid; grid-template-rows: minmax(36px,auto) minmax(0,1fr) minmax(36px,auto) auto; justify-items: center; align-items: center; gap: 5px; }
-  .player-row { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+  .player-row { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; min-width: 0; flex-wrap: wrap; }
   .player-panel { flex: 1; min-width: 0; max-width: 230px; min-height: 38px; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); opacity: .76; }
   .player-panel.active { opacity: 1; outline: 3px solid var(--player-color); outline-offset: 1px; }
   .player-panel.turned { transform: rotate(180deg); }
@@ -181,11 +204,11 @@
   .current-card i.visible,.piece i.visible { opacity: 1; }
   .card-placeholder { place-items: center; background: #e8e4ed; color: #8d8498; box-shadow: none; border-style: dashed; }
   .board-wrap { display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
-  .board { width: min(92vw,72dvh,100%); max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(2px,.7vw,5px); padding: clamp(4px,1vw,7px); border: 3px solid var(--ink); border-radius: 12px; background: #d7c7a2; box-shadow: 0 5px 0 var(--ink); }
-  .cell { min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; aspect-ratio: 1; appearance: none; border: 1.5px solid rgba(31,26,46,.2); border-radius: 9px; background: rgba(255,255,255,.45); touch-action: manipulation; }
-  .cell.legal { border: 2px dashed #1b7b62; background: rgba(255,255,255,.75); }
+  .board { width: min(92vw,72dvh,100%); max-width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--board-columns),minmax(0,1fr)); grid-auto-rows: 1fr; gap: clamp(2px,.7vw,5px); padding: 0; background: transparent; }
+  .cell { min-width: 0; min-height: 0; width: 100%; aspect-ratio: 1; padding: 0; display: grid; place-items: center; appearance: none; border: 0; border-radius: 0; background: rgba(255,255,255,.28); touch-action: manipulation; }
+  .cell.legal { background: rgba(27,123,98,.24); box-shadow: inset 0 0 0 2px rgba(27,123,98,.45); }
   .cell:disabled { cursor: default; }
-  .piece { width: 94%; height: 94%; display: grid; border: 2.5px solid var(--ink); border-radius: 11px; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
+  .piece { width: 100%; height: 100%; aspect-ratio: 1; display: grid; border: 0; border-radius: 0; background: var(--player-color); color: #fff; padding: 8%; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 4%; box-shadow: 0 2px 0 rgba(31,26,46,.45); }
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 4px 9px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 11px; font-weight: 800; }
