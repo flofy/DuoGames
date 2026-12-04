@@ -29,9 +29,9 @@ describe('Kolpa rules', () => {
   });
   it('scores visible personal cards positively and hand cards negatively', () => {
     const game = createGame();
-    game.players[0].piles[0] = { color: 0, value: 5 };
+    game.players[0].piles[0] = [{ color: 0, value: 2 }, { color: 0, value: 5 }];
     game.players[0].hand = [{ color: 1, value: 2 }];
-    expect(scoreRound(game)[0]).toBe(3);
+    expect(scoreRound(game)[0]).toBe(5);
   });
   it('moves a non-matching card to a personal pile and draws one', () => {
     const game = createGame();
