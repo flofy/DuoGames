@@ -32,7 +32,8 @@ src/
     Dial.svelte           molette tactile (Coffre-fort)
     UpdateBanner.svelte   bandeau « Nouvelle version disponible » (PWA)
     pwa.svelte.js         enregistrement du service worker
-    punto.js              logique pure de Punto (règles, IA) + tests\n    puyo.js               logique pure de Flobopuyo (grille, chaînes, déchets, IA) + tests
+    punto.js              logique pure de Punto (règles, IA) + tests
+    puyo.js               logique pure de Flobopuyo (grille, chaînes, déchets, IA) + tests
     party/                logique pure des jeux Party + tests (duel, marbles, safe, soda)
   games/                  un composant par jeu + index.js (liste)
 ```
