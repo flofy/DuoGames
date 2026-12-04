@@ -80,7 +80,8 @@
     <div class="opponent">
       <div class="player-title">{mode === '1p' ? '🤖 IA' : (otherIndex === 0 ? '🔵 Joueur 1' : '🔴 Joueur 2')} <span>{game.players[otherIndex].hand.length} cartes</span></div>
       <div class="piles">
-        {#each game.players[otherIndex].piles as c, i}
+        {#each game.players[otherIndex].piles as pile, i}
+          {@const c = pile.at(-1)}
           <div class="pile">{#if c}<div class="playing-card mini" style={cardStyle(c)}>{cardLabel(c)}</div>{:else}<span class="empty">·</span>{/if}</div>
         {/each}
       </div>
@@ -101,7 +102,8 @@
     <div class="you">
       <div class="player-title">{displayIndex === 0 ? '🔵 Joueur 1' : '🔴 Joueur 2'} <span>{game.players[0].hand.length} cartes</span></div>
       <div class="piles">
-        {#each game.players[displayIndex].piles as c, i}
+        {#each game.players[displayIndex].piles as pile, i}
+          {@const c = pile.at(-1)}
           <button class="pile" class:can={c && !(mode === '1p' && game.current === 1) && validMove({type:'discard-pile',color:i})} disabled={mode === '1p' && game.current === 1} onclick={() => c && choose({type:'discard-pile',color:i})}>
             {#if c}<span class="playing-card mini" style={cardStyle(c)}>{cardLabel(c)}</span>{:else}<span class="empty">+</span>{/if}
           </button>
