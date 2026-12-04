@@ -13,7 +13,9 @@
   let leaving = $state(false);
   let tab = $state('classic');
   const title = 'Jeux à deux'.split('');
-  const classic = games.filter((g) => !g.party);
+  // Catégories exclusives : un jeu n'apparaît qu'une seule fois dans le catalogue.
+  const classic = games.filter((g) => !g.party && !g.multi);
+  const multi = games.filter((g) => g.multi && !g.party);
   const party = games.filter((g) => g.party);
 
   // Reordonne les jeux : dernier joué en premier, les jamais joués gardent leur ordre relatif
@@ -95,12 +97,19 @@
 
     <div class="tabs">
       <button class:active={tab === 'classic'} onclick={() => (tab = 'classic')}>Classique</button>
+      <button class:active={tab === 'multi'} onclick={() => (tab = 'multi')}>Jeux multi</button>
       <button class:active={tab === 'party'} onclick={() => (tab = 'party')}>🎉 Party</button>
     </div>
 
     {#if tab === 'classic'}
       <div class="grid">
         {#each ordered(classic) as g (g.id)}
+          {@render card(g)}
+        {/each}
+      </div>
+    {:else if tab === 'multi'}
+      <div class="grid">
+        {#each ordered(multi) as g (g.id)}
           {@render card(g)}
         {/each}
       </div>
@@ -159,7 +168,7 @@
   .mid { color: #e08a00; }
   .reset { background: transparent; font-size: 20px; color: var(--muted); }
   .tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px;
     background: #fff; border: 3px solid var(--ink); border-radius: 18px;
     box-shadow: 0 5px 0 var(--ink); margin-bottom: 16px;
   }
