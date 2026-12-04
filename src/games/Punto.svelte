@@ -185,7 +185,8 @@
   @media (orientation: landscape) and (max-height: 520px) {
     .arena.landscape-duel { grid-template-columns: minmax(76px,1fr) auto minmax(76px,1fr); grid-template-rows: minmax(0,1fr); gap: 8px; }
     .arena:not(.landscape-duel) { gap: 3px; }
-    .arena:not(.landscape-duel) .board { width: min(52dvh,45vw); }\n    .arena:not(.landscape-duel) .player-panel { min-height: 32px; }
+    .arena:not(.landscape-duel) .board { width: min(52dvh,45vw); }
+    .arena:not(.landscape-duel) .player-panel { min-height: 32px; }
     .landscape-duel .opponents { grid-column: 1; grid-row: 1; flex-direction: column; }
     .landscape-duel .board-wrap { grid-column: 2; grid-row: 1; }
     .landscape-duel .locals { grid-column: 3; grid-row: 1; }
