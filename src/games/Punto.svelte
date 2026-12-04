@@ -1,4 +1,5 @@
 <script>
+  import PuntoIcon from './PuntoIcon.svelte';
   import {
     createPuntoGame, drawPuntoCard, getPuntoLegalMoves, placePuntoCard,
     passPuntoCard, choosePuntoBotMove
@@ -70,7 +71,7 @@
 
   {#if !game}
     <section class="setup">
-      <div class="logo-card"><span class="logo-pip"></span></div>
+      <div class="logo-card"><PuntoIcon size={64} /></div>
       <h1>Punto</h1>
       <p>Aligne quatre cartes de ta couleur. Recouvre les cartes plus faibles pour changer la donne.</p>
       <div class="count-label">Nombre de joueurs</div>
@@ -182,8 +183,7 @@
   .nav-button { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: 26px; line-height: 1; font-weight: 800; }
   .top-spacer { width: 36px; flex: 0 0 36px; }
   .setup { width: min(100%,420px); margin: auto; padding: 20px; border: 0; border-radius: 8px; background: rgba(255,255,255,.94); box-shadow: none; text-align: center; }
-  .logo-card { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 10px; border: 0; border-radius: 4px; background: #2d9cdb; color: #fff; box-shadow: none; font-size: 34px; line-height: 1; }
-  .logo-pip { width: 12px; aspect-ratio: 1; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .logo-card { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 10px; background: transparent; }
   .setup h1 { margin: 0; font-size: 36px; font-weight: 900; }
   .setup p { margin: 8px 0 16px; font-size: 14px; line-height: 1.35; font-weight: 600; }
   .count-label { margin-bottom: 8px; font-weight: 800; }
