@@ -56,6 +56,17 @@ Via GitHub Actions (`.github/workflows/android.yml`) : un tag `vX.Y.Z` construit
 
 Le site web est déployé automatiquement sur GitHub Pages à chaque push sur `main` (et manuellement via `workflow_dispatch`) grâce au workflow `.github/workflows/deploy-pages.yml`. Le build est généré dans `dist/`, packagé puis déployé. L'URL du déploiement est affichée dans l'output du workflow.
 
+## Previews Cloudflare des pull requests
+
+Le workflow `.github/workflows/cloudflare-preview.yml` déploie automatiquement chaque pull request interne sur un Worker isolé (`duogames-pr-<numéro>`). Le lien est publié dans un commentaire dédié et actualisé à chaque nouveau commit. Le Worker est supprimé à la fermeture ou à la fusion de la PR. Les pull requests provenant de forks sont volontairement ignorées : GitHub ne leur transmet pas les secrets du dépôt et il ne faut pas exposer les identifiants Cloudflare à du code non fiable.
+
+Configuration requise dans **Settings → Secrets and variables → Actions** :
+
+- `CLOUDFLARE_API_TOKEN` : token API limité au compte concerné, avec la permission **Workers Scripts: Edit** (et lecture des paramètres du compte si demandée par Wrangler).
+- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare.
+
+Le sous-domaine `workers.dev` doit être activé sur le compte. La production GitHub Pages reste inchangée.
+
 ## CI
 
 Le pipeline `Quality Checks` (`.github/workflows/ci.yml`) s'exécute à chaque push sur `main` et pull request, en trois jobs : `check` (`npm run check`, svelte-check), `test` (`npm run test:coverage`, Vitest) puis `build` (`npm run build`, qui attend les deux premiers).
