@@ -1,136 +1,79 @@
 <script>
   import { onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
-  import { createHokitoGame, getAllHokitoMoves, getHokitoLegalMoves, getHokitoScore, playHokitoMove, chooseHokitoBotMove } from '../lib/hokito.js';
-
+  import { createHokitoGame, getHokitoLegalMoves, getHokitoScore, playHokitoMove, chooseHokitoBotMove } from '../lib/hokito.js';
   let { mode = '1p', onexit = () => {} } = $props();
-  let setup = $state('classic');
-  let difficulty = $state('medium');
-  let game = $state(null);
-  let selected = $state(null);
-  let thinking = $state(false);
+  let difficulty = $state('medium'), game = $state(null), selected = $state(null), thinking = $state(false);
   let botTimer;
   let legal = $derived(game && selected ? getHokitoLegalMoves(game, selected.row, selected.col) : []);
-  let whiteScore = $derived(game ? getHokitoScore(game.board, 'white') : 0);
   let blackScore = $derived(game ? getHokitoScore(game.board, 'black') : 0);
-  let winnerName = $derived(game?.winner === 'white' ? (mode === '1p' ? 'Vous gagnez !' : 'Joueur 1 gagne !') : 'IA gagne !');
-
-  function start() {
-    clearTimeout(botTimer);
-    game = createHokitoGame({ setup, vsBot: mode === '1p' });
-    selected = null;
-    thinking = false;
-  }
+  let whiteScore = $derived(game ? getHokitoScore(game.board, 'white') : 0);
+  let winnerName = $derived(game?.winner === 'black' ? (mode === '1p' ? 'Vous remportez la partie' : 'Les Noirs remportent la partie') : (mode === '1p' ? 'L’IA remporte la partie' : 'Les Blancs remportent la partie'));
+  const roman = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
+  function start() { clearTimeout(botTimer); game = createHokitoGame({ vsBot: mode === '1p' }); selected = null; thinking = false; sfx('tap'); }
   function select(row, col) {
-    if (!game || game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'black')) return;
+    if (!game || game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'white')) return;
     const piece = game.board[row][col];
     if (selected && legal.some((move) => move.row === row && move.col === col)) {
-      const move = legal.find((candidate) => candidate.row === row && candidate.col === col);
-      game = playHokitoMove(game, { from: selected, to: { row, col } });
-      selected = null;
-      sfx('pop');
-      if (!game.gameOver) scheduleBot();
-      return;
+      game = playHokitoMove(game, { from: selected, to: { row, col } }); selected = null; sfx('pop');
+      if (!game.gameOver) scheduleBot(); return;
     }
-    selected = piece?.owner === game.currentPlayer ? { row, col } : null;
-    sfx('tap');
+    selected = piece?.owner === game.currentPlayer ? { row, col } : null; sfx('tap');
   }
   function scheduleBot() {
-    if (mode !== '1p' || game?.gameOver || game?.currentPlayer !== 'black') return;
+    if (mode !== '1p' || game?.gameOver || game?.currentPlayer !== 'white') return;
     thinking = true;
-    botTimer = setTimeout(() => {
-      const move = chooseHokitoBotMove(game, difficulty);
-      thinking = false;
-      if (move) {
-        game = playHokitoMove(game, move);
-        sfx('pop');
-      }
-    }, 650);
+    botTimer = setTimeout(() => { const move = chooseHokitoBotMove(game, difficulty); thinking = false; if (move) { game = playHokitoMove(game, move); sfx('pop'); } }, 650);
   }
   function reset() { clearTimeout(botTimer); game = null; selected = null; thinking = false; }
   onDestroy(() => clearTimeout(botTimer));
 </script>
-
 <section class="hokito">
-  <header class="topbar">
-    <button class="nav" onclick={onexit} aria-label="Retour au menu">←</button>
-    <div><strong>Hokito</strong><small>Stratégie · 2 joueurs</small></div>
-    <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
-  </header>
-
+  <header class="topbar"><button class="nav" onclick={onexit} aria-label="Retour au menu">←</button><div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div><button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button></header>
   {#if !game}
-    <div class="setup">
-      <div class="mark">⚫</div>
-      <h1>Hokito</h1>
-      <p>Déplacez vos pièces en suivant leur valeur. Empilez les pièces et prenez le contrôle du plateau.</p>
-      <label>Configuration du plateau
-        <select bind:value={setup}><option value="classic">Classique</option><option value="mixed">Mixte</option></select>
-      </label>
-      {#if mode === '1p'}
-        <label>Difficulté de l’IA
-          <select bind:value={difficulty}><option value="easy">Facile</option><option value="medium">Moyenne</option><option value="hard">Difficile</option></select>
-        </label>
-      {/if}
-      <button class="primary" onclick={start}>Commencer</button>
-      <p class="rules">Une pièce avance du nombre de cases occupées indiqué par sa valeur. Sur une case vide, continuez dans la même direction. La direction peut changer sur une pièce.</p>
+    <div class="intro"><div class="seal">北</div><p class="eyebrow">JEU DE STRATÉGIE · 2 JOUEURS</p><h1>Le pouvoir<br/>est au sommet.</h1><p class="intro-copy">Empilez les pièces, prenez le contrôle des tours et marquez plus de points que votre adversaire.</p>
+      {#if mode === '1p'}<label class="difficulty">ADVERSAIRE<select bind:value={difficulty}><option value="easy">Initiation</option><option value="medium">Équilibré</option><option value="hard">Expert</option></select></label>{:else}<p class="local-note">Duel local · deux joueurs</p>{/if}
+      <button class="start" onclick={start}>Commencer la partie <span>↗</span></button><p class="intro-foot">36 pièces · 6 × 6 · 1 à 3 sauts</p>
     </div>
   {:else}
-    <div class="scores">
-      <div class:active={game.currentPlayer === 'white'}><span>⚪ {mode === '1p' ? 'Vous' : 'Joueur 1'}</span><strong>{whiteScore}</strong></div>
-      <div class:active={game.currentPlayer === 'black'}><span>⚫ {mode === '1p' ? 'IA' : 'Joueur 2'}</span><strong>{blackScore}</strong></div>
-    </div>
-    <p class="status">{#if game.gameOver}{winnerName}{:else if thinking}L’IA réfléchit…{:else}{game.currentPlayer === 'white' ? (mode === '1p' ? 'À vous de jouer' : 'Au tour du joueur 1') : (mode === '1p' ? 'Tour de l’IA' : 'Au tour du joueur 2')}{/if}</p>
-    <div class="board" aria-label="Plateau Hokito">
-      {#each game.board as line, row}
-        {#each line as piece, col}
-          <button class="cell" class:selected={selected?.row === row && selected?.col === col}
-            class:destination={legal.some((move) => move.row === row && move.col === col)}
-            disabled={game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'black')}
-            onclick={() => select(row, col)} aria-label={piece ? `${piece.owner === 'white' ? 'Blanc' : 'Noir'} valeur ${piece.value}, pile de ${piece.stackSize}` : 'Case vide'}>
-            {#if piece}
-              <span class="piece" class:white={piece.owner === 'white'} class:black={piece.owner === 'black'}>
-                <b>{piece.value}</b>{#if piece.stackSize > 1}<small>{piece.stackSize}</small>{/if}
-              </span>
-            {/if}
+    <div class="match">
+      <div class="players">
+        <div class="player black" class:active={game.currentPlayer === 'black'}><span class="player-disc"></span><div><small>NOIR {mode === '1p' ? '· VOUS' : '· JOUEUR 1'}</small><strong>{blackScore}</strong></div>{#if game.currentPlayer === 'black' && !game.gameOver}<i>À VOUS</i>{/if}</div>
+        <div class="player white" class:active={game.currentPlayer === 'white'}><span class="player-disc"></span><div><small>BLANC {mode === '1p' ? '· IA' : '· JOUEUR 2'}</small><strong>{whiteScore}</strong></div>{#if game.currentPlayer === 'white' && !game.gameOver}<i>{thinking ? 'RÉFLEXION…' : 'À JOUER'}</i>{/if}</div>
+      </div>
+      <p class="turnline">{#if game.gameOver}PARTIE TERMINÉE{:else if thinking}L’adversaire réfléchit…{:else}{game.currentPlayer === 'black' ? 'À NOIR DE JOUER' : 'À BLANC DE JOUER'}{/if}</p>
+      <div class="board-wrap"><div class="board" aria-label="Plateau Hokito">
+        {#each game.board as line, row}{#each line as piece, col}
+          <button class="cell" class:empty={!piece} class:home-black={row < 3 && !piece} class:home-white={row >= 3 && !piece} class:selected={selected?.row === row && selected?.col === col} class:destination={legal.some((move) => move.row === row && move.col === col)} disabled={game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'white')} onclick={() => select(row, col)} aria-label={piece ? `${piece.owner === 'black' ? 'Noir' : 'Blanc'}, valeur ${piece.value}, pile de ${piece.stackSize}` : 'Case vide'}>
+            {#if piece}<span class="token" class:black={piece.owner === 'black'} class:white={piece.owner === 'white'} class:stacked={piece.stackSize > 1}>{#if piece.stackSize > 1}<span class="stack-count">×{piece.stackSize}</span>{/if}<b>{roman[piece.value]}</b></span>{/if}
           </button>
-        {/each}
-      {/each}
+        {/each}{/each}
+      </div></div>
+      <div class="board-caption"><span>▲ TERRITOIRE NOIR</span><span>TERRITOIRE BLANC ▼</span></div>
+      <p class="move-hint">{#if selected}{legal.length ? 'Choisissez une case de destination.' : 'Aucun déplacement possible pour cette pièce.'}{:else}Sélectionnez une pièce pour voir ses déplacements.{/if}</p>
+      <div class="rules-strip"><span>Ⅰ Ⅱ Ⅲ</span><span>SAUTS SUR LES PIÈCES OCCUPÉES</span><span>PILE SUR PILE</span></div>
+      {#if game.gameOver}<div class="result"><p class="eyebrow">DÉCOMPTE FINAL</p><h2>{winnerName}</h2><p>Noir {blackScore} <span>—</span> Blanc {whiteScore}</p><button class="start" onclick={start}>Rejouer <span>↗</span></button><button class="quiet" onclick={reset}>Retour au menu</button></div>{:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
     </div>
-    <div class="legend"><span>⚪ Vos pièces</span><span>⚫ Pièces adverses</span><span>Valeur · taille de pile</span></div>
-    {#if selected}<p class="hint">{legal.length ? 'Choisissez une destination mise en évidence.' : 'Aucun déplacement légal pour cette pièce.'}</p>{/if}
-    {#if game.gameOver}<div class="result"><strong>{winnerName}</strong><p>{whiteScore} – {blackScore}</p><button class="primary" onclick={start}>Rejouer</button><button class="secondary" onclick={reset}>Configuration</button></div>{:else}<button class="secondary" onclick={reset}>Quitter la partie</button>{/if}
   {/if}
 </section>
-
 <style>
-  .hokito{--ink:#211d2d;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 35%,#fff9e8,#eadfc8);color:var(--ink);font-family:inherit}
-  .topbar{width:min(100%,520px);height:42px;flex:none;display:flex;align-items:center;justify-content:space-between}
-  .topbar>div{display:grid;text-align:center;line-height:1.1}.topbar strong{font-size:23px;font-weight:900}.topbar small{font-size:10px;font-weight:700;opacity:.65}
-  .nav{width:38px;height:38px;border:0;background:transparent;font-size:27px;font-weight:800;color:var(--ink)}
-  .setup{width:min(100%,420px);margin:auto;display:grid;gap:12px;padding:20px;background:#fff;border-radius:8px;text-align:center}
-  .mark{font-size:48px}h1{margin:0;font-size:34px;font-weight:900}.setup p{margin:0;font-size:13px;line-height:1.4;font-weight:600;color:#655d70}
-  label{display:grid;gap:5px;text-align:left;font-size:12px;font-weight:800}
-  select{width:100%;padding:10px;border:1px solid #d5ccbd;border-radius:5px;background:#fff;color:var(--ink);font:inherit}
-  button.primary{padding:12px;border:0;border-radius:5px;background:#f0b52d;color:var(--ink);font-weight:900;font-size:15px}
-  .rules{font-size:11px!important;opacity:.75}
-  .scores{width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .scores>div{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#ffffffb8;border-radius:5px;opacity:.65}
-  .scores>div.active{opacity:1;box-shadow:inset 0 -3px #d69d1e;background:#fff}
-  .scores span{font-size:12px;font-weight:800}.scores strong{font-size:22px}
-  .status{min-height:18px;margin:0;font-size:13px;font-weight:900;text-align:center}
-  .board{width:min(100%,min(72dvh,520px));aspect-ratio:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:5px;background:#6c604f;border-radius:5px;box-shadow:0 5px 0 #443b32;touch-action:manipulation}
-  .cell{min-width:0;min-height:0;display:grid;place-items:center;padding:0;border:0;border-radius:3px;background:#d9c9aa;box-shadow:inset 0 1px 2px #fff8;transition:background .12s}
-  .cell:nth-child(odd){background:#e8dcc5}.cell:disabled{opacity:1}
-  .cell.selected{background:#f8d76c;box-shadow:inset 0 0 0 3px #b98212}
-  .cell.destination{background:#b8dfbb;box-shadow:inset 0 0 0 3px #4c9a60}
-  .piece{position:relative;width:82%;height:82%;display:grid;place-items:center;border-radius:50%;border:2px solid #2b2634;box-shadow:0 2px 2px #0005;font-weight:900}
-  .piece.white{background:radial-gradient(circle at 35% 28%,#fff,#d7d4ce 75%);color:#24202c}
-  .piece.black{background:radial-gradient(circle at 35% 28%,#655f70,#211e29 75%);color:#fff}
-  .piece b{font-size:clamp(13px,4vw,23px)}.piece small{position:absolute;right:-3px;bottom:-3px;min-width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#f0b52d;color:#211d2d;font-size:10px;border:1px solid #211d2d}
-  .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;font-size:10px;font-weight:800;opacity:.7}
-  .hint{margin:0;font-size:11px;font-weight:700}
-  .secondary{padding:7px 12px;border:0;background:transparent;color:#625b6e;font-size:12px;font-weight:800}
-  .result{width:min(100%,360px);display:grid;gap:7px;padding:12px;background:#fff;border-radius:6px;text-align:center}
-  .result strong{font-size:19px}.result p{margin:0;font-size:13px;font-weight:800}
-  @media(orientation:landscape) and (max-height:560px){.hokito{gap:5px}.topbar{height:30px}.board{width:min(58dvh,calc(100vw - 30px),480px)}.scores{width:min(100%,480px)}.legend{font-size:9px}}
+  .hokito{--paper:#e9e2d2;--ink:#202326;--red:#a64d3e;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#343a39,#202726 56%,#171d1c);color:var(--paper);font-family:inherit}
+  .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}
+  .brand{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;line-height:1}.brand-mark{grid-row:span 2;color:#d0a47b;font-size:28px}.brand strong{font:700 16px Georgia,serif;letter-spacing:.24em}.brand small{font-size:8px;letter-spacing:.22em;color:#a8a99d}
+  .intro{width:min(100%,420px);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 22px 34px}.seal{width:78px;height:78px;display:grid;place-items:center;border:1px solid #b77c65;color:#c58c72;font:46px Georgia,serif;transform:rotate(-5deg);margin-bottom:26px}
+  .eyebrow{font-size:9px;letter-spacing:.24em;color:#c18c72;font-weight:800;margin:0 0 12px}h1{font:400 clamp(36px,10vw,52px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:0;color:#f0e9d9}
+  .intro-copy{max-width:290px;color:#b9b8aa;font-size:13px;line-height:1.65;margin:18px 0 28px}.difficulty{width:min(100%,280px);display:grid;gap:8px;text-align:left;font-size:9px;letter-spacing:.18em;color:#c7c3b6;font-weight:800}
+  select{width:100%;padding:12px 0;border:0;border-bottom:1px solid #6c716a;border-radius:0;background:transparent;color:#f0e9d9;font:13px inherit}select option{background:#242b29;color:#f0e9d9}.local-note{font-size:12px;color:#b9b8aa;margin:12px 0 20px}
+  .start{width:min(100%,280px);margin-top:24px;padding:15px 18px;border:0;background:#b8755d;color:#fff4e5;text-align:left;font-weight:800;font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}.start span{font-size:18px}.intro-foot{font-size:9px;color:#8f968d;letter-spacing:.17em;margin:20px 0 0}
+  .match{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}.players{width:min(100%,440px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .player{min-height:52px;display:flex;align-items:center;gap:9px;padding:7px 10px;border-bottom:1px solid #4b514c;opacity:.55}.player.active{opacity:1;border-color:#c18c72}.player-disc{width:17px;height:17px;flex:none;border-radius:50%;border:1px solid #c8c0af}
+  .player.black .player-disc{background:#161b1b;box-shadow:inset 0 0 0 3px #353c39}.player.white .player-disc{background:#e8e1d1;box-shadow:inset 0 0 0 3px #c5bba8}.player div{display:grid;gap:2px}.player small{font-size:8px;letter-spacing:.12em;color:#c2c0b4}.player strong{font:500 21px Georgia,serif;color:#f0e9d9}.player i{margin-left:auto;font:normal 7px sans-serif;letter-spacing:.1em;color:#d6a18a}
+  .turnline{margin:2px 0 0;min-height:13px;font-size:9px;letter-spacing:.2em;color:#d3a18a;font-weight:800}.board-wrap{width:min(100%,min(59dvh,520px));aspect-ratio:1;padding:7px;background:#a28b70;box-shadow:0 10px 24px #0005,inset 0 0 0 1px #d5c2a5}
+  .board{width:100%;height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;background:#88745d}.cell{min-width:0;min-height:0;display:grid;place-items:center;padding:2px;border:0;border-radius:0;background:#d8cbb2;position:relative;touch-action:manipulation}.cell:nth-child(odd){background:#e4d8c1}.cell:nth-child(n+13):nth-child(-n+24){border-top:1px solid #a64d3e}.cell:disabled{opacity:1}.cell.empty.home-black{background:#c9b99d}.cell.empty.home-white{background:#e8deca}
+  .cell.selected{background:#d6a36e!important;box-shadow:inset 0 0 0 2px #8e3f31;z-index:1}.cell.destination{background:#a9b39a!important;box-shadow:inset 0 0 0 2px #50684e;z-index:1}
+  .token{width:82%;height:82%;max-width:64px;max-height:64px;border-radius:50%;display:grid;place-items:center;position:relative;font-family:Georgia,'Times New Roman',serif;box-shadow:0 2px 3px #0005;border:1px solid #171b1b}.token.black{background:radial-gradient(circle at 34% 27%,#505a55,#202725 68%);color:#f0e8d8;border-color:#111817}.token.white{background:radial-gradient(circle at 34% 27%,#fffdf3,#cfc5b2 72%);color:#303532;border-color:#9c927f}.token b{font-size:clamp(16px,4.6vw,27px);font-weight:500;line-height:1}.token.stacked{box-shadow:0 2px 3px #0006,0 3px 0 #8e7c63,0 5px 0 #514b40}.stack-count{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:17px;padding:0 3px;display:grid;place-items:center;background:#a64d3e;color:#fff3e6;font:700 8px sans-serif;border:1px solid #e8d8c0}
+  .board-caption{width:min(100%,520px);display:flex;justify-content:space-between;font-size:8px;letter-spacing:.16em;color:#aaa99d}.move-hint{margin:2px 0 0;font-size:10px;color:#c4c0b3;text-align:center;min-height:14px}.rules-strip{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:2px 0;color:#8f968d;font-size:7px;letter-spacing:.12em}.rules-strip span:first-child{font:10px Georgia,serif;color:#d5a48c;letter-spacing:.18em}
+  .quiet{border:0;background:transparent;color:#a6a99f;font-size:10px;padding:8px 12px}.result{width:min(100%,360px);display:grid;justify-items:center;gap:6px;padding:18px;background:#29302d;border-top:1px solid #9a6d5a;text-align:center}.result h2{font:400 23px Georgia,serif;margin:0;color:#f0e9d9}.result>p:not(.eyebrow){font-size:12px;color:#c6c2b5;margin:2px}.result>p span{color:#c18c72;padding:0 8px}.result .start{margin-top:8px}
+  @media(orientation:landscape) and (max-height:620px){.hokito{gap:4px;padding-top:4px}.topbar{height:30px}.match{gap:4px}.players{width:min(100%,420px)}.player{min-height:36px;padding:3px 8px}.player strong{font-size:16px}.board-wrap{width:min(52dvh,calc(100vw - 32px),440px)}.turnline{font-size:8px}.rules-strip{display:none}.move-hint{min-height:10px}}
+  @media(prefers-reduced-motion:no-preference){.cell.destination{animation:destination-pulse 1.4s ease-in-out infinite alternate}@keyframes destination-pulse{from{box-shadow:inset 0 0 0 2px #50684e}to{box-shadow:inset 0 0 0 3px #6b855f}}}
 </style>
