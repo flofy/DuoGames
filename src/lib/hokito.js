@@ -1,37 +1,35 @@
-// Logique pure de Hokito : plateau 6x6, déplacements orthogonaux et empilements.
+// Logique pure de Hokito : plateau 6x6, déplacements par cases occupées et empilements.
 export const HOKITO_SIZE = 6;
-export const HOKITO_DIRECTIONS = [[-1,0],[1,0],[0,-1],[0,1]];
+export const HOKITO_DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 export function createHokitoPiece(owner, value) {
   return { owner, value, stackSize: 1, stackOwners: [owner] };
 }
 
-function classicLayout() {
-  const values = [1,2,3,1,2,3, 2,3,1,2,3,1, 3,1,2,3,1,2];
-  return [
-    ...values.map((value) => createHokitoPiece('black', value)),
-    ...[2,1,3,2,1,3, 1,3,2,1,3,2, 3,2,1,3,2,1].map((value) => createHokitoPiece('white', value))
-  ];
+function shuffled(values, rng) {
+  const result = [...values];
+  for (let index = result.length - 1; index > 0; index--) {
+    const target = Math.floor(rng() * (index + 1));
+    [result[index], result[target]] = [result[target], result[index]];
+  }
+  return result;
 }
 
-function mixedLayout() {
-  const entries = [
-    ['black',2],['black',1],['black',3],['white',3],['black',1],['black',2],
-    ['white',1],['black',3],['white',2],['black',2],['white',3],['black',1],
-    ['black',3],['white',2],['black',1],['white',1],['black',2],['white',3],
-    ['white',3],['black',2],['white',1],['black',1],['white',2],['black',3],
-    ['black',1],['white',3],['black',2],['white',2],['black',3],['white',1],
-    ['white',2],['white',1],['white',3],['black',3],['white',1],['white',2]
-  ];
-  return entries.map(([owner, value]) => createHokitoPiece(owner, value));
+function createPlayerPieces(owner, rng) {
+  return shuffled([1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3], rng)
+    .map((value) => createHokitoPiece(owner, value));
 }
 
-export function createHokitoGame({ setup = 'classic', vsBot = false } = {}) {
-  const pieces = (setup === 'mixed' ? mixedLayout() : classicLayout());
+// Chaque joueur place aléatoirement ses 18 pièces sur ses trois rangées.
+export function createHokitoGame({ vsBot = false, rng = Math.random } = {}) {
+  const pieces = [
+    ...createPlayerPieces('black', rng),
+    ...createPlayerPieces('white', rng)
+  ];
   const board = Array.from({ length: HOKITO_SIZE }, (_, row) =>
     Array.from({ length: HOKITO_SIZE }, (_, col) => pieces[row * HOKITO_SIZE + col])
   );
-  return { board, currentPlayer: 'white', gameOver: false, winner: null, turns: 0, setup, vsBot };
+  return { board, currentPlayer: 'black', gameOver: false, winner: null, turns: 0, vsBot };
 }
 
 export function getHokitoScore(board, player) {
@@ -43,17 +41,21 @@ function isStackCompatible(moving, target) {
   return moving.stackSize === 1 ? target.stackSize === 1 : target.stackSize > 1;
 }
 
-// Every occupied square traversed consumes one step. Empty squares preserve
-// the current direction; direction may change only after reaching a piece.
+// Un saut rejoint la prochaine case occupée dans une direction orthogonale.
+// Les cases vides sont ignorées ; chaque pièce rencontrée consomme un saut et
+// autorise un changement de direction. La destination doit être du même type.
 export function getHokitoLegalMoves(game, fromRow, fromCol) {
   const piece = game.board[fromRow]?.[fromCol];
   if (!piece || piece.owner !== game.currentPlayer || game.gameOver) return [];
+
   const moves = new Map();
   const walk = (row, col, remaining, path, direction) => {
     if (row < 0 || col < 0 || row >= HOKITO_SIZE || col >= HOKITO_SIZE) return;
     if (path.some((point) => point.row === row && point.col === col)) return;
+
     const nextPath = [...path, { row, col }];
     const target = game.board[row][col];
+
     if (target) {
       const stepsLeft = remaining - 1;
       if (stepsLeft === 0) {
@@ -67,12 +69,13 @@ export function getHokitoLegalMoves(game, fromRow, fromCol) {
       }
       return;
     }
-    if (remaining <= 0) return;
+
     const directions = direction ? [direction] : HOKITO_DIRECTIONS;
     for (const [dr, dc] of directions) {
       walk(row + dr, col + dc, remaining, nextPath, [dr, dc]);
     }
   };
+
   for (const [dr, dc] of HOKITO_DIRECTIONS) {
     walk(fromRow + dr, fromCol + dc, piece.value, [{ row: fromRow, col: fromCol }], [dr, dc]);
   }
@@ -100,6 +103,7 @@ export function playHokitoMove(game, move) {
   const { row: toRow, col: toCol } = move.to;
   const legal = getHokitoLegalMoves(game, fromRow, fromCol);
   if (!legal.some((candidate) => candidate.row === toRow && candidate.col === toCol)) return game;
+
   const board = game.board.map((line) => line.slice());
   const moving = { ...board[fromRow][fromCol], stackOwners: [...board[fromRow][fromCol].stackOwners] };
   const target = board[toRow][toCol];
@@ -108,23 +112,25 @@ export function playHokitoMove(game, move) {
   target.stackOwners.push(...moving.stackOwners);
   target.owner = moving.owner;
   target.value = moving.value;
-  const currentPlayer = game.currentPlayer === 'white' ? 'black' : 'white';
+
+  const currentPlayer = game.currentPlayer === 'black' ? 'white' : 'black';
   const next = { ...game, board, currentPlayer, turns: game.turns + 1 };
   const noMoves = getAllHokitoMoves(next).length === 0;
-  return noMoves ? { ...next, gameOver: true, winner: currentPlayer === 'white' ? 'black' : 'white' } : next;
+  return noMoves ? { ...next, gameOver: true, winner: game.currentPlayer } : next;
 }
 
 export function chooseHokitoBotMove(game, difficulty = 'medium', rng = Math.random) {
-  const moves = getAllHokitoMoves(game, 'black');
+  const moves = getAllHokitoMoves(game, 'white');
   if (!moves.length) return null;
   if (difficulty === 'easy') return moves[Math.floor(rng() * moves.length)];
+
   let best = -Infinity;
   let candidates = [];
   for (const move of moves) {
-    const next = playHokitoMove({ ...game, currentPlayer: 'black', gameOver: false }, move);
-    const score = getHokitoScore(next.board, 'black') - getHokitoScore(next.board, 'white')
-      + (getHokitoScore(next.board, 'black') > getHokitoScore(game.board, 'black') ? 3 : 0)
-      + (next.gameOver && next.winner === 'black' ? 10000 : 0)
+    const next = playHokitoMove({ ...game, currentPlayer: 'white', gameOver: false }, move);
+    const score = getHokitoScore(next.board, 'white') - getHokitoScore(next.board, 'black')
+      + (getHokitoScore(next.board, 'white') > getHokitoScore(game.board, 'white') ? 3 : 0)
+      + (next.gameOver && next.winner === 'white' ? 10000 : 0)
       + rng() * (difficulty === 'hard' ? 0.05 : 1);
     if (score > best) { best = score; candidates = [move]; }
     else if (score === best) candidates.push(move);
