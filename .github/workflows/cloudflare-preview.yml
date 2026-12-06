@@ -96,7 +96,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: delete --name duogames-pr-${{ github.event.pull_request.number }} --force
+          command: delete --name duogames-pr-${{ github.event.pull_request.number }}
 
       - name: Mark preview as removed on pull request
         uses: actions/github-script@v7
