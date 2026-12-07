@@ -221,6 +221,7 @@
     </div>
 
     {#if lastPlayed}
+      {#key lastPlayed.id}
       <section class="action-spotlight" class:spotlight-danger={lastPlayed.kind === 'elimination'} class:spotlight-protection={lastPlayed.kind === 'protection'} aria-live="polite">
         <div class="spotlight-card"><span class="spotlight-value">{CARD_INFO[lastPlayed.card].value}</span><LoveLetterArt type={lastPlayed.card} /></div>
         <div class="spotlight-copy">
@@ -233,6 +234,7 @@
         </div>
         <span class="spotlight-spark">✧</span>
       </section>
+      {/key}
     {/if}
 
     <section class="chronicle" aria-label="Chronique de la cour" aria-live="polite">
