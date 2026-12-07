@@ -13,6 +13,7 @@
   let target = $state(null);
   let guess = $state('princess');
   let showCardGuide = $state(false);
+  let zoomedGuideCard = $state(null);
   let toast = $state(null);
   let eliminationNotice = $state(null);
   let lastPlayed = $state(null);
@@ -340,11 +341,32 @@
         <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
-            <article class="guide-card" class:guide-rare={info.value >= 6}><div class="guide-art"><span class="guide-value">{info.value}</span><LoveLetterArt type={type} /></div><div class="guide-copy"><div class="guide-card-title"><h3>{info.name}</h3><span>×{info.count}</span></div><p>{info.description}</p></div></article>
+            <button class="guide-card" class:guide-rare={info.value >= 6} onclick={() => zoomedGuideCard = type} aria-label="Agrandir la carte {info.name}">
+              <span class="guide-value">{info.value}</span>
+              <LoveLetterArt type={type} />
+              <span class="guide-card-title"><strong>{info.name}</strong><small>×{info.count}</small></span>
+              <span class="guide-card-hint">Toucher pour agrandir</span>
+            </button>
           {/each}
         </div>
         <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span><button onclick={() => showCardGuide = false}>Retour à la partie</button></footer>
       </section>
+      {#if zoomedGuideCard}
+        {@const zoomInfo = CARD_INFO[zoomedGuideCard]}
+        <div class="guide-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedGuideCard = null; }}>
+          <section class="guide-zoom" role="dialog" aria-modal="true" aria-label="Carte {zoomInfo.name}">
+            <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
+            <div class="guide-zoom-card" class:guide-rare={zoomInfo.value >= 6}>
+              <span class="guide-zoom-value">{zoomInfo.value}</span>
+              <LoveLetterArt type={zoomedGuideCard} />
+              <h3>{zoomInfo.name}</h3>
+              <p>{zoomInfo.description}</p>
+              <span class="guide-zoom-count">×{zoomInfo.count} dans le paquet</span>
+            </div>
+            <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à l’herbier</span>
+          </section>
+        </div>
+      {/if}
     </div>
   {/if}
 </section>
@@ -382,7 +404,18 @@
   .guide-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:12px;background:#14291fba;backdrop-filter:blur(7px)}
   .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid #cbd7bf;border-radius:22px;background:linear-gradient(155deg,#fbf8eb,#e9efdf);box-shadow:0 24px 80px #10271d70}
   .guide-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:19px 20px 14px;border-bottom:1px solid #d5deca}.guide-header h2{margin:4px 0;color:#254a36;font-family:Georgia,serif;font-size:clamp(22px,5vw,30px);font-weight:500}.guide-header p{color:#74836f;font-family:Georgia,serif;font-size:12px}.guide-close{flex:none;width:34px;height:34px;border-radius:50%;background:#e2ead8;color:#456749;font-size:25px;line-height:1}
-  .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;overflow:auto;padding:14px}.guide-card{display:grid;grid-template-columns:minmax(76px,.72fr) minmax(0,1fr);align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #d5ddc9;border-radius:13px;background:#fffdf5;box-shadow:inset 0 0 0 2px #f2f1e5}.guide-card.guide-rare{background:linear-gradient(145deg,#fffdf5,#f3ead4);border-color:#d8c99e}.guide-art{position:relative;min-width:0;padding:5px;border:1px solid #e2dfc9;border-radius:9px;background:radial-gradient(circle at 50% 38%,#f2e4bb,#e9eedf 72%)}.guide-value{position:absolute;z-index:2;top:2px;left:5px;color:#98783f;font-family:Georgia,serif;font-size:12px;font-weight:800}.guide-copy{min-width:0}.guide-card-title{display:flex;align-items:center;justify-content:space-between;gap:5px}.guide-card-title h3{color:#31533b;font-family:Georgia,serif;font-size:14px;font-weight:600}.guide-card-title span{flex:none;padding:3px 5px;border-radius:6px;background:#e8eddd;color:#7a875f;font-size:9px;font-weight:900}.guide-copy p{margin-top:5px;color:#778372;font-size:10px;line-height:1.4}.guide-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #d5deca;color:#829078;font-size:9px}.guide-footer button{padding:9px 12px;border-radius:9px;background:#386849;color:#fff9e9;font-size:10px;font-weight:850;white-space:nowrap}
+  .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:auto;padding:14px}.guide-card{position:relative;display:grid;grid-template-rows:minmax(110px,1fr) auto auto;align-content:stretch;justify-items:center;gap:7px;min-width:0;min-height:190px;padding:12px 10px 10px;border:1px solid #d5ddc9;border-radius:15px;background:linear-gradient(155deg,#fffef8,#f4f1e3 60%,#e9eedf);box-shadow:inset 0 0 0 3px #fffdf5,inset 0 0 0 4px #dce3d1,0 5px 13px #344c3514;color:#34513b;cursor:zoom-in;text-align:center;transition:transform .2s,box-shadow .2s}.guide-card:active{transform:scale(.98)}.guide-card.guide-rare{background:linear-gradient(145deg,#fffdf5,#f3ead4);border-color:#d8c99e}.guide-card :global(svg){width:100%;height:100%;max-height:128px;filter:drop-shadow(0 5px 5px #314d3020)}.guide-value{position:absolute;z-index:2;top:12px;left:15px;color:#98783f;font-family:Georgia,serif;font-size:16px;font-weight:900}.guide-card-title{display:flex;align-items:center;justify-content:center;gap:8px}.guide-card-title strong{color:#31533b;font-family:Georgia,serif;font-size:15px;font-weight:650}.guide-card-title small{padding:3px 6px;border-radius:6px;background:#e8eddd;color:#7a875f;font-size:9px;font-weight:900}.guide-card-hint{color:#929a85;font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.guide-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #d5deca;color:#829078;font-size:9px}.guide-footer button{padding:9px 12px;border-radius:9px;background:#386849;color:#fff9e9;font-size:10px;font-weight:850;white-space:nowrap}
+  .guide-zoom-backdrop{position:fixed;z-index:70;inset:0;display:grid;place-items:center;padding:18px;background:#10271dd9;backdrop-filter:blur(10px);animation:fade-in .2s ease-out}
+  .guide-zoom{display:grid;justify-items:center;gap:12px;width:min(100%,430px);max-height:94dvh}
+  .guide-zoom-close{justify-self:end;width:38px;height:38px;border:1px solid #d5ddc9;border-radius:50%;background:#fffdf4;color:#365b42;font-size:28px;line-height:1}
+  .guide-zoom-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;justify-items:center;gap:12px;width:min(100%,350px);height:min(68dvh,560px);min-height:390px;padding:clamp(22px,6vw,34px);border:2px solid #d4c58e;border-radius:24px;background:linear-gradient(155deg,#fffef8,#f7f2df 58%,#e7eddd);box-shadow:inset 0 0 0 5px #fffdf5,inset 0 0 0 7px #dce3d1,0 24px 70px #081b13a6;color:#34513b;text-align:center}
+  .guide-zoom-card.guide-rare{background:linear-gradient(155deg,#fffef8,#f4e8c9 58%,#e9ead8);border-color:#c8a95e}
+  .guide-zoom-card :global(svg){width:100%;height:100%;max-height:330px;filter:drop-shadow(0 10px 9px #314d3030)}
+  .guide-zoom-value{position:absolute;top:19px;left:23px;color:#98783f;font-family:Georgia,serif;font-size:24px;font-weight:900}
+  .guide-zoom-card h3{color:#294c38;font-family:Georgia,serif;font-size:clamp(24px,6vw,30px);font-weight:600}
+  .guide-zoom-card p{max-width:280px;color:#687b68;font-size:13px;line-height:1.55}
+  .guide-zoom-count{padding:6px 10px;border-radius:8px;background:#e8eddd;color:#7a875f;font-size:10px;font-weight:900}
+  .guide-zoom-hint{color:#f3f0df;font-size:10px;text-align:center}
   @media(max-width:440px){.action-spotlight{grid-template-columns:82px minmax(0,1fr);gap:10px;padding:11px}.spotlight-card{min-height:94px}.spotlight-copy p{font-size:10px}.chronicle{padding:12px}.guide-grid{grid-template-columns:1fr}.guide-card{grid-template-columns:94px minmax(0,1fr)}.guide-art{max-width:110px}.guide-footer{align-items:flex-start;flex-direction:column}.guide-footer button{width:100%}.guide-button{padding:8px}.guide-button span{font-size:13px}}
   @media(prefers-reduced-motion:reduce){.guide-dialog *{animation:none!important;transition:none!important}}
   @keyframes pulse{50%{box-shadow:0 0 0 7px #d5a95e12}}@keyframes turn{to{transform:rotate(360deg)}}
