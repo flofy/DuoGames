@@ -86,6 +86,15 @@ describe('Hokito moves and bot', () => {
     expect(playHokitoMove(game, { from: { row: 2, col: 1 }, to: { row: 5, col: 5 } })).toBe(game);
   });
 
+  it('ends the game immediately when the next player has no legal move', () => {
+    const game = emptyGame();
+    game.board[2][1] = createHokitoPiece('black', 1);
+    game.board[2][2] = createHokitoPiece('white', 1);
+    const next = playHokitoMove(game, { from: { row: 2, col: 1 }, to: { row: 2, col: 2 } });
+    expect(next.gameOver).toBe(true);
+    expect(next.winner).toBe('black');
+  });
+
   it('evaluates bot candidates without mutating the original position', () => {
     const game = createHokitoGame({ vsBot: true });
     const before = JSON.stringify(game.board);
