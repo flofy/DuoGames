@@ -68,15 +68,17 @@
 </div>
 
 <style>
-  .shell { height: 100%; }
-  .standalone { height: 100%; }
+  .shell { height: 100%; min-height: 100dvh; }
+  .standalone { height: 100%; min-height: 100dvh; }
   .stage {
-    height: 100%; position: relative; container-type: size;
+    height: 100%; min-height: 100dvh; position: relative; container-type: size;
     display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box;
+    /* Keep the shared controls in a dedicated top rail and center the game below it. */
+    padding: max(48px, calc(env(safe-area-inset-top) + 40px)) 8px max(8px, env(safe-area-inset-bottom));
   }
-  .stage.dom { padding-top: 60px; }
   .hud {
-    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10;
+    position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; z-index: 10;
     display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
   }
   .hud > :global(*) { pointer-events: auto; }
