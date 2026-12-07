@@ -25,18 +25,18 @@ src/
   lib/
     GameShell.svelte      score, burger, écran de victoire
     Burger.svelte         menu (son, plein écran, pause)
-    sfx.svelte.js         effets sonores
-    canvas.js             repère 360x640 et outils de dessin cartoon
-    ShipArt.svelte        dessin des bateaux (bataille navale)
-    Half.svelte           moitié d'écran d'un joueur (J2 retourné à 180°)
-    Dial.svelte           molette tactile (Coffre-fort)
-    UpdateBanner.svelte   bandeau « Nouvelle version disponible » (PWA)
-    pwa.svelte.js         enregistrement du service worker
-    punto.js              logique pure de Punto (règles, IA) + tests
-    kolpa.js              logique pure de Kolpa (2 à 6 joueurs, bots, coups légaux, score) + tests
-    puyo.js               logique pure de Flobopuyo (grille, chaînes, déchets, IA) + tests
-    party/                logique pure des jeux Party + tests (duel, marbles, safe, soda)
-  games/                  un composant par jeu + index.js (liste)
+    sfx.svelte.js          effets sonores
+    canvas.js              repère 360x640 et outils de dessin cartoon
+    ShipArt.svelte         dessin des bateaux (bataille navale)
+    Half.svelte            moitié d'écran d'un joueur (J2 retourné à 180°)
+    Dial.svelte            molette tactile (Coffre-fort)
+    UpdateBanner.svelte    bandeau « Nouvelle version disponible » (PWA)
+    pwa.svelte.js          enregistrement du service worker
+    punto.js               logique pure de Punto (règles, IA) + tests
+    kolpa.js               logique pure de Kolpa (2 à 6 joueurs, bots, coups légaux, score) + tests
+    puyo.js                logique pure de Flobopuyo (grille, chaînes, déchets, IA) + tests
+    party/                 logique pure des jeux Party + tests (duel, marbles, safe, soda)
+  games/                   un composant par jeu + index.js (liste)
 ```
 
 ## Ajouter un jeu
@@ -58,14 +58,9 @@ Le site web est déployé automatiquement sur GitHub Pages à chaque push sur `m
 
 ## Previews Cloudflare des pull requests
 
-Le workflow `.github/workflows/cloudflare-preview.yml` déploie automatiquement chaque pull request interne sur un Worker isolé (`duogames-pr-<numéro>`). Le lien est publié dans un commentaire dédié et actualisé à chaque nouveau commit. Le Worker est supprimé à la fermeture ou à la fusion de la PR. Les pull requests provenant de forks sont volontairement ignorées : GitHub ne leur transmet pas les secrets du dépôt et il ne faut pas exposer les identifiants Cloudflare à du code non fiable.
+Les previews des pull requests sont gérées directement par l'intégration GitHub **Cloudflare Workers Builds** (Git integration), sans workflow de déploiement dédié ni secret Cloudflare dans GitHub Actions. Cloudflare construit et déploie une preview isolée pour chaque PR et publie son statut ainsi que le lien dans un commentaire. Les previews sont mises à jour avec les nouveaux commits et suivent le cycle de vie de la pull request.
 
-Configuration requise dans **Settings → Secrets and variables → Actions** :
-
-- `CLOUDFLARE_API_TOKEN` : token API limité au compte concerné, avec la permission **Workers Scripts: Edit** (et lecture des paramètres du compte si demandée par Wrangler).
-- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare.
-
-Le sous-domaine `workers.dev` doit être activé sur le compte. La production GitHub Pages reste inchangée.
+Le workflow GitHub Actions reste responsable des contrôles qualité ; il ne déploie rien sur Cloudflare. La production GitHub Pages reste inchangée.
 
 ## CI
 
