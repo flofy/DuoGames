@@ -1,4 +1,4 @@
-// Logique pure de Hokito : plateau 6x6, déplacements par cases occupées et empilements.
+// Hokito — moteur de règles pur.
 export const HOKITO_SIZE = 6;
 export const HOKITO_DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
@@ -20,7 +20,7 @@ function createPlayerPieces(owner, rng) {
     .map((value) => createHokitoPiece(owner, value));
 }
 
-// Chaque joueur place aléatoirement ses 18 pièces sur ses trois rangées.
+// Chaque joueur répartit aléatoirement ses 18 pièces sur ses trois rangées.
 export function createHokitoGame({ vsBot = false, rng = Math.random } = {}) {
   const pieces = [
     ...createPlayerPieces('black', rng),
@@ -41,44 +41,52 @@ function isStackCompatible(moving, target) {
   return moving.stackSize === 1 ? target.stackSize === 1 : target.stackSize > 1;
 }
 
-// Un saut rejoint la prochaine case occupée dans une direction orthogonale.
-// Les cases vides sont ignorées ; chaque pièce rencontrée consomme un saut et
-// autorise un changement de direction. La destination doit être du même type.
+// Un saut rejoint la première case occupée dans une direction orthogonale.
+// Les cases vides sont traversées sans compter. Après chaque saut, le joueur
+// peut choisir une nouvelle direction. Une case occupée déjà utilisée bloque
+// le rayon : on ne peut pas sauter par-dessus une autre pièce.
 export function getHokitoLegalMoves(game, fromRow, fromCol) {
-  const piece = game.board[fromRow]?.[fromCol];
-  if (!piece || piece.owner !== game.currentPlayer || game.gameOver) return [];
+  const moving = game.board[fromRow]?.[fromCol];
+  if (!moving || moving.owner !== game.currentPlayer || game.gameOver) return [];
 
   const moves = new Map();
-  const walk = (row, col, remaining, path, direction) => {
-    if (row < 0 || col < 0 || row >= HOKITO_SIZE || col >= HOKITO_SIZE) return;
-    if (path.some((point) => point.row === row && point.col === col)) return;
+  const originKey = `${fromRow},${fromCol}`;
 
-    const nextPath = [...path, { row, col }];
-    const target = game.board[row][col];
+  function search(row, col, remaining, visited, path) {
+    for (const [dr, dc] of HOKITO_DIRECTIONS) {
+      let nextRow = row + dr;
+      let nextCol = col + dc;
 
-    if (target) {
-      const stepsLeft = remaining - 1;
-      if (stepsLeft === 0) {
-        if (isStackCompatible(piece, target)) {
-          moves.set(`${row},${col}`, { row, col, path: nextPath, captures: target.owner !== piece.owner });
+      while (nextRow >= 0 && nextCol >= 0 && nextRow < HOKITO_SIZE && nextCol < HOKITO_SIZE) {
+        const key = `${nextRow},${nextCol}`;
+        // La pièce déplacée a quitté sa case de départ : celle-ci est vide.
+        const target = key === originKey ? null : game.board[nextRow][nextCol];
+
+        if (target) {
+          // Un même palet ne peut pas servir deux fois dans le même trajet.
+          if (!visited.has(key)) {
+            const nextPath = [...path, { row: nextRow, col: nextCol }];
+            if (remaining === 1) {
+              if (isStackCompatible(moving, target)) {
+                moves.set(key, { row: nextRow, col: nextCol, path: nextPath, captures: target.owner !== moving.owner });
+              }
+            } else {
+              const nextVisited = new Set(visited);
+              nextVisited.add(key);
+              search(nextRow, nextCol, remaining - 1, nextVisited, nextPath);
+            }
+          }
+          // On ne peut jamais traverser une case occupée sans y effectuer le saut.
+          break;
         }
-        return;
-      }
-      for (const [dr, dc] of HOKITO_DIRECTIONS) {
-        walk(row + dr, col + dc, stepsLeft, nextPath, null);
-      }
-      return;
-    }
 
-    const directions = direction ? [direction] : HOKITO_DIRECTIONS;
-    for (const [dr, dc] of directions) {
-      walk(row + dr, col + dc, remaining, nextPath, [dr, dc]);
+        nextRow += dr;
+        nextCol += dc;
+      }
     }
-  };
-
-  for (const [dr, dc] of HOKITO_DIRECTIONS) {
-    walk(fromRow + dr, fromCol + dc, piece.value, [{ row: fromRow, col: fromCol }], [dr, dc]);
   }
+
+  search(fromRow, fromCol, moving.value, new Set(), []);
   return [...moves.values()];
 }
 
@@ -87,8 +95,7 @@ export function getAllHokitoMoves(game, player = game.currentPlayer) {
   if (game.gameOver) return moves;
   for (let row = 0; row < HOKITO_SIZE; row++) {
     for (let col = 0; col < HOKITO_SIZE; col++) {
-      const piece = game.board[row][col];
-      if (piece?.owner !== player) continue;
+      if (game.board[row][col]?.owner !== player) continue;
       for (const move of getHokitoLegalMoves({ ...game, currentPlayer: player }, row, col)) {
         moves.push({ from: { row, col }, to: { row: move.row, col: move.col }, path: move.path });
       }
@@ -104,19 +111,26 @@ export function playHokitoMove(game, move) {
   const legal = getHokitoLegalMoves(game, fromRow, fromCol);
   if (!legal.some((candidate) => candidate.row === toRow && candidate.col === toCol)) return game;
 
+  // Copie profonde des deux piles concernées : aucune mutation de l'état précédent.
   const board = game.board.map((line) => line.slice());
-  const moving = { ...board[fromRow][fromCol], stackOwners: [...board[fromRow][fromCol].stackOwners] };
+  const moving = board[fromRow][fromCol];
   const target = board[toRow][toCol];
   board[fromRow][fromCol] = null;
-  target.stackSize += moving.stackSize;
-  target.stackOwners.push(...moving.stackOwners);
-  target.owner = moving.owner;
-  target.value = moving.value;
+  board[toRow][toCol] = {
+    ...target,
+    owner: moving.owner,
+    value: moving.value,
+    stackSize: target.stackSize + moving.stackSize,
+    stackOwners: [...target.stackOwners, ...moving.stackOwners]
+  };
 
   const currentPlayer = game.currentPlayer === 'black' ? 'white' : 'black';
   const next = { ...game, board, currentPlayer, turns: game.turns + 1 };
-  const noMoves = getAllHokitoMoves(next).length === 0;
-  return noMoves ? { ...next, gameOver: true, winner: game.currentPlayer } : next;
+  // La partie s'arrête dès que le joueur qui doit jouer n'a aucun coup légal.
+  if (getAllHokitoMoves(next).length === 0) {
+    return { ...next, gameOver: true, winner: game.currentPlayer };
+  }
+  return next;
 }
 
 export function chooseHokitoBotMove(game, difficulty = 'medium', rng = Math.random) {
