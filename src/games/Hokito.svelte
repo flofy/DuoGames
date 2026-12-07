@@ -52,7 +52,22 @@
       <div class="player black" class:active={game.currentPlayer === 'black'}><span class="player-disc"></span><div><small>NOIR {mode === '1p' ? '· VOUS' : '· JOUEUR 1'}</small><strong>{blackScore}</strong></div>{#if game.currentPlayer === 'black' && !game.gameOver}<i>À VOUS</i>{/if}</div>
       <p class="move-hint">{#if selected}{legal.length ? 'Choisissez une case de destination.' : 'Aucun déplacement possible pour cette pièce.'}{:else}Sélectionnez une pièce pour voir ses déplacements.{/if}</p>
       <div class="rules-strip"><span>Ⅰ Ⅱ Ⅲ</span><span>SAUTS SUR LES PIÈCES OCCUPÉES</span><span>PILE SUR PILE</span></div>
-      {#if game.gameOver}<div class="result"><p class="eyebrow">DÉCOMPTE FINAL</p><h2>{winnerName}</h2><p>Noir {blackScore} <span>—</span> Blanc {whiteScore}</p><button class="start" onclick={start}>Rejouer <span>↗</span></button><button class="quiet" onclick={reset}>Retour au menu</button></div>{:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
+      {#if game.gameOver}
+        <div class="result-backdrop">
+          <section class="result" role="dialog" aria-modal="true" aria-labelledby="result-title">
+            <p class="eyebrow">HOKITO · FIN DE PARTIE</p>
+            <h2 id="result-title">{winnerName}</h2>
+            <p class="result-subtitle">DÉCOMPTE FINAL</p>
+            <div class="final-scores">
+              <div class="final-score black-score"><span class="score-disc"></span><small>NOIR</small><strong>{blackScore}</strong></div>
+              <span class="score-separator">—</span>
+              <div class="final-score white-score"><span class="score-disc"></span><small>BLANC</small><strong>{whiteScore}</strong></div>
+            </div>
+            <button class="start" onclick={start}>Rejouer <span>↗</span></button>
+            <button class="quiet" onclick={reset}>Retour au menu</button>
+          </section>
+        </div>
+      {:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
     </div>
   {/if}
 </section>
@@ -73,7 +88,25 @@
   .cell.selected{background:#d6a36e!important;box-shadow:inset 0 0 0 2px #8e3f31;z-index:1}.cell.destination{background:#a9b39a!important;box-shadow:inset 0 0 0 2px #50684e;z-index:1}
   .token{width:82%;height:82%;max-width:64px;max-height:64px;border-radius:50%;display:grid;place-items:center;position:relative;font-family:Georgia,'Times New Roman',serif;box-shadow:0 2px 3px #0005;border:1px solid #171b1b}.token.black{background:radial-gradient(circle at 34% 27%,#505a55,#202725 68%);color:#f0e8d8;border-color:#111817}.token.white{background:radial-gradient(circle at 34% 27%,#fffdf3,#cfc5b2 72%);color:#303532;border-color:#9c927f}.token b{font-size:clamp(16px,4.6vw,27px);font-weight:500;line-height:1}.token.stacked{box-shadow:0 2px 3px #0006,0 3px 0 #8e7c63,0 5px 0 #514b40}.stack-count{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:17px;padding:0 3px;display:grid;place-items:center;background:#a64d3e;color:#fff3e6;font:700 8px sans-serif;border:1px solid #e8d8c0}
   .board-caption{width:min(100%,520px);display:flex;justify-content:space-between;font-size:8px;letter-spacing:.16em;color:#aaa99d}.move-hint{margin:2px 0 0;font-size:10px;color:#c4c0b3;text-align:center;min-height:14px}.rules-strip{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:2px 0;color:#8f968d;font-size:7px;letter-spacing:.12em}.rules-strip span:first-child{font:10px Georgia,serif;color:#d5a48c;letter-spacing:.18em}
-  .quiet{border:0;background:transparent;color:#a6a99f;font-size:10px;padding:8px 12px}.result{width:min(100%,360px);display:grid;justify-items:center;gap:6px;padding:18px;background:#29302d;border-top:1px solid #9a6d5a;text-align:center}.result h2{font:400 23px Georgia,serif;margin:0;color:#f0e9d9}.result>p:not(.eyebrow){font-size:12px;color:#c6c2b5;margin:2px}.result>p span{color:#c18c72;padding:0 8px}.result .start{margin-top:8px}
+  .quiet{border:0;background:transparent;color:#a6a99f;font-size:10px;padding:8px 12px}
+  .result-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#101614c9;backdrop-filter:blur(5px);animation:result-fade .22s ease-out}
+  .result{width:min(100%,380px);display:grid;justify-items:center;gap:10px;padding:28px 24px 22px;background:linear-gradient(155deg,#343c37,#242b28 72%);border:1px solid #806552;box-shadow:0 24px 80px #0009;text-align:center;animation:result-rise .28s cubic-bezier(.2,.8,.2,1) both}
+  .result .eyebrow{margin:0;color:#d0a084}
+  .result h2{font:400 clamp(23px,6vw,30px)/1.15 Georgia,serif;margin:0;color:#f0e9d9}
+  .result-subtitle{font-size:8px;letter-spacing:.24em;color:#a8aa9e;margin:8px 0 0}
+  .final-scores{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:18px 8px;margin:2px 0 4px;border-top:1px solid #555c54;border-bottom:1px solid #555c54}
+  .final-score{display:grid;justify-items:center;gap:5px}
+  .final-score .score-disc{width:18px;height:18px;border-radius:50%;border:1px solid #c8c0af}
+  .black-score .score-disc{background:#161b1b;box-shadow:inset 0 0 0 3px #353c39}
+  .white-score .score-disc{background:#e8e1d1;box-shadow:inset 0 0 0 3px #c5bba8}
+  .final-score small{font-size:8px;letter-spacing:.2em;color:#b9b9ac}
+  .final-score strong{font:500 clamp(36px,10vw,48px)/1 Georgia,serif;color:#f4ecdc}
+  .score-separator{font:22px Georgia,serif;color:#c18c72}
+  .result .start{margin:6px 0 0}
+  .result .quiet{margin-top:0}
+  @keyframes result-fade{from{opacity:0}to{opacity:1}}
+  @keyframes result-rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.result-backdrop,.result{animation:none}}
   @media(orientation:landscape) and (max-height:620px){.hokito{gap:4px;padding-top:4px}.topbar{height:30px}.match{gap:4px}.players{width:min(100%,420px)}.player{min-height:36px;padding:3px 8px}.player strong{font-size:16px}.board-wrap{width:min(52dvh,calc(100vw - 32px),440px)}.turnline{font-size:8px}.rules-strip{display:none}.move-hint{min-height:10px}}
   @media(prefers-reduced-motion:no-preference){.cell.destination{animation:destination-pulse 1.4s ease-in-out infinite alternate}@keyframes destination-pulse{from{box-shadow:inset 0 0 0 2px #50684e}to{box-shadow:inset 0 0 0 3px #6b855f}}}
 </style>
