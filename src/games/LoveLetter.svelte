@@ -31,6 +31,7 @@
     const latest = game?.events?.[game.events.length - 1];
     if (!latest || latest.id <= seenEventId) return;
     seenEventId = latest.id;
+    if (latest.kind === 'turn') return;
     if (latest.card) lastPlayed = latest;
     toast = latest;
     clearTimeout(toastTimer);
@@ -69,6 +70,9 @@
     });
     next.players.forEach((player, index) => player.tokens = previous.players[index]?.tokens ?? 0);
     next.round = previous.round + 1;
+    seenEventId = 0;
+    lastPlayed = null;
+    toast = null;
     game = next;
     selected = null;
     target = null;
@@ -88,7 +92,16 @@
 
   function apply(card, options = {}) {
     if (!card || !game || game.phase !== 'play') return;
+    const previousEventCount = game.events?.length ?? 0;
     game = playCard(game, card.id, options);
+    const actionEvent = game.events?.slice(previousEventCount).find((event) => event.card);
+    if (actionEvent) {
+      lastPlayed = actionEvent;
+      seenEventId = Math.max(seenEventId, actionEvent.id);
+      toast = actionEvent;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast = null; }, 2600);
+    }
     selected = null;
     target = null;
     sfx('tap');
