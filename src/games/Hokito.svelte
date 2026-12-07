@@ -8,7 +8,7 @@
   let legal = $derived(game && selected ? getHokitoLegalMoves(game, selected.row, selected.col) : []);
   let blackScore = $derived(game ? getHokitoScore(game.board, 'black') : 0);
   let whiteScore = $derived(game ? getHokitoScore(game.board, 'white') : 0);
-  let winnerName = $derived(game?.winner === 'black' ? (mode === '1p' ? 'Vous remportez la partie' : 'Les Noirs remportent la partie') : (mode === '1p' ? 'L’IA remporte la partie' : 'Les Blancs remportent la partie'));
+  let winnerName = $derived(game?.winner === null ? 'Égalité' : game?.winner === 'black' ? (mode === '1p' ? 'Vous remportez la partie' : 'Les Noirs remportent la partie') : (mode === '1p' ? 'L’IA remporte la partie' : 'Les Blancs remportent la partie'));
   const roman = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
   function start() { clearTimeout(botTimer); game = createHokitoGame({ vsBot: mode === '1p' }); selected = null; thinking = false; sfx('tap'); }
   function select(row, col) {
@@ -37,19 +37,19 @@
     </div>
   {:else}
     <div class="match">
-      <div class="players">
-        <div class="player black" class:active={game.currentPlayer === 'black'}><span class="player-disc"></span><div><small>NOIR {mode === '1p' ? '· VOUS' : '· JOUEUR 1'}</small><strong>{blackScore}</strong></div>{#if game.currentPlayer === 'black' && !game.gameOver}<i>À VOUS</i>{/if}</div>
-        <div class="player white" class:active={game.currentPlayer === 'white'}><span class="player-disc"></span><div><small>BLANC {mode === '1p' ? '· IA' : '· JOUEUR 2'}</small><strong>{whiteScore}</strong></div>{#if game.currentPlayer === 'white' && !game.gameOver}<i>{thinking ? 'RÉFLEXION…' : 'À JOUER'}</i>{/if}</div>
-      </div>
+      <div class="opponent player white" class:active={game.currentPlayer === 'white'}><span class="player-disc"></span><div><small>BLANC {mode === '1p' ? '· IA' : '· JOUEUR 2'}</small><strong>{whiteScore}</strong></div>{#if game.currentPlayer === 'white' && !game.gameOver}<i>{thinking ? 'RÉFLEXION…' : 'À JOUER'}</i>{/if}</div>
       <p class="turnline">{#if game.gameOver}PARTIE TERMINÉE{:else if thinking}L’adversaire réfléchit…{:else}{game.currentPlayer === 'black' ? 'À NOIR DE JOUER' : 'À BLANC DE JOUER'}{/if}</p>
       <div class="board-wrap"><div class="board" aria-label="Plateau Hokito">
-        {#each game.board as line, row}{#each line as piece, col}
+        {#each [...game.board].reverse() as line, visualRow}{#each [...line].reverse() as piece, visualCol}
+          {@const row = 5 - visualRow}
+          {@const col = 5 - visualCol}
           <button class="cell" class:empty={!piece} class:home-black={row < 3 && !piece} class:home-white={row >= 3 && !piece} class:selected={selected?.row === row && selected?.col === col} class:destination={legal.some((move) => move.row === row && move.col === col)} disabled={game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'white')} onclick={() => select(row, col)} aria-label={piece ? `${piece.owner === 'black' ? 'Noir' : 'Blanc'}, valeur ${piece.value}, pile de ${piece.stackSize}` : 'Case vide'}>
             {#if piece}<span class="token" class:black={piece.owner === 'black'} class:white={piece.owner === 'white'} class:stacked={piece.stackSize > 1}>{#if piece.stackSize > 1}<span class="stack-count">×{piece.stackSize}</span>{/if}<b>{roman[piece.value]}</b></span>{/if}
           </button>
         {/each}{/each}
       </div></div>
-      <div class="board-caption"><span>▲ TERRITOIRE NOIR</span><span>TERRITOIRE BLANC ▼</span></div>
+      <div class="board-caption"><span>▲ TERRITOIRE BLANC</span><span>TERRITOIRE NOIR ▼</span></div>
+      <div class="player black" class:active={game.currentPlayer === 'black'}><span class="player-disc"></span><div><small>NOIR {mode === '1p' ? '· VOUS' : '· JOUEUR 1'}</small><strong>{blackScore}</strong></div>{#if game.currentPlayer === 'black' && !game.gameOver}<i>À VOUS</i>{/if}</div>
       <p class="move-hint">{#if selected}{legal.length ? 'Choisissez une case de destination.' : 'Aucun déplacement possible pour cette pièce.'}{:else}Sélectionnez une pièce pour voir ses déplacements.{/if}</p>
       <div class="rules-strip"><span>Ⅰ Ⅱ Ⅲ</span><span>SAUTS SUR LES PIÈCES OCCUPÉES</span><span>PILE SUR PILE</span></div>
       {#if game.gameOver}<div class="result"><p class="eyebrow">DÉCOMPTE FINAL</p><h2>{winnerName}</h2><p>Noir {blackScore} <span>—</span> Blanc {whiteScore}</p><button class="start" onclick={start}>Rejouer <span>↗</span></button><button class="quiet" onclick={reset}>Retour au menu</button></div>{:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
@@ -65,7 +65,7 @@
   .intro-copy{max-width:290px;color:#b9b8aa;font-size:13px;line-height:1.65;margin:18px 0 28px}.difficulty{width:min(100%,280px);display:grid;gap:8px;text-align:left;font-size:9px;letter-spacing:.18em;color:#c7c3b6;font-weight:800}
   select{width:100%;padding:12px 0;border:0;border-bottom:1px solid #6c716a;border-radius:0;background:transparent;color:#f0e9d9;font:inherit;font-size:13px}select option{background:#242b29;color:#f0e9d9}.local-note{font-size:12px;color:#b9b8aa;margin:12px 0 20px}
   .start{width:min(100%,280px);margin-top:24px;padding:15px 18px;border:0;background:#b8755d;color:#fff4e5;text-align:left;font-weight:800;font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}.start span{font-size:18px}.intro-foot{font-size:9px;color:#8f968d;letter-spacing:.17em;margin:20px 0 0}
-  .match{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}.players{width:min(100%,440px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .match{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}.player{width:min(100%,440px)}.opponent{margin-bottom:0}
   .player{min-height:52px;display:flex;align-items:center;gap:9px;padding:7px 10px;border-bottom:1px solid #4b514c;opacity:.55}.player.active{opacity:1;border-color:#c18c72}.player-disc{width:17px;height:17px;flex:none;border-radius:50%;border:1px solid #c8c0af}
   .player.black .player-disc{background:#161b1b;box-shadow:inset 0 0 0 3px #353c39}.player.white .player-disc{background:#e8e1d1;box-shadow:inset 0 0 0 3px #c5bba8}.player div{display:grid;gap:2px}.player small{font-size:8px;letter-spacing:.12em;color:#c2c0b4}.player strong{font:500 21px Georgia,serif;color:#f0e9d9}.player i{margin-left:auto;font:normal 7px sans-serif;letter-spacing:.1em;color:#d6a18a}
   .turnline{margin:2px 0 0;min-height:13px;font-size:9px;letter-spacing:.2em;color:#d3a18a;font-weight:800}.board-wrap{width:min(100%,min(59dvh,520px));aspect-ratio:1;padding:7px;background:#a28b70;box-shadow:0 10px 24px #0005,inset 0 0 0 1px #d5c2a5}
