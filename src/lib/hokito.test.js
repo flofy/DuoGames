@@ -95,6 +95,18 @@ describe('Hokito moves and bot', () => {
     expect(next.winner).toBe('black');
   });
 
+  it('awards the win to the higher-scoring player, not automatically to the last mover', () => {
+    const game = emptyGame();
+    game.board[2][1] = createHokitoPiece('black', 1);
+    game.board[2][2] = createHokitoPiece('white', 1);
+    game.board[0][0] = createHokitoPiece('white', 3);
+    const next = playHokitoMove(game, { from: { row: 2, col: 1 }, to: { row: 2, col: 2 } });
+    expect(next.gameOver).toBe(true);
+    expect(getHokitoScore(next.board, 'black')).toBe(2);
+    expect(getHokitoScore(next.board, 'white')).toBe(3);
+    expect(next.winner).toBe('white');
+  });
+
   it('evaluates bot candidates without mutating the original position', () => {
     const game = createHokitoGame({ vsBot: true });
     const before = JSON.stringify(game.board);
