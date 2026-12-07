@@ -90,6 +90,13 @@ function eliminate(game, index, message) {
 }
 function next(game) {
   const alive = activePlayers(game);
+  const hasHumanPlayers = game.players.some((player) => player.type === 'human');
+  const humanStillInRound = alive.some((index) => game.players[index].type === 'human');
+  // In a solo game, don't make the player watch bots finish a round after their elimination.
+  if (hasHumanPlayers && !humanStillInRound) {
+    game.log = 'Tous les joueurs humains sont éliminés. La manche est résolue.';
+    return finish(game);
+  }
   if (alive.length <= 1 || !game.deck.length) return finish(game);
   do {
     game.current = (game.current + 1) % game.players.length;
@@ -162,6 +169,9 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
     game.log = actor.name + ' échange sa carte avec ' + targetName + '.';
   } else if (card.type === 'countess') {
     game.log = actor.name + ' joue la Comtesse.';
+  }
+  if (game.log === 'La manche commence.' || game.log.startsWith('Au tour de ')) {
+    game.log = actor.name + ' joue ' + CARD_INFO[card.type].name + '.';
   }
   const eliminated = game.players.some((player, index) => aliveBefore[index] && !player.alive);
   const kind = eliminated ? 'elimination' : card.type === 'handmaid' ? 'protection' : 'play';
