@@ -128,7 +128,10 @@ export function playHokitoMove(game, move) {
   const next = { ...game, board, currentPlayer, turns: game.turns + 1 };
   // La partie s'arrête dès que le joueur qui doit jouer n'a aucun coup légal.
   if (getAllHokitoMoves(next).length === 0) {
-    return { ...next, gameOver: true, winner: game.currentPlayer };
+    const blackScore = getHokitoScore(board, 'black');
+    const whiteScore = getHokitoScore(board, 'white');
+    const winner = blackScore === whiteScore ? null : blackScore > whiteScore ? 'black' : 'white';
+    return { ...next, gameOver: true, winner };
   }
   return next;
 }
