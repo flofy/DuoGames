@@ -53,7 +53,7 @@ describe('Hokito legal moves', () => {
     game.board[2][0] = { ...createHokitoPiece('black', 3), stackSize: 2 };
     game.board[2][1] = createHokitoPiece('white', 1);
     game.board[2][3] = createHokitoPiece('white', 1);
-    game.board[2][5] = createHokitoPiece('white', 1);
+    game.board[2][5] = { ...createHokitoPiece('white', 1), stackSize: 2 };
     expect(getHokitoLegalMoves(game, 2, 0).map(({ row, col }) => [row, col])).toContainEqual([2, 5]);
   });
 
