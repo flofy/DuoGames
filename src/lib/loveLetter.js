@@ -124,6 +124,7 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
     return game;
   }
   const aliveBefore = game.players.map((player) => player.alive);
+  const previousLog = game.log;
   const targetName = target === null ? null : game.players[target]?.name ?? null;
   if (card.type === 'princess') {
     eliminate(game, actorIndex, actor.name + ' défausse la Princesse et est éliminé.');
@@ -170,7 +171,7 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
   } else if (card.type === 'countess') {
     game.log = actor.name + ' joue la Comtesse.';
   }
-  if (game.log === 'La manche commence.' || game.log.startsWith('Au tour de ')) {
+  if (game.log === previousLog) {
     game.log = actor.name + ' joue ' + CARD_INFO[card.type].name + '.';
   }
   const eliminated = game.players.some((player, index) => aliveBefore[index] && !player.alive);
