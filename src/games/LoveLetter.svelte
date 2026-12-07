@@ -13,7 +13,11 @@
   let target = $state(null);
   let guess = $state('princess');
   let showCardGuide = $state(false);
+  let activity = $state([]);
+  let toast = $state(null);
   let timer;
+  let toastTimer;
+  let eventId = 0;
 
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
@@ -23,8 +27,20 @@
   const matchWinner = $derived(game?.players.find((player) => player.tokens >= (game.players.length === 2 ? 7 : game.players.length === 3 ? 5 : 4)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
 
+  function announce(message, kind = 'play') {
+    const event = { id: ++eventId, message, kind };
+    activity = [event, ...activity].slice(0, 6);
+    toast = event;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast = null; }, 2800);
+  }
+
   function start() {
     clearTimeout(timer);
+    clearTimeout(toastTimer);
+    activity = [];
+    toast = null;
+    announce('La cour ouvre ses portes.', 'start');
     game = createGame({ playerCount, humanCount, difficulty });
     selected = null;
     target = null;
@@ -34,6 +50,9 @@
 
   function restart() {
     clearTimeout(timer);
+    clearTimeout(toastTimer);
+    toast = null;
+    activity = [];
     game = null;
     selected = null;
     target = null;
@@ -41,6 +60,7 @@
 
   function nextRound() {
     const previous = game;
+    announce(`${previous.result?.winners.map((index) => previous.players[index].name).join(' & ')} remporte la manche.`, 'victory');
     const next = createGame({
       playerCount: previous.players.length,
       humanCount: previous.players.filter((player) => player.type === 'human').length,
@@ -67,7 +87,19 @@
 
   function apply(card, options = {}) {
     if (!card || !game || game.phase !== 'play') return;
+    const before = game;
+    const actor = before.players[before.current];
+    const targetPlayer = options.target === null || options.target === undefined ? null : before.players[options.target];
+    const previousProtection = before.players.map((player) => player.protected);
     game = playCard(game, card.id, options);
+    const eliminated = game.players.filter((player, index) => before.players[index].alive && !player.alive);
+    const protectedPlayer = game.players.find((player, index) => !previousProtection[index] && player.protected);
+    const result = game.result;
+    const detail = game.log && game.log !== before.log
+      ? `${actor.name} · ${name(card.type)} — ${game.log}`
+      : `${actor.name} joue ${name(card.type)}${targetPlayer ? ` sur ${targetPlayer.name}` : ''}.`;
+    const kind = result ? 'victory' : eliminated.length ? 'elimination' : protectedPlayer ? 'protection' : 'play';
+    announce(detail, kind);
     selected = null;
     target = null;
     sfx('tap');
@@ -98,7 +130,7 @@
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
   function cardArt(type) { return CARD_INFO[type]?.name ?? 'Illustration'; }
 
-  onDestroy(() => clearTimeout(timer));
+  onDestroy(() => { clearTimeout(timer); clearTimeout(toastTimer); });
 </script>
 
 <section class="love">
@@ -174,6 +206,27 @@
       <p>{game.log}</p>
       <span class="story-vine"></span>
     </div>
+
+    {#if activity.length}
+      <section class="chronicle" aria-label="Chronique de la cour" aria-live="polite">
+        <div class="chronicle-heading"><span class="eyebrow">CHRONIQUE DE LA COUR</span><small>Les derniers coups</small></div>
+        <ol>
+          {#each activity as event (event.id)}
+            <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'}>
+              <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : '✿'}</span>
+              <span>{event.message}</span>
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/if}
+
+    {#if toast}
+      <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
+        <span>{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
+        <p>{toast.message}</p>
+      </div>
+    {/if}
 
     {#if !game.result && !bot}
       <section class="hand-section">
@@ -254,6 +307,7 @@
   .status-banner{display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px 12px;border:1px solid #dce3d3;border-radius:12px;background:#f9f8ed;color:#42634b;font-size:11px;font-weight:850}.status-banner small{margin-left:auto;color:#8b9784;font-size:9px;font-weight:700}.status-orb{width:7px;height:7px;border-radius:50%;background:#8aa978;box-shadow:0 0 0 4px #8aa97822}.status-banner.bot-turn .status-orb{background:#d5a95e;animation:pulse 1.3s infinite}.status-banner.finished{background:#edf1df}
   .player-garden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.player-card{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:7px;min-height:64px;padding:9px;border:1px solid #dce2d4;border-radius:13px;background:rgba(255,253,245,.78);transition:border-color .2s,background .2s,opacity .2s}.player-card.active{border-color:#6d9670;background:#f6f7e9;box-shadow:inset 0 0 0 1px #6d967033}.player-card.out{opacity:.42;filter:grayscale(.8)}.player-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#e3ead7;color:#557d59;font-size:18px}.player-avatar.bot-avatar{background:#eee8d2;color:#a18448}.player-info{display:grid;min-width:0;gap:2px}.player-info strong{overflow:hidden;color:#36533e;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.player-info small{color:#87927f;font-size:9px}.token-count{display:flex;align-items:center;gap:3px;color:#6b805c;font-size:12px;font-weight:900}.token-count span{color:#c49b4f;font-size:15px}.hidden-card{position:absolute;right:9px;bottom:7px;display:grid;place-items:center;width:17px;height:22px;border:1px solid #6b8865;border-radius:4px;background:repeating-linear-gradient(45deg,#4c7656,#4c7656 3px,#608965 3px,#608965 5px);color:#e5d49c;font-size:9px}.eliminated-mark{position:absolute;right:12px;bottom:8px;color:#a56f69;font-size:18px}.player-card.protected:after{position:absolute;top:-4px;right:7px;padding:2px 5px;border-radius:5px;background:#d9e8d0;color:#52734f;content:'PROTÉGÉ';font-size:7px;font-weight:900;letter-spacing:.08em}.known-card{grid-column:1/-1;color:#9a7740;font-size:9px;font-weight:800}
   .story-panel{position:relative;display:flex;align-items:center;gap:10px;margin:12px 0 17px;padding:12px 14px;border-radius:14px;background:#e4ebd9;color:#526c50}.story-flower{font-size:18px;color:#8b9e6d}.story-panel p{font-family:Georgia,serif;font-size:12px;line-height:1.45}.story-vine{position:absolute;right:12px;bottom:5px;width:36px;height:1px;background:#a9bb93;transform:rotate(-25deg)}
+  .chronicle{display:grid;gap:8px;margin:0 0 16px;padding:12px 13px;border:1px solid #dce3d3;border-radius:14px;background:rgba(255,253,245,.72)}.chronicle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.chronicle-heading small{color:#929b88;font-size:9px}.chronicle ol{display:grid;gap:7px;margin:0;padding:0;list-style:none}.chronicle li{display:flex;align-items:flex-start;gap:9px;color:#62735e;font-size:10px;line-height:1.45;animation:event-in .24s ease-out both}.event-mark{flex:none;display:grid;place-items:center;width:19px;height:19px;border-radius:7px;background:#e8eedf;color:#6b8a63;font-size:12px;font-weight:900}.chronicle li.elimination .event-mark{background:#f2e3dc;color:#ad6d60}.chronicle li.protection .event-mark{background:#e5eddb;color:#62875d}.chronicle li.victory .event-mark{background:#f2ead4;color:#a18448}.event-toast{position:sticky;z-index:15;top:8px;display:flex;align-items:center;gap:10px;width:fit-content;max-width:min(100%,520px);margin:0 auto 12px;padding:10px 14px;border:1px solid #cbd9c3;border-radius:13px;background:#fffdf2;box-shadow:0 10px 28px #263e2b25;color:#45634a;animation:toast-in .28s cubic-bezier(.2,.8,.2,1) both}.event-toast>span{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#e6eddd;color:#66845c}.event-toast p{font-size:11px;line-height:1.4}.event-toast.toast-danger{border-color:#e2c7bd;color:#885c52}.event-toast.toast-danger>span{background:#f2e3dc;color:#a66a60}.event-toast.toast-success{border-color:#dfd1a9;color:#846b3d}.event-toast.toast-success>span{background:#f2ead4;color:#a18448}@keyframes event-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes toast-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .hand-section{padding:0 1px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:9px}.section-heading h2{margin:3px 0 0;color:#284a38;font-family:Georgia,serif;font-size:22px;font-weight:500}.hand-count{padding:5px 8px;border-radius:8px;background:#e3ead9;color:#72866c;font-size:9px;font-weight:850}.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.playing-card{position:relative;display:grid;grid-template-rows:auto minmax(92px,auto) auto auto auto;align-content:start;justify-items:center;gap:4px;min-width:0;min-height:206px;padding:10px 9px 9px;overflow:hidden;border:1px solid #c9d2bc;border-radius:15px;background:linear-gradient(145deg,#fffef8 0%,#f8f5e8 52%,#e9eedf 100%);box-shadow:0 7px 16px #344c3518,inset 0 0 0 3px #fffdf5,inset 0 0 0 4px #dce3d1;color:#34513b;text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}.playing-card:before{position:absolute;inset:7px;border:1px solid #d4ddc9;border-radius:9px;content:'';pointer-events:none}.playing-card:after{position:absolute;top:11px;right:13px;width:15px;height:15px;border:1px solid #d2b979;border-radius:50%;content:'✧';color:#b18d4e;font-size:10px;line-height:13px}.playing-card .card-art{filter:drop-shadow(0 5px 4px #314d3020)}.playing-card.selected{border-color:#719873;box-shadow:0 0 0 2px #71987355,0 9px 20px #344c3520;transform:translateY(-3px)}.playing-card.locked{opacity:.4;filter:grayscale(.65)}.card-value{position:absolute;top:11px;left:14px;z-index:1;color:#a18145;font-family:Georgia,serif;font-size:13px;font-weight:700}.card-art{width:100%;max-width:170px;align-self:center;padding:0 4px}.playing-card strong{color:#294c38;font-family:Georgia,serif;font-size:15px;font-weight:600}.card-description{max-width:180px;color:#798573;font-size:9px;line-height:1.35}.card-select{margin-top:3px;color:#9a9e85;font-size:7px;font-weight:950;letter-spacing:.12em}.playing-card.selected .card-select{color:#4d8056}
   .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}.text-button{padding:8px;background:none;color:#84907d;font-size:10px;font-weight:800}.bot-thinking{display:flex;align-items:center;justify-content:center;gap:9px;padding:24px 8px;color:#7a8a70;font-family:Georgia,serif;font-size:13px}.bot-thinking span{color:#b79c5c;font-size:20px;animation:turn 3s linear infinite}
   .round-result{display:grid;justify-items:center;gap:10px;margin-top:12px;padding:17px;border:1px solid #d5ddc8;border-radius:19px;background:#fffdf4;text-align:center}.result-art{width:min(100%,200px)}.round-result h2{max-width:360px;color:#294c38;font-family:Georgia,serif;font-size:24px;font-weight:500}.round-result>p{color:#778574;font-size:11px}.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:5px 0}.scores div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;background:#edf0e3;color:#526b4d;font-size:10px}.scores strong{color:#a18145}.match-winner{padding:9px;color:#9b7a3f;font-family:Georgia,serif;font-size:15px}
