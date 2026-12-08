@@ -69,7 +69,7 @@
 
 <style>
   .shell { height: 100%; min-height: 100dvh; }
-  .standalone { height: 100%; min-height: 100dvh; }
+  .standalone { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   .stage {
     height: 100%; min-height: 100dvh; position: relative; container-type: size;
     display: flex; align-items: center; justify-content: center;
