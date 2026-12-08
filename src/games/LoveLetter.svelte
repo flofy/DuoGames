@@ -210,7 +210,7 @@
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
       <span class="status-orb"></span>
-      <span>{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À toi de jouer !`}</span>
+      <span>{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
       <small>{game.deck.length} cartes dans la pioche</small>
     </div>
 
