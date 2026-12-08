@@ -3,6 +3,7 @@
   import { games } from './games/index.js';
   import GameShell from './lib/GameShell.svelte';
   import PuntoIcon from './games/PuntoIcon.svelte';
+  import HokitoIcon from './games/HokitoIcon.svelte';
   import Burger from './lib/Burger.svelte';
   import UpdateBanner from './lib/UpdateBanner.svelte';
   import { stats, recentGames } from './lib/store.svelte.js';
@@ -49,9 +50,11 @@
 
 {#snippet card(g)}
   <button class="card" style="--c:{g.color};--i:{games.indexOf(g)}" onclick={() => open(g)}>
-    <span class="emoji" class:punto-emoji={g.id === 'punto'}>
+    <span class="emoji" class:punto-emoji={g.id === 'punto'} class:hokito-emoji={g.id === 'hokito'}>
       {#if g.id === 'punto'}
         <PuntoIcon />
+      {:else if g.id === 'hokito'}
+        <HokitoIcon />
       {:else}
         {g.emoji}
       {/if}
@@ -180,6 +183,8 @@
     background: #fff; border: 3px solid var(--ink); border-radius: 50%; margin-bottom: 4px; box-shadow: 0 3px 0 var(--ink);
   }
   .emoji .punto-icon { width: 54px; height: 54px; overflow: visible; }
+  .emoji.hokito-emoji { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .emoji.hokito-emoji .hokito-icon { width: 62px; height: 62px; }
   .emoji.punto-emoji { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
   .emoji.punto-emoji .punto-icon { width: 62px; height: 62px; }
   strong { font-size: 18px; font-weight: 700; -webkit-text-stroke-width: 5px; line-height: 1.1; }
