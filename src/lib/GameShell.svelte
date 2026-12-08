@@ -68,17 +68,15 @@
 </div>
 
 <style>
-  .shell { height: 100%; min-height: 100dvh; }
+  .shell { height: 100%; min-height: 0; }
   .standalone {
-    height: 100dvh; min-height: 100dvh; width: 100%;
+    height: 100%; min-height: 0; width: 100%;
     display: flex; align-items: center; justify-content: center;
-    overflow: hidden; box-sizing: border-box;
-    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    overflow: hidden; box-sizing: border-box; padding: 8px;
   }
   .standalone :global(.love) {
     flex: 0 1 760px; min-height: 0; width: min(100%, 760px);
-    max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
-    margin: 0 auto;
+    max-height: 100%; margin: 0 auto;
   }
   .stage {
     height: 100%; min-height: 100dvh; position: relative; container-type: size;
