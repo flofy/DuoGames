@@ -245,22 +245,7 @@
       {/key}
     {/if}
 
-    <section class="chronicle" aria-label="Chronique de la cour" aria-live="polite">
-      <div class="chronicle-heading"><div><span class="eyebrow">LE FIL DE LA PARTIE</span><h2>Chronique de la cour</h2></div><small>{game.events.length} événements</small></div>
-      {#if game.events.length}
-        <ol>
-          {#each game.events.slice(-8).reverse() as event (event.id)}
-            <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'} class:turn-event={event.kind === 'turn'}>
-              <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : event.kind === 'turn' ? '→' : '✿'}</span>
-              <span>{event.message}</span>
-              {#if event.card}<small>{CARD_INFO[event.card].name}</small>{/if}
-            </li>
-          {/each}
-        </ol>
-      {:else}
-        <p class="chronicle-empty">Les premiers mouvements de la cour apparaîtront ici.</p>
-      {/if}
-    </section>
+
 
     {#if toast}
       <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
@@ -333,6 +318,25 @@
         <button class="text-button" onclick={restart}>Reconfigurer la partie</button>
       </section>
     {/if}
+    <details class="chronicle">
+      <summary class="chronicle-heading">
+        <div><span class="eyebrow">LE FIL DE LA PARTIE</span><h2>Chronique de la cour</h2></div>
+        <span class="chronicle-meta"><small>{game.events.length} événements</small><span class="chronicle-toggle" aria-hidden="true">⌄</span></span>
+      </summary>
+      {#if game.events.length}
+        <ol>
+          {#each game.events.slice(-8).reverse() as event (event.id)}
+            <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'} class:turn-event={event.kind === 'turn'}>
+              <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : event.kind === 'turn' ? '→' : '✿'}</span>
+              <span>{event.message}</span>
+              {#if event.card}<small>{CARD_INFO[event.card].name}</small>{/if}
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <p class="chronicle-empty">Les premiers mouvements de la cour apparaîtront ici.</p>
+      {/if}
+    </details>
   {/if}
 
   {#if showCardGuide}
@@ -422,4 +426,24 @@
   @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
   @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
   @media(prefers-reduced-motion:reduce){.love *{animation:none!important;transition:none!important}}
+
+  /* The hand should read as a distinct set of physical cards, not more app panels. */
+  .playing-card{border:1px solid #6f896d;background:linear-gradient(155deg,#315c45 0%,#244b39 58%,#193d30 100%);box-shadow:0 9px 18px #183d2d35,inset 0 0 0 3px #416b50,inset 0 0 0 4px #a88d55;color:#f8f0d9}
+  .playing-card:before{border-color:#78906c}
+  .playing-card:after{border-color:#d4bd7e;color:#e3c77e}
+  .playing-card .card-value{color:#f0d48b}
+  .playing-card strong{color:#fff4d8}
+  .playing-card .card-description{color:#d1dec7}
+  .playing-card .card-select{color:#b6c8a9}
+  .playing-card.selected{border-color:#e3c77e;background:linear-gradient(155deg,#416e4e,#28533c 58%,#1d4434);box-shadow:0 0 0 2px #e3c77e88,0 12px 24px #183d2d45,inset 0 0 0 3px #527b58,inset 0 0 0 4px #e3c77e;transform:translateY(-4px)}
+  .playing-card.selected .card-select{color:#f0d48b}
+  .playing-card.locked{opacity:.42}
+  .chronicle{margin:18px 0 0}
+  .chronicle summary{display:flex;cursor:pointer;list-style:none}
+  .chronicle summary::-webkit-details-marker{display:none}
+  .chronicle-meta{display:flex;align-items:center;gap:10px}
+  .chronicle-toggle{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e6eddd;color:#587451;font-size:17px;transition:transform .2s}
+  .chronicle[open] .chronicle-toggle{transform:rotate(180deg)}
+  .chronicle ol{padding-top:8px}
+
 </style>
