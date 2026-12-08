@@ -77,7 +77,7 @@ export function drawForTurn(game) {
   game.phase = 'play';
   addEvent(game, {
     kind: 'turn', actor: game.current, target: null, card: null,
-    message: 'Au tour de ' + game.players[game.current].name + '.'
+    message: game.players[game.current].name === 'Toi' ? 'À ton tour !' : 'Au tour de ' + game.players[game.current].name + '.'
   });
   return game;
 }
