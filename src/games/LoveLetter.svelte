@@ -216,7 +216,21 @@
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
       {#each game.players as player, index}
-        <article class="player-card" class:active={index === game.current} class:out={!player.alive} class:protected={player.protected} class:acting={lastPlayed?.actor === index} class:targeted={lastPlayed?.target === index}>
+        <article
+          class="player-card"
+          class:active={index === game.current}
+          class:out={!player.alive}
+          class:protected={player.protected}
+          class:acting={lastPlayed?.actor === index}
+          class:targeted={lastPlayed?.target === index}
+          class:target-choice={Boolean(needsTarget && targets.length > 1 && targets.includes(index))}
+          class:target-selected={Boolean(needsTarget && targets.length > 1 && target === index)}
+          role={needsTarget && targets.length > 1 && targets.includes(index) ? 'button' : undefined}
+          tabindex={needsTarget && targets.length > 1 && targets.includes(index) ? 0 : undefined}
+          aria-pressed={needsTarget && targets.length > 1 && targets.includes(index) ? target === index : undefined}
+          onclick={() => { if (needsTarget && targets.length > 1 && targets.includes(index)) target = index; }}
+          onkeydown={(event) => { if ((event.key === 'Enter' || event.key === ' ') && needsTarget && targets.length > 1 && targets.includes(index)) { event.preventDefault(); target = index; } }}
+        >
           <div class="player-avatar" class:bot-avatar={player.type === 'bot'}>{player.type === 'bot' ? '✺' : '✿'}</div>
           <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? 'À la cour' : 'Prétendant·e'}</small></div>
           <div class="token-count"><span>✧</span>{player.tokens}</div>
@@ -291,7 +305,7 @@
               {#if targets.length === 1}
                 <div class="auto-target"><span>✧</span><div><small>CIBLE AUTOMATIQUE</small><strong>{game.players[target].name}</strong></div><span class="check">✓</span></div>
               {:else}
-                <div class="target-picker"><span class="eyebrow">CHOISIS TA CIBLE</span><div class="target-options">{#each targets as index}<button class:chosen={target === index} onclick={() => target = index}>{game.players[index].name}</button>{/each}</div></div>
+                <p class="target-hint">Choisis ta cible directement parmi les joueurs.</p>
               {/if}
             {/if}
             {#if selected.type === 'guard'}
@@ -445,5 +459,13 @@
   .chronicle-toggle{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e6eddd;color:#587451;font-size:17px;transition:transform .2s}
   .chronicle[open] .chronicle-toggle{transform:rotate(180deg)}
   .chronicle ol{padding-top:8px}
+
+
+  .player-card.target-choice{cursor:pointer;border-color:#b99a58;box-shadow:0 0 0 1px #b99a5844,0 5px 14px #344c3518;transition:transform .18s,border-color .18s,box-shadow .18s}
+  .player-card.target-choice:focus-visible{outline:3px solid #bd9b55;outline-offset:3px}
+  .player-card.target-choice:after{content:'CHOISIR';grid-column:1/-1;justify-self:end;padding:3px 6px;border-radius:5px;background:#e8e0c8;color:#80683b;font-size:8px;font-weight:900;letter-spacing:.08em}
+  .player-card.target-selected{border-color:#b58d42;background:linear-gradient(145deg,#fff8df,#f1e5c4);box-shadow:0 0 0 2px #c29d4f77,0 8px 18px #344c3520;transform:translateY(-2px)}
+  .player-card.target-selected:after{content:'CIBLE SÉLECTIONNÉE';background:#e5d4a7;color:#70572d}
+  .target-hint{margin:0;color:#7a896f;font-size:10px}
 
 </style>
