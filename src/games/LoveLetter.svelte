@@ -301,7 +301,8 @@
           <span class="eyebrow">RÉVÉLATION DU PRÊTRE</span>
           <h2 id="priest-reveal-title">La carte de {priestReveal.player}</h2>
           <div class="priest-reveal-card" aria-label="Carte révélée : {name(priestReveal.type)}">
-            <span class="priest-reveal-value">{CARD_INFO[priestReveal.type].value}</span>
+            <span class="priest-reveal-value priest-reveal-left">{CARD_INFO[priestReveal.type].value}</span>
+            <span class="priest-reveal-value priest-reveal-right">{CARD_INFO[priestReveal.type].value}</span>
             <div class="priest-reveal-art"><LoveLetterArt type={priestReveal.type} /></div>
             <strong>{name(priestReveal.type)}</strong>
             <p>{CARD_INFO[priestReveal.type].description}</p>
@@ -334,9 +335,10 @@
         <div class="hand">
           {#each current.hand as card}
             <button class="playing-card" class:selected={selected?.id === card.id} class:locked={forced >= 0 && current.hand[forced].id !== card.id} disabled={forced >= 0 && current.hand[forced].id !== card.id} onclick={() => choose(card)} aria-pressed={selected?.id === card.id}>
-              <span class="card-value">{card.value}</span>
+              <span class="card-value card-corner card-corner-left">{card.value}</span>
+              <span class="card-value card-corner card-corner-right">{card.value}</span>
               <div class="card-art"><LoveLetterArt type={card.type} /></div>
-              <strong>{name(card.type)}</strong>
+              <strong class="card-name">{name(card.type)}</strong>
               <span class="card-description">{CARD_INFO[card.type].description}</span>
               <span class="card-select">{selected?.id === card.id ? 'SÉLECTIONNÉE' : 'TOUCHER POUR CHOISIR'}</span>
             </button>
@@ -404,9 +406,11 @@
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
             <button class="guide-card" class:guide-rare={info.value >= 6} onclick={() => zoomedGuideCard = type} aria-label="Agrandir la carte {info.name}">
-              <span class="guide-value">{info.value}</span>
+              <span class="guide-value guide-corner-left">{info.value}</span>
+              <span class="guide-value guide-corner-right">{info.value}</span>
               <LoveLetterArt type={type} />
               <span class="guide-card-title"><strong>{info.name}</strong><small>×{info.count}</small></span>
+              <span class="guide-card-description">{info.description}</span>
               <span class="guide-card-hint">Toucher pour agrandir</span>
             </button>
           {/each}
@@ -419,7 +423,8 @@
           <section class="guide-zoom" role="dialog" aria-modal="true" aria-label="Carte {zoomInfo.name}">
             <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
             <div class="guide-zoom-card" class:guide-rare={zoomInfo.value >= 6}>
-              <span class="guide-zoom-value">{zoomInfo.value}</span>
+              <span class="guide-zoom-value guide-zoom-left">{zoomInfo.value}</span>
+              <span class="guide-zoom-value guide-zoom-right">{zoomInfo.value}</span>
               <LoveLetterArt type={zoomedGuideCard} />
               <h3>{zoomInfo.name}</h3>
               <p>{zoomInfo.description}</p>
@@ -527,5 +532,42 @@
   @keyframes priest-card-flip{0%{opacity:0;transform:perspective(900px) rotateY(90deg) scale(.8)}55%{opacity:1;transform:perspective(900px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:perspective(900px) rotateY(0) scale(1)}}
   @keyframes priest-dialog-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
   @media(prefers-reduced-motion:reduce){.priest-reveal-card,.priest-reveal-dialog{animation:none!important}}
+
+
+  /* Card typography and corner indices: readable at hand size, consistent in the guide. */
+  .playing-card{grid-template-rows:minmax(104px,1fr) auto auto auto;gap:6px;padding:24px 10px 10px}
+  .playing-card:after{content:none}
+  .playing-card .card-art{width:100%;max-width:190px;min-height:100px;padding:0}
+  .playing-card .card-art :global(svg){width:100%;height:auto;max-height:126px}
+  .playing-card .card-name{font-size:clamp(17px,2.4vw,21px);line-height:1.05;letter-spacing:.015em;text-transform:uppercase}
+  .playing-card .card-description{max-width:190px;font-size:clamp(10px,1.35vw,12px);line-height:1.4}
+  .card-corner{position:absolute;z-index:2;top:8px;color:#f0d48b;font-family:Georgia,serif;font-size:20px;font-weight:800;line-height:1}
+  .card-corner-left{left:13px}
+  .card-corner-right{right:13px}
+  .guide-card{grid-template-rows:minmax(104px,1fr) auto auto auto;gap:6px;padding:26px 11px 11px}
+  .guide-card :global(svg){max-height:124px}
+  .guide-value{top:9px;color:#98783f;font-size:18px}
+  .guide-corner-left{left:13px}
+  .guide-corner-right{right:13px}
+  .guide-card-description{max-width:230px;color:#687b68;font-size:10px;line-height:1.35}
+  .guide-card-hint{margin-top:2px}
+  .guide-zoom-card{grid-template-rows:minmax(0,1fr) auto auto auto;gap:10px;padding-top:clamp(38px,8vw,52px)}
+  .guide-zoom-value{top:15px;color:#98783f;font-size:27px}
+  .guide-zoom-left{left:20px}
+  .guide-zoom-right{right:20px;left:auto}
+  .guide-zoom-card h3{font-size:clamp(27px,6vw,34px);letter-spacing:.02em;text-transform:uppercase}
+  .guide-zoom-card p{font-size:15px;line-height:1.5}
+  .priest-reveal-value{top:12px;font-size:23px}
+  .priest-reveal-left{left:15px}
+  .priest-reveal-right{right:15px;left:auto}
+  @media(max-width:440px){
+    .playing-card{grid-template-rows:minmax(90px,1fr) auto auto auto;min-height:220px;padding:23px 7px 9px}
+    .playing-card .card-art :global(svg){max-height:108px}
+    .playing-card .card-name{font-size:16px}
+    .playing-card .card-description{font-size:9px}
+    .guide-card{grid-template-rows:minmax(88px,1fr) auto auto auto;min-height:190px}
+    .guide-card :global(svg){max-height:105px}
+    .guide-card-description{font-size:9px}
+  }
 
 </style>
