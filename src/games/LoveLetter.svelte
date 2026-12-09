@@ -16,6 +16,8 @@
   let zoomedGuideCard = $state(null);
   let toast = $state(null);
   let eliminationNotice = $state(null);
+  let priestReveal = $state(null);
+  let revealTimer;
   let lastPlayed = $state(null);
   let seenEventId = 0;
   let timer;
@@ -45,6 +47,8 @@
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
     lastPlayed = null;
     seenEventId = 0;
     game = createGame({ playerCount, humanCount, difficulty });
@@ -59,6 +63,8 @@
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
     lastPlayed = null;
     game = null;
     selected = null;
@@ -78,6 +84,8 @@
     lastPlayed = null;
     toast = null;
     eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
     game = next;
     selected = null;
     target = null;
@@ -98,6 +106,9 @@
   function apply(card, options = {}) {
     if (!card || !game || game.phase !== 'play') return;
     const previousEventCount = game.events?.length ?? 0;
+    const revealedType = card.type === 'priest' && options.target !== null && options.target !== undefined
+      ? game.players[options.target]?.hand[0]?.type ?? null : null;
+    const revealForHuman = card.type === 'priest' && current?.type === 'human' && revealedType;
     game = playCard(game, card.id, options);
     const actionEvent = game.events?.slice(previousEventCount).find((event) => event.card);
     if (actionEvent) {
@@ -113,7 +124,17 @@
     selected = null;
     target = null;
     sfx('tap');
-    schedule();
+    if (revealForHuman) {
+      clearTimeout(timer);
+      clearTimeout(revealTimer);
+      priestReveal = { type: revealedType, player: game.players[options.target]?.name ?? 'Ton adversaire' };
+      revealTimer = setTimeout(() => {
+        priestReveal = null;
+        schedule();
+      }, 2600);
+    } else {
+      schedule();
+    }
   }
 
   function play() {
@@ -157,7 +178,13 @@
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
   function cardArt(type) { return CARD_INFO[type]?.name ?? 'Illustration'; }
 
-  onDestroy(() => { clearTimeout(timer); clearTimeout(toastTimer); });
+  function closePriestReveal() {
+    clearTimeout(revealTimer);
+    priestReveal = null;
+    schedule();
+  }
+
+  onDestroy(() => { clearTimeout(timer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
 </script>
 
 <section class="love">
@@ -265,6 +292,23 @@
       <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
         <span>{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
         <p>{toast.message}</p>
+      </div>
+    {/if}
+
+    {#if priestReveal}
+      <div class="priest-reveal-backdrop">
+        <section class="priest-reveal-dialog" role="dialog" aria-modal="true" aria-labelledby="priest-reveal-title">
+          <span class="eyebrow">RÉVÉLATION DU PRÊTRE</span>
+          <h2 id="priest-reveal-title">La carte de {priestReveal.player}</h2>
+          <div class="priest-reveal-card" aria-label="Carte révélée : {name(priestReveal.type)}">
+            <span class="priest-reveal-value">{CARD_INFO[priestReveal.type].value}</span>
+            <div class="priest-reveal-art"><LoveLetterArt type={priestReveal.type} /></div>
+            <strong>{name(priestReveal.type)}</strong>
+            <p>{CARD_INFO[priestReveal.type].description}</p>
+          </div>
+          <p class="priest-reveal-caption">Garde ce secret en mémoire…</p>
+          <button class="play-button" onclick={closePriestReveal}>Continuer <span>→</span></button>
+        </section>
       </div>
     {/if}
 
@@ -467,5 +511,21 @@
   .player-card.target-selected{border-color:#b58d42;background:linear-gradient(145deg,#fff8df,#f1e5c4);box-shadow:0 0 0 2px #c29d4f77,0 8px 18px #344c3520;transform:translateY(-2px)}
   .player-card.target-selected:after{content:'CIBLE SÉLECTIONNÉE';background:#e5d4a7;color:#70572d}
   .target-hint{margin:0;color:#7a896f;font-size:10px}
+
+
+  .priest-reveal-backdrop{position:fixed;z-index:65;inset:0;display:grid;place-items:center;padding:18px;background:#10271dcc;backdrop-filter:blur(9px);animation:fade-in .2s ease-out}
+  .priest-reveal-dialog{display:grid;justify-items:center;gap:12px;width:min(100%,360px);padding:22px;border:1px solid #d4c58e;border-radius:23px;background:linear-gradient(155deg,#fffdf4,#e9efdf);box-shadow:0 25px 80px #081b1377;text-align:center;animation:priest-dialog-in .35s cubic-bezier(.2,.8,.2,1) both}
+  .priest-reveal-dialog h2{color:#294c38;font-family:Georgia,serif;font-size:clamp(22px,6vw,29px);font-weight:500}
+  .priest-reveal-card{position:relative;display:grid;justify-items:center;gap:9px;width:min(100%,240px);min-height:290px;padding:20px 17px;border:2px solid #c8ae69;border-radius:19px;background:linear-gradient(155deg,#fffef8,#f5f0dc 58%,#e7eddd);box-shadow:inset 0 0 0 4px #fffdf5,inset 0 0 0 6px #dce3d1,0 16px 35px #203b2c35;animation:priest-card-flip .75s cubic-bezier(.18,.75,.25,1) both;transform-style:preserve-3d}
+  .priest-reveal-value{position:absolute;top:15px;left:18px;color:#98783f;font-family:Georgia,serif;font-size:20px;font-weight:900}
+  .priest-reveal-art{display:grid;place-items:center;width:100%;height:155px;margin-top:8px}
+  .priest-reveal-art :global(svg){width:100%;height:100%;filter:drop-shadow(0 7px 7px #314d3030)}
+  .priest-reveal-card strong{color:#294c38;font-family:Georgia,serif;font-size:22px}
+  .priest-reveal-card p{max-width:190px;color:#74836f;font-size:10px;line-height:1.45}
+  .priest-reveal-caption{color:#87927f;font-family:Georgia,serif;font-size:12px;font-style:italic}
+  .priest-reveal-dialog>.play-button{width:100%}
+  @keyframes priest-card-flip{0%{opacity:0;transform:perspective(900px) rotateY(90deg) scale(.8)}55%{opacity:1;transform:perspective(900px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:perspective(900px) rotateY(0) scale(1)}}
+  @keyframes priest-dialog-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.priest-reveal-card,.priest-reveal-dialog{animation:none!important}}
 
 </style>
