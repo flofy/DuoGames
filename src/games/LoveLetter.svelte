@@ -1,0 +1,573 @@
+<script>
+  import { onDestroy } from 'svelte';
+  import { sfx } from '../lib/sfx.svelte.js';
+  import LoveLetterArt from './LoveLetterArt.svelte';
+  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget } from '../lib/loveLetter.js';
+
+  let { mode = '1p' } = $props();
+  let playerCount = $state(3);
+  let humanCount = $state(mode === '2p' ? 2 : 1);
+  let difficulty = $state('normal');
+  let game = $state(null);
+  let selected = $state(null);
+  let target = $state(null);
+  let guess = $state('princess');
+  let showCardGuide = $state(false);
+  let zoomedGuideCard = $state(null);
+  let toast = $state(null);
+  let eliminationNotice = $state(null);
+  let priestReveal = $state(null);
+  let revealTimer;
+  let lastPlayed = $state(null);
+  let seenEventId = 0;
+  let timer;
+  let toastTimer;
+
+  const current = $derived(game?.players[game.current]);
+  const bot = $derived(current?.type === 'bot');
+  const forced = $derived(current ? forcedCard(current.hand) : -1);
+  const targets = $derived(game && selected ? legalTargets(game, game.current, selected.type === 'prince') : []);
+  const needsTarget = $derived(Boolean(selected && ['guard', 'priest', 'baron', 'prince', 'king'].includes(selected.type) && targets.length));
+  const matchWinner = $derived(game?.players.find((player) => player.tokens >= (game.players.length === 2 ? 7 : game.players.length === 3 ? 5 : 4)));
+  const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
+
+  $effect(() => {
+    const latest = game?.events?.[game.events.length - 1];
+    if (!latest || latest.id <= seenEventId) return;
+    seenEventId = latest.id;
+    if (latest.kind === 'turn') return;
+    if (latest.card) lastPlayed = latest;
+    toast = latest;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast = null; }, 2600);
+  });
+
+  function start() {
+    clearTimeout(timer);
+    clearTimeout(toastTimer);
+    toast = null;
+    eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
+    lastPlayed = null;
+    seenEventId = 0;
+    game = createGame({ playerCount, humanCount, difficulty });
+    selected = null;
+    target = null;
+    if (game.players[game.current].type === 'bot') runBot();
+    else game = drawForTurn(game);
+  }
+
+  function restart() {
+    clearTimeout(timer);
+    clearTimeout(toastTimer);
+    toast = null;
+    eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
+    lastPlayed = null;
+    game = null;
+    selected = null;
+    target = null;
+  }
+
+  function nextRound() {
+    const previous = game;
+    const next = createGame({
+      playerCount: previous.players.length,
+      humanCount: previous.players.filter((player) => player.type === 'human').length,
+      difficulty
+    });
+    next.players.forEach((player, index) => player.tokens = previous.players[index]?.tokens ?? 0);
+    next.round = previous.round + 1;
+    seenEventId = 0;
+    lastPlayed = null;
+    toast = null;
+    eliminationNotice = null;
+    priestReveal = null;
+    clearTimeout(revealTimer);
+    game = next;
+    selected = null;
+    target = null;
+    if (game.players[game.current].type === 'bot') runBot();
+    else game = drawForTurn(game);
+  }
+
+  function schedule() {
+    if (!game || game.result || matchWinner) return;
+    if (game.players[game.current].type === 'bot') runBot();
+    else {
+      game = drawForTurn(game);
+      selected = null;
+      target = null;
+    }
+  }
+
+  function apply(card, options = {}) {
+    if (!card || !game || game.phase !== 'play') return;
+    const previousEventCount = game.events?.length ?? 0;
+    const revealedType = card.type === 'priest' && options.target !== null && options.target !== undefined
+      ? game.players[options.target]?.hand[0]?.type ?? null : null;
+    const revealForHuman = card.type === 'priest' && current?.type === 'human' && revealedType;
+    game = playCard(game, card.id, options);
+    const actionEvent = game.events?.slice(previousEventCount).find((event) => event.card);
+    if (actionEvent) {
+      lastPlayed = actionEvent;
+      if (actionEvent.kind === 'elimination' && game.players[actionEvent.target]?.type === 'human') {
+        eliminationNotice = { player: game.players[actionEvent.target].name, message: actionEvent.message, card: actionEvent.card };
+      }
+      seenEventId = Math.max(seenEventId, actionEvent.id);
+      toast = actionEvent;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast = null; }, 2600);
+    }
+    selected = null;
+    target = null;
+    sfx('tap');
+    if (revealForHuman) {
+      clearTimeout(timer);
+      clearTimeout(revealTimer);
+      priestReveal = { type: revealedType, player: game.players[options.target]?.name ?? 'Ton adversaire' };
+      revealTimer = setTimeout(() => {
+        priestReveal = null;
+        schedule();
+      }, 2600);
+    } else {
+      schedule();
+    }
+  }
+
+  function play() {
+    if (!selected || bot || (needsTarget && target === null)) return;
+    apply(selected, { target, guess });
+  }
+
+  function runBot() {
+    clearTimeout(timer);
+    const scheduledTurn = game?.turn;
+    const scheduledPlayer = game?.current;
+    timer = setTimeout(() => {
+      if (!game || game.result || matchWinner || game.phase !== 'draw'
+        || game.turn !== scheduledTurn || game.current !== scheduledPlayer
+        || game.players[game.current].type !== 'bot') return;
+      game = drawForTurn(game);
+      if (game.phase !== 'play') return;
+      const action = chooseBotAction(game) ?? { cardId: game.players[game.current].hand[0]?.id };
+      const card = game.players[game.current].hand.find((item) => item.id === action.cardId)
+        ?? game.players[game.current].hand[0];
+      if (!card) return;
+      const legal = legalTargets(game, game.current, card.type === 'prince');
+      const safeTarget = legal.includes(action.target) ? action.target : legal[0] ?? null;
+      const safeGuess = TARGET_CARDS.includes(action.guess) ? action.guess : 'princess';
+      const turnBefore = game.turn;
+      apply(card, { target: safeTarget, guess: safeGuess });
+      // A rejected bot action must never recursively schedule the same turn forever.
+      if (game.phase === 'play' && game.turn === turnBefore && game.players[game.current].type === 'bot') {
+        const fallback = game.players[game.current].hand.find((item) => item.id !== card.id);
+        if (fallback) apply(fallback, { target: null, guess: null });
+      }
+    }, 850);
+  }
+
+  function choose(card) {
+    if (bot || game.phase !== 'play' || (forced >= 0 && current.hand[forced].id !== card.id)) return;
+    selected = card;
+    target = autoTarget(game, card.type);
+  }
+
+  function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
+  function cardArt(type) { return CARD_INFO[type]?.name ?? 'Illustration'; }
+
+  function closePriestReveal() {
+    clearTimeout(revealTimer);
+    priestReveal = null;
+    schedule();
+  }
+
+  onDestroy(() => { clearTimeout(timer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
+</script>
+
+<section class="love">
+  {#if !game}
+    <div class="setup-shell">
+      <div class="setup-copy">
+        <span class="eyebrow"><i></i> LE JARDIN DES PROMESSES</span>
+        <h1>Love Letter</h1>
+        <p class="intro">Une lettre secrète. Une cour de prétendants. Et toute une forêt de petits complots.</p>
+      </div>
+      <div class="hero-art"><div class="sun-disc"></div><LoveLetterArt type="princess" /></div>
+      <div class="setup-panel">
+        <div class="setting">
+          <span>La cour</span>
+          <div class="choice-row">
+            {#each [2, 3, 4] as count}
+              <button class:chosen={playerCount === count} onclick={() => { playerCount = count; humanCount = Math.min(humanCount, count); }}>{count}<small>joueurs</small></button>
+            {/each}
+          </div>
+        </div>
+        <div class="setting">
+          <span>Qui joue ?</span>
+          <div class="choice-row humans">
+            {#each Array.from({ length: playerCount }, (_, index) => index + 1) as count}
+              <button class:chosen={humanCount === count} onclick={() => humanCount = count}>{count}<small>humain{count > 1 ? 's' : ''}</small></button>
+            {/each}
+          </div>
+          <p class="setting-note">{playerCount - humanCount ? `Tes adversaires seront ${playerCount - humanCount} bot${playerCount - humanCount > 1 ? 's' : ''}.` : 'Une partie entre humains, à tour de rôle.'}</p>
+        </div>
+        {#if playerCount > humanCount}
+          <label class="difficulty">Niveau des bots
+            <select bind:value={difficulty}>
+              <option value="easy">Paisible</option>
+              <option value="normal">Malin</option>
+              <option value="expert">Stratège</option>
+            </select>
+          </label>
+        {/if}
+        <button class="start-button" onclick={start}>Entrer dans le jardin <span>↗</span></button>
+        <button class="guide-link" onclick={() => showCardGuide = true}>✧ Découvrir les 8 cartes et leurs pouvoirs</button>
+        <p class="rules-note">2 à 4 joueurs · 10 à 20 minutes · Bluff & déduction</p>
+      </div>
+    </div>
+  {:else}
+    <header class="topbar">
+      <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
+      <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
+      <div class="top-actions"><button class="guide-button" onclick={() => showCardGuide = true}><span>✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button></div>
+    </header>
+
+    <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
+      <span class="status-orb"></span>
+      <span>{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
+      <small>{game.deck.length} cartes dans la pioche</small>
+    </div>
+
+    <div class="player-garden" class:four-players={game.players.length === 4}>
+      {#each game.players as player, index}
+        <article
+          class="player-card"
+          class:active={index === game.current}
+          class:out={!player.alive}
+          class:protected={player.protected}
+          class:acting={lastPlayed?.actor === index}
+          class:targeted={lastPlayed?.target === index}
+          class:target-choice={Boolean(needsTarget && targets.length > 1 && targets.includes(index))}
+          class:target-selected={Boolean(needsTarget && targets.length > 1 && target === index)}
+          role={needsTarget && targets.length > 1 && targets.includes(index) ? 'button' : undefined}
+          tabindex={needsTarget && targets.length > 1 && targets.includes(index) ? 0 : undefined}
+          aria-pressed={needsTarget && targets.length > 1 && targets.includes(index) ? target === index : undefined}
+          onclick={() => { if (needsTarget && targets.length > 1 && targets.includes(index)) target = index; }}
+          onkeydown={(event) => { if ((event.key === 'Enter' || event.key === ' ') && needsTarget && targets.length > 1 && targets.includes(index)) { event.preventDefault(); target = index; } }}
+        >
+          <div class="player-avatar" class:bot-avatar={player.type === 'bot'}>{player.type === 'bot' ? '✺' : '✿'}</div>
+          <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? 'À la cour' : 'Prétendant·e'}</small></div>
+          <div class="token-count"><span>✧</span>{player.tokens}</div>
+          {#if player.alive}<div class="hidden-card"><span>✿</span></div>{:else}<div class="eliminated-mark">×</div>{/if}
+          {#if player.knownCard && player.knownBy === game.current && current?.type === 'human' && index !== game.current && player.alive}
+            <small class="known-card">Révélée : {name(player.knownCard)}</small>
+          {/if}
+        </article>
+      {/each}
+    </div>
+
+    {#if lastPlayed}
+      {#key lastPlayed.id}
+      <section class="action-spotlight" class:spotlight-danger={lastPlayed.kind === 'elimination'} class:spotlight-protection={lastPlayed.kind === 'protection'} aria-live="polite">
+        <div class="spotlight-card"><span class="spotlight-value">{CARD_INFO[lastPlayed.card].value}</span><LoveLetterArt type={lastPlayed.card} /></div>
+        <div class="spotlight-copy">
+          <span class="eyebrow">DERNIÈRE ACTION · {CARD_INFO[lastPlayed.card].name.toUpperCase()}</span>
+          <h2>{game.players[lastPlayed.actor]?.name ?? 'La cour'} a joué</h2>
+          <p>{lastPlayed.message}</p>
+          {#if lastPlayed.target !== null && lastPlayed.target !== undefined}
+            <span class="spotlight-target">Cible · {game.players[lastPlayed.target]?.name}</span>
+          {/if}
+        </div>
+        <span class="spotlight-spark">✧</span>
+      </section>
+      {/key}
+    {/if}
+
+
+
+    {#if toast}
+      <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
+        <span>{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
+        <p>{toast.message}</p>
+      </div>
+    {/if}
+
+    {#if priestReveal}
+      <div class="priest-reveal-backdrop">
+        <section class="priest-reveal-dialog" role="dialog" aria-modal="true" aria-labelledby="priest-reveal-title">
+          <span class="eyebrow">RÉVÉLATION DU PRÊTRE</span>
+          <h2 id="priest-reveal-title">La carte de {priestReveal.player}</h2>
+          <div class="priest-reveal-card" aria-label="Carte révélée : {name(priestReveal.type)}">
+            <span class="priest-reveal-value priest-reveal-left">{CARD_INFO[priestReveal.type].value}</span>
+            <span class="priest-reveal-value priest-reveal-right">{CARD_INFO[priestReveal.type].value}</span>
+            <div class="priest-reveal-art"><LoveLetterArt type={priestReveal.type} /></div>
+            <strong>{name(priestReveal.type)}</strong>
+            <p>{CARD_INFO[priestReveal.type].description}</p>
+          </div>
+          <p class="priest-reveal-caption">Garde ce secret en mémoire…</p>
+          <button class="play-button" onclick={closePriestReveal}>Continuer <span>→</span></button>
+        </section>
+      </div>
+    {/if}
+
+    {#if eliminationNotice}
+      <div class="elimination-backdrop">
+        <section class="elimination-dialog" role="alertdialog" aria-modal="true" aria-labelledby="elimination-title" aria-describedby="elimination-description">
+          <span class="elimination-symbol">×</span>
+          <span class="eyebrow">FIN DE TON AVENTURE DANS CETTE MANCHE</span>
+          <h2 id="elimination-title">{eliminationNotice.player} est éliminé·e</h2>
+          <p id="elimination-description">{eliminationNotice.message}</p>
+          {#if eliminationNotice.card}
+            <div class="elimination-card"><LoveLetterArt type={eliminationNotice.card} /><strong>{name(eliminationNotice.card)}</strong></div>
+          {/if}
+          <p class="elimination-next">Tu peux maintenant observer la suite de la manche.</p>
+          <button class="play-button" onclick={() => eliminationNotice = null}>Compris, observer la suite <span>→</span></button>
+        </section>
+      </div>
+    {/if}
+
+    {#if !game.result && !bot}
+      <section class="hand-section">
+        <div class="section-heading"><div><span class="eyebrow">TES SECRETS</span><h2>Choisis ta carte</h2></div><span class="hand-count">2 cartes</span></div>
+        <div class="hand">
+          {#each current.hand as card}
+            <button class="playing-card" class:selected={selected?.id === card.id} class:locked={forced >= 0 && current.hand[forced].id !== card.id} disabled={forced >= 0 && current.hand[forced].id !== card.id} onclick={() => choose(card)} aria-pressed={selected?.id === card.id}>
+              <span class="card-value card-corner card-corner-left">{card.value}</span>
+              <span class="card-value card-corner card-corner-right">{card.value}</span>
+              <div class="card-art"><LoveLetterArt type={card.type} /></div>
+              <strong class="card-name">{name(card.type)}</strong>
+              <span class="card-description">{CARD_INFO[card.type].description}</span>
+              <span class="card-select">{selected?.id === card.id ? 'SÉLECTIONNÉE' : 'TOUCHER POUR CHOISIR'}</span>
+            </button>
+          {/each}
+        </div>
+        {#if forced >= 0}<p class="rule-hint">La Comtesse doit être jouée avec le Roi ou le Prince.</p>{/if}
+        {#if selected}
+          <div class="action-panel">
+            {#if needsTarget}
+              {#if targets.length === 1}
+                <div class="auto-target"><span>✧</span><div><small>CIBLE AUTOMATIQUE</small><strong>{game.players[target].name}</strong></div><span class="check">✓</span></div>
+              {:else}
+                <p class="target-hint">Choisis ta cible directement parmi les joueurs.</p>
+              {/if}
+            {/if}
+            {#if selected.type === 'guard'}
+              <label class="guess-picker">Quelle carte deviner ?
+                <select bind:value={guess}>{#each TARGET_CARDS as type}<option value={type}>{name(type)}</option>{/each}</select>
+              </label>
+            {/if}
+            <button class="play-button" disabled={needsTarget && target === null} onclick={play}>Jouer {name(selected.type)} <span>→</span></button>
+          </div>
+        {/if}
+      </section>
+    {:else if !game.result}
+      <div class="bot-thinking"><span>✿</span><div><strong>{current?.name} réfléchit…</strong><small>La cour prépare son prochain mouvement</small></div></div>
+    {/if}
+
+    {#if game.result}
+      <section class="round-result">
+        <div class="result-art"><LoveLetterArt type={winnerCard ?? 'princess'} /></div>
+        <span class="eyebrow">UNE LETTRE A TROUVÉ SON DESTINATAIRE</span>
+        <h2>{game.result.winners.map((index) => game.players[index].name).join(' & ')} remporte{game.result.winners.length > 1 ? 'nt' : ''} la manche</h2>
+        <p>La carte la plus précieuse était le {name(winnerCard)}.</p>
+        <div class="scores">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</div>
+        {#if matchWinner}<div class="match-winner">✿ {matchWinner.name} remporte la partie !</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
+        <button class="text-button" onclick={restart}>Reconfigurer la partie</button>
+      </section>
+    {/if}
+    <details class="chronicle">
+      <summary class="chronicle-heading">
+        <div><span class="eyebrow">LE FIL DE LA PARTIE</span><h2>Chronique de la cour</h2></div>
+        <span class="chronicle-meta"><small>{game.events.length} événements</small><span class="chronicle-toggle" aria-hidden="true">⌄</span></span>
+      </summary>
+      {#if game.events.length}
+        <ol>
+          {#each game.events.slice(-8).reverse() as event (event.id)}
+            <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'} class:turn-event={event.kind === 'turn'}>
+              <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : event.kind === 'turn' ? '→' : '✿'}</span>
+              <span>{event.message}</span>
+              {#if event.card}<small>{CARD_INFO[event.card].name}</small>{/if}
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <p class="chronicle-empty">Les premiers mouvements de la cour apparaîtront ici.</p>
+      {/if}
+    </details>
+  {/if}
+
+  {#if showCardGuide}
+    <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
+      <section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+        <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
+        <div class="guide-grid">
+          {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
+            <button class="guide-card" class:guide-rare={info.value >= 6} onclick={() => zoomedGuideCard = type} aria-label="Agrandir la carte {info.name}">
+              <span class="guide-value guide-corner-left">{info.value}</span>
+              <span class="guide-value guide-corner-right">{info.value}</span>
+              <LoveLetterArt type={type} />
+              <span class="guide-card-title"><strong>{info.name}</strong><small>×{info.count}</small></span>
+              <span class="guide-card-description">{info.description}</span>
+              <span class="guide-card-hint">Toucher pour agrandir</span>
+            </button>
+          {/each}
+        </div>
+        <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span><button onclick={() => showCardGuide = false}>Retour à la partie</button></footer>
+      </section>
+      {#if zoomedGuideCard}
+        {@const zoomInfo = CARD_INFO[zoomedGuideCard]}
+        <div class="guide-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedGuideCard = null; }}>
+          <section class="guide-zoom" role="dialog" aria-modal="true" aria-label="Carte {zoomInfo.name}">
+            <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
+            <div class="guide-zoom-card" class:guide-rare={zoomInfo.value >= 6}>
+              <span class="guide-zoom-value guide-zoom-left">{zoomInfo.value}</span>
+              <span class="guide-zoom-value guide-zoom-right">{zoomInfo.value}</span>
+              <LoveLetterArt type={zoomedGuideCard} />
+              <h3>{zoomInfo.name}</h3>
+              <p>{zoomInfo.description}</p>
+              <span class="guide-zoom-count">×{zoomInfo.count} dans le paquet</span>
+            </div>
+            <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à l’herbier</span>
+          </section>
+        </div>
+      {/if}
+    </div>
+  {/if}
+</section>
+
+<style>
+  .love{--forest:#183f32;--leaf:#47765b;--sage:#91a985;--moss:#c8d2ae;--cream:#f5f0df;--paper:#fffdf4;--sun:#e6c77d;--ink:#243c31;--muted:#758473;--rose:#c47d78;width:min(100%,760px);max-height:100%;overflow:auto;padding:clamp(12px,3vw,24px);margin:auto;color:var(--ink);font-family:inherit;background:radial-gradient(ellipse at 50% 0%,rgba(228,202,135,.22),transparent 46%),linear-gradient(160deg,#f8f4e7,#e9efdf 72%,#dfe8d6);border:1px solid rgba(68,102,75,.12);border-radius:24px;box-shadow:0 18px 50px rgba(28,58,40,.12)}
+  .setup-shell{position:relative;display:grid;grid-template-columns:1fr;gap:14px;max-width:520px;margin:auto;padding:clamp(12px,4vw,28px) 0}
+  .setup-copy{text-align:center;z-index:1}.eyebrow{display:inline-flex;align-items:center;gap:7px;color:#718767;font-size:9px;font-weight:900;letter-spacing:.18em}.eyebrow i{width:7px;height:7px;border-radius:50%;background:#a7bd82;box-shadow:0 0 0 4px #a7bd8228}
+  h1{margin:8px 0 5px;color:var(--forest);font-family:Georgia,serif;font-size:clamp(38px,9vw,54px);font-weight:500;letter-spacing:-.05em}.intro{max-width:340px;margin:0 auto;color:#687b68;font-family:Georgia,serif;font-size:14px;line-height:1.55}
+  .hero-art{position:relative;width:min(100%,320px);margin:-4px auto -8px;padding:8px 30px 0}.hero-art :global(svg){position:relative;z-index:1;filter:drop-shadow(0 10px 8px #365b3c22)}.sun-disc{position:absolute;left:50%;top:12%;width:180px;height:180px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#efdca8 0,#e6c77d 65%,transparent 66%);opacity:.58}
+  .setup-panel{display:grid;gap:16px;padding:18px;border:1px solid #d5ddc8;border-radius:20px;background:rgba(255,253,244,.82);box-shadow:0 10px 30px #24432c0d;backdrop-filter:blur(8px)}
+  .setting{display:grid;gap:8px}.setting>span,.difficulty{color:#516a54;font-size:12px;font-weight:850}.choice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.choice-row button{display:grid;gap:2px;justify-items:center;padding:10px 4px;border:1px solid #dbe1d2;border-radius:12px;background:#f8f7ed;color:#365542;font-size:18px;font-weight:850;transition:background .18s,border-color .18s,transform .18s}.choice-row button small{color:#82917c;font-size:9px;font-weight:700}.choice-row button.chosen{border-color:#6e9873;background:#e4edda;box-shadow:inset 0 0 0 1px #6e987355;color:#214c38;transform:translateY(-1px)}
+  .choice-row.humans{grid-template-columns:repeat(4,minmax(0,1fr))}.setting-note{color:#82907d;font-size:11px}.difficulty{display:grid;gap:7px}.difficulty select,.guess-picker select{width:100%;padding:11px 12px;border:1px solid #d8dfce;border-radius:11px;background:#f9f8ef;color:#355340;font:inherit;font-size:13px}
+  .start-button,.play-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px 18px;border:0;border-radius:13px;background:linear-gradient(110deg,#315f47,#477b58);box-shadow:0 7px 16px #2c5b3b2b;color:#fff9e9;font-size:13px;font-weight:900;letter-spacing:.02em;transition:transform .18s,filter .18s}.start-button:active,.play-button:active{transform:translateY(1px)}.start-button span,.play-button span{font-size:19px}.rules-note{color:#899583;text-align:center;font-size:10px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 13px;border-bottom:1px solid #cbd6c3}.brand-mark{display:flex;align-items:center;gap:9px}.brand-mark>span{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#dce8d2;color:#477b58;font-size:20px}.brand-mark div{display:grid;gap:1px}.brand-mark strong{color:var(--forest);font-family:Georgia,serif;font-size:17px;font-weight:600}.brand-mark small{color:#82917c;font-size:9px}.round-pill{display:grid;justify-items:center;gap:0;padding:5px 13px;border-radius:12px;background:#e6eddb}.round-pill small{color:#81917b;font-size:8px;font-weight:900;letter-spacing:.12em}.round-pill strong{color:#315d42;font-family:Georgia,serif;font-size:17px}.reset-button{width:34px;height:34px;border-radius:50%;background:#e8eddf;color:#55785a;font-size:23px}
+  .status-banner{display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px 12px;border:1px solid #dce3d3;border-radius:12px;background:#f9f8ed;color:#42634b;font-size:11px;font-weight:850}.status-banner small{margin-left:auto;color:#8b9784;font-size:9px;font-weight:700}.status-orb{width:7px;height:7px;border-radius:50%;background:#8aa978;box-shadow:0 0 0 4px #8aa97822}.status-banner.bot-turn .status-orb{background:#d5a95e;animation:pulse 1.3s infinite}.status-banner.finished{background:#edf1df}
+  .player-garden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.player-card{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:7px;min-height:64px;padding:9px;border:1px solid #dce2d4;border-radius:13px;background:rgba(255,253,245,.78);transition:border-color .2s,background .2s,opacity .2s}.player-card.active{border-color:#6d9670;background:#f6f7e9;box-shadow:inset 0 0 0 1px #6d967033}.player-card.out{opacity:.42;filter:grayscale(.8)}.player-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#e3ead7;color:#557d59;font-size:18px}.player-avatar.bot-avatar{background:#eee8d2;color:#a18448}.player-info{display:grid;min-width:0;gap:2px}.player-info strong{overflow:hidden;color:#36533e;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.player-info small{color:#87927f;font-size:9px}.token-count{display:flex;align-items:center;gap:3px;color:#6b805c;font-size:12px;font-weight:900}.token-count span{color:#c49b4f;font-size:15px}.hidden-card{position:absolute;right:9px;bottom:7px;display:grid;place-items:center;width:17px;height:22px;border:1px solid #6b8865;border-radius:4px;background:repeating-linear-gradient(45deg,#4c7656,#4c7656 3px,#608965 3px,#608965 5px);color:#e5d49c;font-size:9px}.eliminated-mark{position:absolute;right:12px;bottom:8px;color:#a56f69;font-size:18px}.player-card.protected:after{position:absolute;top:-4px;right:7px;padding:2px 5px;border-radius:5px;background:#d9e8d0;color:#52734f;content:'PROTÉGÉ';font-size:7px;font-weight:900;letter-spacing:.08em}.known-card{grid-column:1/-1;color:#9a7740;font-size:9px;font-weight:800}
+  .story-panel{position:relative;display:flex;align-items:center;gap:10px;margin:12px 0 17px;padding:12px 14px;border-radius:14px;background:#e4ebd9;color:#526c50}.story-flower{font-size:18px;color:#8b9e6d}.story-panel p{font-family:Georgia,serif;font-size:12px;line-height:1.45}.story-vine{position:absolute;right:12px;bottom:5px;width:36px;height:1px;background:#a9bb93;transform:rotate(-25deg)}
+  .chronicle{display:grid;gap:8px;margin:0 0 16px;padding:12px 13px;border:1px solid #dce3d3;border-radius:14px;background:rgba(255,253,245,.72)}.chronicle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.chronicle-heading small{color:#929b88;font-size:9px}.chronicle ol{display:grid;gap:7px;margin:0;padding:0;list-style:none}.chronicle li{display:flex;align-items:flex-start;gap:9px;color:#62735e;font-size:10px;line-height:1.45;animation:event-in .24s ease-out both}.event-mark{flex:none;display:grid;place-items:center;width:19px;height:19px;border-radius:7px;background:#e8eedf;color:#6b8a63;font-size:12px;font-weight:900}.chronicle li.elimination .event-mark{background:#f2e3dc;color:#ad6d60}.chronicle li.protection .event-mark{background:#e5eddb;color:#62875d}.chronicle li.victory .event-mark{background:#f2ead4;color:#a18448}.event-toast{position:sticky;z-index:15;top:8px;display:flex;align-items:center;gap:10px;width:fit-content;max-width:min(100%,520px);margin:0 auto 12px;padding:10px 14px;border:1px solid #cbd9c3;border-radius:13px;background:#fffdf2;box-shadow:0 10px 28px #263e2b25;color:#45634a;animation:toast-in .28s cubic-bezier(.2,.8,.2,1) both}.event-toast>span{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#e6eddd;color:#66845c}.event-toast p{font-size:11px;line-height:1.4}.event-toast.toast-danger{border-color:#e2c7bd;color:#885c52}.event-toast.toast-danger>span{background:#f2e3dc;color:#a66a60}.event-toast.toast-success{border-color:#dfd1a9;color:#846b3d}.event-toast.toast-success>span{background:#f2ead4;color:#a18448}@keyframes event-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes toast-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .action-spotlight{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:14px;margin:14px 0;padding:14px 17px;overflow:hidden;border:1px solid #b8c9ae;border-radius:19px;background:linear-gradient(120deg,#1d4938 0%,#2c6047 62%,#476f50 100%);box-shadow:0 12px 26px #1d493822;color:#f8f2dc;animation:spotlight-arrive .42s cubic-bezier(.2,.8,.2,1) both}.action-spotlight:before{position:absolute;inset:0;background:radial-gradient(circle at 90% 15%,#e6c77d33,transparent 36%);content:'';pointer-events:none}.spotlight-card{position:relative;z-index:1;display:grid;place-items:center;min-height:112px;padding:5px;border:1px solid #e6d39a66;border-radius:13px;background:linear-gradient(145deg,#fff9e8,#e6ebd9);box-shadow:0 8px 18px #102b1d55;animation:card-reveal .48s cubic-bezier(.2,.8,.2,1) both}.spotlight-card :global(svg){width:100%;max-height:105px;filter:drop-shadow(0 4px 5px #1b392833)}.spotlight-value{position:absolute;z-index:2;top:5px;left:8px;color:#98783f;font-family:Georgia,serif;font-weight:900}.spotlight-copy{position:relative;z-index:1;display:grid;gap:6px;min-width:0}.spotlight-copy .eyebrow{color:#d9d7a9;font-size:8px}.spotlight-copy h2{color:#fff8e7;font-family:Georgia,serif;font-size:clamp(18px,4vw,24px);font-weight:500}.spotlight-copy p{color:#e3ead9;font-size:11px;line-height:1.5}.spotlight-target{width:fit-content;padding:4px 8px;border:1px solid #d6dca766;border-radius:7px;color:#f2dda7;font-size:9px;font-weight:800}.spotlight-spark{position:absolute;right:13px;top:9px;color:#e8d69c;font-size:18px;animation:sparkle 2s ease-in-out infinite}.spotlight-danger{border-color:#b98378;background:linear-gradient(120deg,#573b38,#805148)}.spotlight-protection{border-color:#b9c99a;background:linear-gradient(120deg,#284b3a,#55764c)}.player-card{transition:transform .28s,box-shadow .28s,border-color .28s}.player-card.acting{z-index:2;transform:translateY(-4px) scale(1.025);box-shadow:0 0 0 2px #d4b86c,0 12px 24px #23432b25;animation:actor-pulse .8s ease-out}.player-card.targeted{border-color:#c49b58;box-shadow:0 0 0 2px #c49b5844}.chronicle{display:grid;gap:11px;margin:0 0 17px;padding:15px 16px;border:1px solid #cbd6c0;border-radius:17px;background:linear-gradient(145deg,#fffdf5,#f1f3e7);box-shadow:0 8px 20px #2c49330b}.chronicle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.chronicle-heading>div{display:grid;gap:3px}.chronicle-heading h2{color:#294c38;font-family:Georgia,serif;font-size:19px;font-weight:500}.chronicle-heading small{color:#929b88;font-size:9px}.chronicle ol{display:grid;gap:0;margin:0;padding:0;list-style:none}.chronicle li{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #e4e8db;color:#566c53;font-size:10px;line-height:1.45;animation:event-in .28s ease-out both}.event-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#e6eddd;color:#64845e;font-size:13px;font-weight:900}.chronicle li>small{padding:4px 6px;border-radius:6px;background:#edf0e3;color:#819073;font-size:8px;font-weight:900}.chronicle li.elimination .event-mark{background:#f2e3dc;color:#ad6d60}.chronicle li.protection .event-mark{background:#e5eddb;color:#62875d}.chronicle li.victory .event-mark{background:#f2ead4;color:#a18448}.chronicle li.turn-event{color:#82917a}.chronicle li.turn-event .event-mark{background:#f0f0e5;color:#8e9b7d}.chronicle-empty{color:#87927f;font-family:Georgia,serif;font-size:12px}.event-toast{position:sticky;z-index:15;top:8px;display:flex;align-items:center;gap:10px;width:fit-content;max-width:min(100%,520px);margin:0 auto 12px;padding:10px 14px;border:1px solid #cbd9c3;border-radius:13px;background:#fffdf2;box-shadow:0 10px 28px #263e2b25;color:#45634a;animation:toast-in .28s cubic-bezier(.2,.8,.2,1) both}.event-toast>span{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#e6eddd;color:#66845c}.event-toast p{font-size:11px;line-height:1.4}.event-toast.toast-danger{border-color:#e2c7bd;color:#885c52}.event-toast.toast-danger>span{background:#f2e3dc;color:#a66a60}.event-toast.toast-success{border-color:#dfd1a9;color:#846b3d}.event-toast.toast-success>span{background:#f2ead4;color:#a18448}@keyframes event-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@keyframes toast-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes spotlight-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes card-reveal{from{opacity:0;transform:rotateY(70deg) scale(.85)}to{opacity:1;transform:rotateY(0) scale(1)}}@keyframes actor-pulse{50%{box-shadow:0 0 0 5px #d4b86c55,0 12px 24px #23432b25}}@keyframes sparkle{50%{transform:scale(1.25) rotate(25deg);opacity:.65}}
+  .hand-section{padding:0 1px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:9px}.section-heading h2{margin:3px 0 0;color:#284a38;font-family:Georgia,serif;font-size:22px;font-weight:500}.hand-count{padding:5px 8px;border-radius:8px;background:#e3ead9;color:#72866c;font-size:9px;font-weight:850}.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.playing-card{position:relative;display:grid;grid-template-rows:auto minmax(92px,auto) auto auto auto;align-content:start;justify-items:center;gap:4px;min-width:0;min-height:206px;padding:10px 9px 9px;overflow:hidden;border:1px solid #c9d2bc;border-radius:15px;background:linear-gradient(145deg,#fffef8 0%,#f8f5e8 52%,#e9eedf 100%);box-shadow:0 7px 16px #344c3518,inset 0 0 0 3px #fffdf5,inset 0 0 0 4px #dce3d1;color:#34513b;text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}.playing-card:before{position:absolute;inset:7px;border:1px solid #d4ddc9;border-radius:9px;content:'';pointer-events:none}.playing-card:after{position:absolute;top:11px;right:13px;width:15px;height:15px;border:1px solid #d2b979;border-radius:50%;content:'✧';color:#b18d4e;font-size:10px;line-height:13px}.playing-card .card-art{filter:drop-shadow(0 5px 4px #314d3020)}.playing-card.selected{border-color:#719873;box-shadow:0 0 0 2px #71987355,0 9px 20px #344c3520;transform:translateY(-3px)}.playing-card.locked{opacity:.4;filter:grayscale(.65)}.card-value{position:absolute;top:11px;left:14px;z-index:1;color:#a18145;font-family:Georgia,serif;font-size:13px;font-weight:700}.card-art{width:100%;max-width:170px;align-self:center;padding:0 4px}.playing-card strong{color:#294c38;font-family:Georgia,serif;font-size:15px;font-weight:600}.card-description{max-width:180px;color:#798573;font-size:9px;line-height:1.35}.card-select{margin-top:3px;color:#9a9e85;font-size:7px;font-weight:950;letter-spacing:.12em}.playing-card.selected .card-select{color:#4d8056}
+  .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}.text-button{padding:8px;background:none;color:#84907d;font-size:10px;font-weight:800}.bot-thinking{display:flex;align-items:center;justify-content:center;gap:11px;margin:12px 0;padding:20px 12px;border:1px solid #d4ddc8;border-radius:15px;background:#f8f7ed;color:#7a8a70}.bot-thinking>span{color:#b79c5c;font-size:24px;animation:turn 3s linear infinite}.bot-thinking div{display:grid;gap:3px}.bot-thinking strong{color:#49664a;font-family:Georgia,serif;font-size:14px;font-weight:600}.bot-thinking small{color:#87927f;font-size:9px}
+  .elimination-backdrop{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:18px;background:#14291fba;backdrop-filter:blur(8px);animation:fade-in .2s ease-out}
+  .elimination-dialog{display:grid;justify-items:center;gap:11px;width:min(100%,390px);padding:25px 22px;border:1px solid #d5c99f;border-radius:22px;background:linear-gradient(155deg,#fffdf4,#edf0df);box-shadow:0 24px 80px #10271d70;text-align:center;animation:spotlight-arrive .28s ease-out}
+  .elimination-symbol{display:grid;place-items:center;width:48px;height:48px;border:1px solid #d8a39a;border-radius:50%;background:#f5e5dc;color:#a34f49;font-family:Georgia,serif;font-size:34px;line-height:1}
+  .elimination-dialog h2{margin:0;color:#7e3e39;font-family:Georgia,serif;font-size:27px;font-weight:500}
+  .elimination-dialog>p{margin:0;color:#687b68;font-size:12px;line-height:1.55}
+  .elimination-card{display:flex;align-items:center;gap:9px;width:100%;max-width:210px;padding:8px 12px;border:1px solid #e0ddc8;border-radius:12px;background:#f8f5e8;color:#526b4d}
+  .elimination-card :global(svg){width:48px;height:58px}
+  .elimination-card strong{font-family:Georgia,serif;font-size:13px}
+  .elimination-dialog .elimination-next{padding-top:4px;color:#87927f;font-style:italic}
+  .elimination-dialog .play-button{width:100%;margin-top:3px}
+  .round-result{display:grid;justify-items:center;gap:10px;margin-top:12px;padding:17px;border:1px solid #d5ddc8;border-radius:19px;background:#fffdf4;text-align:center}.result-art{width:min(100%,200px)}.round-result h2{max-width:360px;color:#294c38;font-family:Georgia,serif;font-size:24px;font-weight:500}.round-result>p{color:#778574;font-size:11px}.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:5px 0}.scores div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;background:#edf0e3;color:#526b4d;font-size:10px}.scores strong{color:#a18145}.match-winner{padding:9px;color:#9b7a3f;font-family:Georgia,serif;font-size:15px}
+
+  .guide-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:12px;background:#14291fba;backdrop-filter:blur(7px)}
+  .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid #cbd7bf;border-radius:22px;background:linear-gradient(155deg,#fbf8eb,#e9efdf);box-shadow:0 24px 80px #10271d70}
+  .guide-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:19px 20px 14px;border-bottom:1px solid #d5deca}.guide-header h2{margin:4px 0;color:#254a36;font-family:Georgia,serif;font-size:clamp(22px,5vw,30px);font-weight:500}.guide-header p{color:#74836f;font-family:Georgia,serif;font-size:12px}.guide-close{flex:none;width:34px;height:34px;border-radius:50%;background:#e2ead8;color:#456749;font-size:25px;line-height:1}
+  .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:auto;padding:14px}.guide-card{position:relative;display:grid;grid-template-rows:minmax(110px,1fr) auto auto;align-content:stretch;justify-items:center;gap:7px;min-width:0;min-height:190px;padding:12px 10px 10px;border:1px solid #d5ddc9;border-radius:15px;background:linear-gradient(155deg,#fffef8,#f4f1e3 60%,#e9eedf);box-shadow:inset 0 0 0 3px #fffdf5,inset 0 0 0 4px #dce3d1,0 5px 13px #344c3514;color:#34513b;cursor:zoom-in;text-align:center;transition:transform .2s,box-shadow .2s}.guide-card:active{transform:scale(.98)}.guide-card.guide-rare{background:linear-gradient(145deg,#fffdf5,#f3ead4);border-color:#d8c99e}.guide-card :global(svg){width:100%;height:100%;max-height:128px;filter:drop-shadow(0 5px 5px #314d3020)}.guide-value{position:absolute;z-index:2;top:12px;left:15px;color:#98783f;font-family:Georgia,serif;font-size:16px;font-weight:900}.guide-card-title{display:flex;align-items:center;justify-content:center;gap:8px}.guide-card-title strong{color:#31533b;font-family:Georgia,serif;font-size:15px;font-weight:650}.guide-card-title small{padding:3px 6px;border-radius:6px;background:#e8eddd;color:#7a875f;font-size:9px;font-weight:900}.guide-card-hint{color:#929a85;font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.guide-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #d5deca;color:#829078;font-size:9px}.guide-footer button{padding:9px 12px;border-radius:9px;background:#386849;color:#fff9e9;font-size:10px;font-weight:850;white-space:nowrap}
+  .guide-zoom-backdrop{position:fixed;z-index:70;inset:0;display:grid;place-items:center;padding:18px;background:#10271dd9;backdrop-filter:blur(10px);animation:fade-in .2s ease-out}
+  .guide-zoom{display:grid;justify-items:center;gap:12px;width:min(100%,430px);max-height:94dvh}
+  .guide-zoom-close{justify-self:end;width:38px;height:38px;border:1px solid #d5ddc9;border-radius:50%;background:#fffdf4;color:#365b42;font-size:28px;line-height:1}
+  .guide-zoom-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;justify-items:center;gap:12px;width:min(100%,350px);height:min(68dvh,560px);min-height:390px;padding:clamp(22px,6vw,34px);border:2px solid #d4c58e;border-radius:24px;background:linear-gradient(155deg,#fffef8,#f7f2df 58%,#e7eddd);box-shadow:inset 0 0 0 5px #fffdf5,inset 0 0 0 7px #dce3d1,0 24px 70px #081b13a6;color:#34513b;text-align:center}
+  .guide-zoom-card.guide-rare{background:linear-gradient(155deg,#fffef8,#f4e8c9 58%,#e9ead8);border-color:#c8a95e}
+  .guide-zoom-card :global(svg){width:100%;height:100%;max-height:330px;filter:drop-shadow(0 10px 9px #314d3030)}
+  .guide-zoom-value{position:absolute;top:19px;left:23px;color:#98783f;font-family:Georgia,serif;font-size:24px;font-weight:900}
+  .guide-zoom-card h3{color:#294c38;font-family:Georgia,serif;font-size:clamp(24px,6vw,30px);font-weight:600}
+  .guide-zoom-card p{max-width:280px;color:#687b68;font-size:13px;line-height:1.55}
+  .guide-zoom-count{padding:6px 10px;border-radius:8px;background:#e8eddd;color:#7a875f;font-size:10px;font-weight:900}
+  .guide-zoom-hint{color:#f3f0df;font-size:10px;text-align:center}
+  @media(max-width:440px){.action-spotlight{grid-template-columns:82px minmax(0,1fr);gap:10px;padding:11px}.spotlight-card{min-height:94px}.spotlight-copy p{font-size:10px}.chronicle{padding:12px}.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.guide-card{min-height:166px;padding:10px 7px}.guide-card :global(svg){max-height:105px}.guide-footer{align-items:flex-start;flex-direction:column}.guide-footer button{width:100%}.guide-button{padding:8px}.guide-button span{font-size:13px}}
+  @media(prefers-reduced-motion:reduce){.guide-dialog *{animation:none!important;transition:none!important}}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px #d5a95e12}}@keyframes turn{to{transform:rotate(360deg)}}
+  @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
+  @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
+  @media(prefers-reduced-motion:reduce){.love *{animation:none!important;transition:none!important}}
+
+  /* The hand should read as a distinct set of physical cards, not more app panels. */
+  .playing-card{border:1px solid #6f896d;background:linear-gradient(155deg,#315c45 0%,#244b39 58%,#193d30 100%);box-shadow:0 9px 18px #183d2d35,inset 0 0 0 3px #416b50,inset 0 0 0 4px #a88d55;color:#f8f0d9}
+  .playing-card:before{border-color:#78906c}
+  .playing-card:after{border-color:#d4bd7e;color:#e3c77e}
+  .playing-card .card-value{color:#f0d48b}
+  .playing-card strong{color:#fff4d8}
+  .playing-card .card-description{color:#d1dec7}
+  .playing-card .card-select{color:#b6c8a9}
+  .playing-card.selected{border-color:#e3c77e;background:linear-gradient(155deg,#416e4e,#28533c 58%,#1d4434);box-shadow:0 0 0 2px #e3c77e88,0 12px 24px #183d2d45,inset 0 0 0 3px #527b58,inset 0 0 0 4px #e3c77e;transform:translateY(-4px)}
+  .playing-card.selected .card-select{color:#f0d48b}
+  .playing-card.locked{opacity:.42}
+  .chronicle{margin:18px 0 0}
+  .chronicle summary{display:flex;cursor:pointer;list-style:none}
+  .chronicle summary::-webkit-details-marker{display:none}
+  .chronicle-meta{display:flex;align-items:center;gap:10px}
+  .chronicle-toggle{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e6eddd;color:#587451;font-size:17px;transition:transform .2s}
+  .chronicle[open] .chronicle-toggle{transform:rotate(180deg)}
+  .chronicle ol{padding-top:8px}
+
+
+  .player-card.target-choice{cursor:pointer;border-color:#b99a58;box-shadow:0 0 0 1px #b99a5844,0 5px 14px #344c3518;transition:transform .18s,border-color .18s,box-shadow .18s}
+  .player-card.target-choice:focus-visible{outline:3px solid #bd9b55;outline-offset:3px}
+  .player-card.target-choice:after{content:'CHOISIR';grid-column:1/-1;justify-self:end;padding:3px 6px;border-radius:5px;background:#e8e0c8;color:#80683b;font-size:8px;font-weight:900;letter-spacing:.08em}
+  .player-card.target-selected{border-color:#b58d42;background:linear-gradient(145deg,#fff8df,#f1e5c4);box-shadow:0 0 0 2px #c29d4f77,0 8px 18px #344c3520;transform:translateY(-2px)}
+  .player-card.target-selected:after{content:'CIBLE SÉLECTIONNÉE';background:#e5d4a7;color:#70572d}
+  .target-hint{margin:0;color:#7a896f;font-size:10px}
+
+
+  .priest-reveal-backdrop{position:fixed;z-index:65;inset:0;display:grid;place-items:center;padding:18px;background:#10271dcc;backdrop-filter:blur(9px);animation:fade-in .2s ease-out}
+  .priest-reveal-dialog{display:grid;justify-items:center;gap:12px;width:min(100%,360px);padding:22px;border:1px solid #d4c58e;border-radius:23px;background:linear-gradient(155deg,#fffdf4,#e9efdf);box-shadow:0 25px 80px #081b1377;text-align:center;animation:priest-dialog-in .35s cubic-bezier(.2,.8,.2,1) both}
+  .priest-reveal-dialog h2{color:#294c38;font-family:Georgia,serif;font-size:clamp(22px,6vw,29px);font-weight:500}
+  .priest-reveal-card{position:relative;display:grid;justify-items:center;gap:9px;width:min(100%,240px);min-height:290px;padding:20px 17px;border:2px solid #c8ae69;border-radius:19px;background:linear-gradient(155deg,#fffef8,#f5f0dc 58%,#e7eddd);box-shadow:inset 0 0 0 4px #fffdf5,inset 0 0 0 6px #dce3d1,0 16px 35px #203b2c35;animation:priest-card-flip .75s cubic-bezier(.18,.75,.25,1) both;transform-style:preserve-3d}
+  .priest-reveal-value{position:absolute;top:15px;left:18px;color:#98783f;font-family:Georgia,serif;font-size:20px;font-weight:900}
+  .priest-reveal-art{display:grid;place-items:center;width:100%;height:155px;margin-top:8px}
+  .priest-reveal-art :global(svg){width:100%;height:100%;filter:drop-shadow(0 7px 7px #314d3030)}
+  .priest-reveal-card strong{color:#294c38;font-family:Georgia,serif;font-size:22px}
+  .priest-reveal-card p{max-width:190px;color:#74836f;font-size:10px;line-height:1.45}
+  .priest-reveal-caption{color:#87927f;font-family:Georgia,serif;font-size:12px;font-style:italic}
+  .priest-reveal-dialog>.play-button{width:100%}
+  @keyframes priest-card-flip{0%{opacity:0;transform:perspective(900px) rotateY(90deg) scale(.8)}55%{opacity:1;transform:perspective(900px) rotateY(-8deg) scale(1.03)}100%{opacity:1;transform:perspective(900px) rotateY(0) scale(1)}}
+  @keyframes priest-dialog-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.priest-reveal-card,.priest-reveal-dialog{animation:none!important}}
+
+
+  /* Card typography and corner indices: readable at hand size, consistent in the guide. */
+  .playing-card{grid-template-rows:minmax(104px,1fr) auto auto auto;gap:6px;padding:24px 10px 10px}
+  .playing-card:after{content:none}
+  .playing-card .card-art{width:100%;max-width:190px;min-height:100px;padding:0}
+  .playing-card .card-art :global(svg){width:100%;height:auto;max-height:126px}
+  .playing-card .card-name{font-size:clamp(17px,2.4vw,21px);line-height:1.05;letter-spacing:.015em;text-transform:uppercase}
+  .playing-card .card-description{max-width:190px;font-size:clamp(10px,1.35vw,12px);line-height:1.4}
+  .card-corner{position:absolute;z-index:2;top:8px;color:#f0d48b;font-family:Georgia,serif;font-size:20px;font-weight:800;line-height:1}
+  .card-corner-left{left:13px}
+  .card-corner-right{right:13px}
+  .guide-card{grid-template-rows:minmax(104px,1fr) auto auto auto;gap:6px;padding:26px 11px 11px}
+  .guide-card :global(svg){max-height:124px}
+  .guide-value{top:9px;color:#98783f;font-size:18px}
+  .guide-corner-left{left:13px}
+  .guide-corner-right{right:13px}
+  .guide-card-description{max-width:230px;color:#687b68;font-size:10px;line-height:1.35}
+  .guide-card-hint{margin-top:2px}
+  .guide-zoom-card{grid-template-rows:minmax(0,1fr) auto auto auto;gap:10px;padding-top:clamp(38px,8vw,52px)}
+  .guide-zoom-value{top:15px;color:#98783f;font-size:27px}
+  .guide-zoom-left{left:20px}
+  .guide-zoom-right{right:20px;left:auto}
+  .guide-zoom-card h3{font-size:clamp(27px,6vw,34px);letter-spacing:.02em;text-transform:uppercase}
+  .guide-zoom-card p{font-size:15px;line-height:1.5}
+  .priest-reveal-value{top:12px;font-size:23px}
+  .priest-reveal-left{left:15px}
+  .priest-reveal-right{right:15px;left:auto}
+  @media(max-width:440px){
+    .playing-card{grid-template-rows:minmax(90px,1fr) auto auto auto;min-height:220px;padding:23px 7px 9px}
+    .playing-card .card-art :global(svg){max-height:108px}
+    .playing-card .card-name{font-size:16px}
+    .playing-card .card-description{font-size:9px}
+    .guide-card{grid-template-rows:minmax(88px,1fr) auto auto auto;min-height:190px}
+    .guide-card :global(svg){max-height:105px}
+    .guide-card-description{font-size:9px}
+  }
+
+</style>
