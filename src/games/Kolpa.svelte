@@ -9,6 +9,7 @@
   let game = $state(null);
   let totals = $state([]);
   let roundResult = $state(null);
+  let resultOpen = $state(true);
   let selected = $state(null);
   let jokerMode = $state('color');
   let jokerChoice = $state({ color: 0, value: 1 });
@@ -28,6 +29,7 @@
     game = createGame({ playerCount, humanCount });
     totals = Array(playerCount).fill(0);
     roundResult = null;
+    resultOpen = true;
     selected = null;
     handoff = false;
     busy = false;
@@ -37,6 +39,7 @@
   function freshRound() {
     game = createGame({ playerCount, humanCount });
     roundResult = null;
+    resultOpen = true;
     selected = null;
     handoff = false;
     message = 'Nouvelle manche : joue une carte assortie ou construis ta pile.';
@@ -61,6 +64,7 @@
     const nextTotals = totals.map((score, index) => score + scores[index]);
     totals = nextTotals;
     roundResult = { scores, totals: nextTotals };
+    resultOpen = true;
     if (nextTotals.some((score) => score >= 50)) {
       const winnerIndex = nextTotals.indexOf(Math.max(...nextTotals));
       onpoint(winnerIndex === 0 ? 1 : 2);
@@ -206,15 +210,35 @@
         <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
       </div>
     {/if}
-    {#if roundResult}
-      <div class="result">
-        <h2>Fin de manche !</h2>
-        {#each game.players as player, index}<p>{player.name} : {roundResult.scores[index] >= 0 ? '+' : ''}{roundResult.scores[index]} · Total {roundResult.totals[index]}</p>{/each}
-        {#if roundResult.totals.some((score) => score >= 50)}<strong>Partie terminée !</strong><button class="primary" onclick={resetMatch}>Rejouer</button>
-        {:else}<button class="primary" onclick={freshRound}>Manche suivante</button>{/if}
+    {#if roundResult && resultOpen}
+      <div class="result-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && (resultOpen = false)}>
+        <section class="result" role="dialog" aria-modal="true" aria-labelledby="round-result-title">
+          <div class="result-icon">🏁</div>
+          <div class="eyebrow">KOLPA · MANCHE {game.round}</div>
+          <h2 id="round-result-title">Fin de manche !</h2>
+          <p class="round-winner">{game.players[game.winner]?.name ?? 'La manche est terminée'} termine la manche.</p>
+          <div class="result-scores">
+            {#each game.players as player, index}
+              <div class="result-score" class:round-winner-row={index === game.winner}>
+                <span>{player.type === 'bot' ? '🤖' : '👤'} {player.name}</span>
+                <strong>{roundResult.scores[index] >= 0 ? '+' : ''}{roundResult.scores[index]}</strong>
+                <small>Total · {roundResult.totals[index]}</small>
+              </div>
+            {/each}
+          </div>
+          {#if roundResult.totals.some((score) => score >= 50)}
+            <strong class="match-ended">Partie terminée !</strong>
+            <button class="primary" onclick={resetMatch}>Rejouer</button>
+          {:else}
+            <button class="primary" onclick={freshRound}>Manche suivante</button>
+            <button class="subtle" onclick={() => (resultOpen = false)}>Retour au jeu</button>
+          {/if}
+        </section>
       </div>
+    {:else if roundResult}
+      <button class="result-reopen" onclick={() => (resultOpen = true)}>Voir le résultat de la manche</button>
     {:else}
-      <footer><span>{moves.length ? (isForced ? 'Un coup assorti est obligatoire' : 'Aucune carte assortie : pose dans ta pile et pioche') : 'Pas de coup disponible'}</span><button class="subtle" onclick={freshRound}>↻ Manche</button></footer>
+      <footer><span>{moves.length ? (isForced ? 'Un coup assorti est obligatoire' : 'Aucune carte assortie : pose dans ta pile et pioche') : 'Pas de coup disponible'}</span></footer>
     {/if}
   {/if}
 </section>
@@ -246,7 +270,11 @@
   .hand-card strong{font-size:25px}.hand-card small{font-size:7px}.hand-card.legal{outline:3px solid #24a36b;transform:translateY(-2px)}.hand-card.selected{outline:3px solid #f0b52d;transform:translateY(-5px)}
   .hidden-hand{display:flex;justify-content:center;margin-top:8px}.back{width:19px;height:27px;margin-left:-5px;border:2px solid #242034;border-radius:4px;background:repeating-linear-gradient(45deg,#28233c,#28233c 4px,#49405f 4px,#49405f 7px);color:#ffd84d;text-align:center;font-size:10px}
   .choices{display:flex;justify-content:center;gap:10px}.choices button{padding:7px 10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-weight:700}.choices button.chosen{background:#d64b83;color:#fff}
-  .joker-panel,.handoff,.result{margin:10px 0}.result p{margin:0;font-size:12px;font-weight:700}
+  .joker-panel,.handoff{margin:10px 0}
+  .result-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(31,26,46,.72);backdrop-filter:blur(5px);animation:resultFade .2s ease-out}
+  .result{width:min(100%,440px);max-height:min(90dvh,720px);overflow:auto;gap:12px;padding:24px;background:#fff8e9;border:3px solid #27223a;border-radius:20px;box-shadow:0 12px 0 rgba(31,26,46,.45);animation:resultPop .28s cubic-bezier(.2,1.2,.4,1)}
+  .result-icon{font-size:38px;line-height:1}.result h2{font-size:28px}.round-winner{margin:0;color:#655b4a;font-size:14px;font-weight:800}.result-scores{display:grid;gap:6px;text-align:left}.result-score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 11px;background:#fff;border-radius:10px}.result-score span{font-size:13px;font-weight:800}.result-score strong{grid-column:2;grid-row:1/3;font-size:20px;color:#27223a;-webkit-text-stroke:0;text-shadow:none}.result-score small{font-size:10px;color:#777}.result-score.round-winner-row{background:#e6ffe9;box-shadow:inset 3px 0 #24a36b}.match-ended{color:#d64b83}.result-reopen{display:block;margin:12px auto;padding:9px 14px;background:#fff8e9;border-radius:10px;font-weight:900;color:#d64b83}
+  @keyframes resultFade{from{opacity:0}to{opacity:1}}@keyframes resultPop{from{transform:translateY(14px) scale(.92);opacity:0}to{transform:none;opacity:1}}
   footer{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:700;color:#625b6e;margin-top:10px}
   @media(min-width:650px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}.scoreboard{grid-template-columns:repeat(6,minmax(0,1fr))}.player-title{font-size:13px}.pile{height:56px}.mini{width:36px;height:48px}}
 </style>

@@ -9,6 +9,7 @@
   let s2 = $state(0);
   let round = $state(0);
   let winner = $state(0);
+  let helpOpen = $state(false);
 
   function point(p) {
     if (winner) return;
@@ -39,7 +40,7 @@
       {/key}
 
       <div class="hud">
-        <Burger ingame side="right" onmenu={onexit} onrestart={again} />
+        <Burger ingame side="right" onmenu={onexit} onrestart={again} onhelp={game.id === 'kolpa' ? () => (helpOpen = true) : undefined} />
         <div class="score">
           <span class="pill p1">{s1}</span>
           <span class="pill p2">{s2}</span>
@@ -49,6 +50,26 @@
       {#key round}
         <div class="intro outlined">{game.name}</div>
       {/key}
+
+      {#if helpOpen && game.id === 'kolpa'}
+        <div class="rules-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && (helpOpen = false)}>
+          <section class="rules-card" role="dialog" aria-modal="true" aria-labelledby="kolpa-rules-title">
+            <div class="rules-heading"><span>📖</span><button class="rules-close" onclick={() => (helpOpen = false)} aria-label="Fermer l’aide">✕</button></div>
+            <p class="rules-eyebrow">GUIDE DE JEU</p>
+            <h2 id="kolpa-rules-title">Comment jouer à Kolpa ?</h2>
+            <p class="rules-intro">Débarrasse-toi de tes cartes en les jouant au bon moment, ou construis tes piles pour marquer des points.</p>
+            <div class="rules-list">
+              <article><b>1. À ton tour</b><p>Joue une carte de ta main ou le sommet d’une de tes piles personnelles.</p></article>
+              <article><b>2. Faire un « Kol ! »</b><p>La carte jouée doit avoir la même couleur ou la même valeur que la carte visible sur la défausse. Elle rejoint alors la défausse.</p></article>
+              <article><b>3. Faire un « Kolpa ! »</b><p>Si tu n’as aucune carte assortie, pose une carte non-joker dans ta pile de sa couleur, puis pioche une carte.</p></article>
+              <article><b>4. Le joker</b><p>Le joker peut être joué à tout moment. Choisis une couleur ou une valeur : le joueur suivant devra s’y conformer.</p></article>
+              <article><b>5. Fin de manche et score</b><p>La manche s’arrête dès qu’un joueur n’a plus de carte en main. Les cartes de tes piles rapportent leur valeur ; celles encore en main la retirent. Un joker vaut 10 points.</p></article>
+              <article><b>6. Fin de partie</b><p>Les scores des manches s’additionnent. La partie se termine dès qu’un joueur atteint 50 points.</p></article>
+            </div>
+            <button class="rules-done" onclick={() => (helpOpen = false)}>J’ai compris</button>
+          </section>
+        </div>
+      {/if}
 
       {#if winner}
         <div class="overlay">
@@ -101,6 +122,18 @@
     75% { transform: translateX(-50%) scale(1) rotate(-3deg); opacity: 1; }
     100% { transform: translateX(-50%) translateY(-24px) scale(1) rotate(-3deg); opacity: 0; }
   }
+  .rules-overlay { position: fixed; inset: 0; z-index: 2100; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(31,26,46,.72); backdrop-filter: blur(5px); }
+  .rules-card { width: min(100%, 520px); max-height: 88dvh; overflow-y: auto; padding: 22px; background: #fff7dd; border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 9px 0 var(--ink); animation: pop .25s ease-out; }
+  .rules-heading { display: flex; justify-content: space-between; align-items: center; font-size: 30px; }
+  .rules-close { width: 36px; height: 36px; background: #fff; border-radius: 50%; font-size: 18px; }
+  .rules-eyebrow { margin: 8px 0 2px; color: #d64b83; font-size: 10px; font-weight: 900; letter-spacing: 1.4px; }
+  .rules-card h2 { margin: 0 0 8px; color: var(--ink); font-size: 26px; -webkit-text-stroke: 0; text-shadow: none; }
+  .rules-intro { margin: 0 0 14px; font-size: 13px; }
+  .rules-list { display: grid; gap: 8px; }
+  .rules-list article { padding: 10px 12px; background: #fff; border-radius: 10px; }
+  .rules-list b { color: #d64b83; font-size: 13px; }
+  .rules-list p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; }
+  .rules-done { width: 100%; margin-top: 14px; padding: 11px; background: #f0b52d; border-radius: 10px; font-weight: 900; }
   .overlay {
     position: absolute; inset: 0; background: rgba(31, 26, 46, 0.65);
     display: flex; align-items: center; justify-content: center; z-index: 20;
