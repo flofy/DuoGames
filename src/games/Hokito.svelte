@@ -1,9 +1,9 @@
 <script>
-  import { onDestroy } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
   import { createHokitoGame, getHokitoLegalMoves, getHokitoScore, playHokitoMove, chooseHokitoBotMove } from '../lib/hokito.js';
   let { mode = '1p', onexit = () => {} } = $props();
-  let difficulty = $state('medium'), game = $state(null), selected = $state(null), thinking = $state(false);
+  let difficulty = $state('medium'), game = $state(null), selected = $state(null), thinking = $state(false), helpOpen = $state(false);
   let botTimer;
   let legal = $derived(game && selected ? getHokitoLegalMoves(game, selected.row, selected.col) : []);
   let blackScore = $derived(game ? getHokitoScore(game.board, 'black') : 0);
@@ -26,10 +26,27 @@
     botTimer = setTimeout(() => { const move = chooseHokitoBotMove(game, difficulty); thinking = false; if (move) { game = playHokitoMove(game, move); sfx('pop'); } }, 650);
   }
   function reset() { clearTimeout(botTimer); game = null; selected = null; thinking = false; }
+  onMount(() => {
+    document.body.classList.add('hokito-active');
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    const previousThemeColor = themeColor?.content;
+    if (themeColor) themeColor.content = '#202726';
+    return () => {
+      document.body.classList.remove('hokito-active');
+      if (themeColor && previousThemeColor) themeColor.content = previousThemeColor;
+    };
+  });
   onDestroy(() => clearTimeout(botTimer));
 </script>
 <section class="hokito">
-  <header class="topbar"><button class="nav" onclick={onexit} aria-label="Retour au menu">←</button><div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div><button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button></header>
+  <header class="topbar">
+    <button class="nav" onclick={onexit} aria-label="Retour au menu">←</button>
+    <div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div>
+    <div class="top-actions">
+      <button class="nav help-button" onclick={() => (helpOpen = true)} aria-label="Lire les règles">?</button>
+      <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
+    </div>
+  </header>
   {#if !game}
     <div class="intro"><div class="seal">北</div><p class="eyebrow">JEU DE STRATÉGIE · 2 JOUEURS</p><h1>Le pouvoir<br/>est au sommet.</h1><p class="intro-copy">Empilez les pièces, prenez le contrôle des tours et marquez plus de points que votre adversaire.</p>
       {#if mode === '1p'}<label class="difficulty">ADVERSAIRE<select bind:value={difficulty}><option value="easy">Initiation</option><option value="medium">Équilibré</option><option value="hard">Expert</option></select></label>{:else}<p class="local-note">Duel local · deux joueurs</p>{/if}
@@ -43,7 +60,7 @@
         {#each [...game.board].reverse() as line, visualRow}{#each [...line].reverse() as piece, visualCol}
           {@const row = 5 - visualRow}
           {@const col = 5 - visualCol}
-          <button class="cell" class:empty={!piece} class:home-black={row < 3 && !piece} class:home-white={row >= 3 && !piece} class:selected={selected?.row === row && selected?.col === col} class:destination={legal.some((move) => move.row === row && move.col === col)} disabled={game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'white')} onclick={() => select(row, col)} aria-label={piece ? `${piece.owner === 'black' ? 'Noir' : 'Blanc'}, valeur ${piece.value}, pile de ${piece.stackSize}` : 'Case vide'}>
+          <button class="cell" class:empty={!piece} class:home-black={row < 3 && !piece} class:home-white={row >= 3 && !piece} class:selected={selected?.row === row && selected?.col === col} class:destination={legal.some((move) => move.row === row && move.col === col)} disabled={game.gameOver || thinking || (mode === '1p' && game.currentPlayer === 'white')} onclick={() => select(row, col)} aria-label={piece ? (piece.owner === 'black' ? 'Noir' : 'Blanc') + ', valeur ' + piece.value + ', pile de ' + piece.stackSize : 'Case vide'}>
             {#if piece}<span class="token" class:black={piece.owner === 'black'} class:white={piece.owner === 'white'} class:stacked={piece.stackSize > 1}>{#if piece.stackSize > 1}<span class="stack-count">×{piece.stackSize}</span>{/if}<b>{roman[piece.value]}</b></span>{/if}
           </button>
         {/each}{/each}
@@ -70,10 +87,29 @@
       {:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
     </div>
   {/if}
+  {#if helpOpen}
+    <div class="rules-backdrop" role="presentation" onclick={(event) => event.target === event.currentTarget && (helpOpen = false)}>
+      <section class="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="hokito-rules-title">
+        <div class="rules-top"><p class="eyebrow">北 · GUIDE DE JEU</p><button class="rules-close" onclick={() => (helpOpen = false)} aria-label="Fermer les règles">✕</button></div>
+        <h2 id="hokito-rules-title">Les règles de Hokito</h2>
+        <p class="rules-lead">Construis les piles les plus fortes et prends le contrôle du plateau.</p>
+        <article class="rule"><span class="rule-number">01</span><div><h3>Le plateau</h3><p>Chaque joueur commence avec 18 pièces réparties sur ses trois rangées. Chaque pièce porte une valeur de Ⅰ à Ⅲ : c’est le nombre de sauts qu’elle doit effectuer pendant son déplacement.</p></div></article>
+        <article class="rule"><span class="rule-number">02</span><div><h3>Sauter pour avancer</h3><p>Choisis une de tes pièces, puis saute exactement 1, 2 ou 3 pièces selon sa valeur. Chaque saut rejoint la première case occupée dans une direction horizontale ou verticale ; les cases vides sont simplement traversées. Tu peux changer de direction entre deux sauts.</p></div></article>
+        <article class="rule"><span class="rule-number">03</span><div><h3>Former une pile</h3><p>Le dernier saut doit atterrir sur une pile compatible : une pièce seule rejoint une pièce seule, une pile rejoint une autre pile. Les pièces intermédiaires peuvent appartenir à n’importe quel joueur. Une pièce déjà sautée ne peut pas être réutilisée dans le même déplacement.</p></div></article>
+        <article class="rule"><span class="rule-number">04</span><div><h3>Prendre le contrôle</h3><p>La pile d’arrivée fusionne avec ta pièce ou ta pile : tu prends le contrôle de toute la pile. Elle compte désormais pour ton camp.</p></div></article>
+        <article class="rule"><span class="rule-number">05</span><div><h3>Marquer des points</h3><p>Ton score est la somme de la valeur affichée au sommet de chaque pile que tu contrôles, multipliée par le nombre de pièces dans cette pile. Exemple : une pile de 3 pièces surmontée d’un Ⅱ vaut 6 points.</p></div></article>
+        <article class="rule"><span class="rule-number">06</span><div><h3>Fin de partie</h3><p>La partie s’arrête lorsqu’un joueur ne dispose plus d’aucun déplacement légal. Le joueur qui totalise le plus de points remporte la partie ; une égalité reste possible.</p></div></article>
+        <p class="rules-tip">Astuce : une pièce de valeur Ⅲ peut parcourir davantage le plateau, mais elle doit toujours terminer son trajet sur une pile compatible.</p>
+        <button class="rules-done" onclick={() => (helpOpen = false)}>C’est compris</button>
+      </section>
+    </div>
+  {/if}
 </section>
 <style>
+  :global(body.hokito-active){background:#171d1c!important;background-image:none!important;padding:0!important;color:#e9e2d2}
+  :global(body.hokito-active #app){background:#171d1c;min-height:100dvh}
   .hokito{--paper:#e9e2d2;--ink:#202326;--red:#a64d3e;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#343a39,#202726 56%,#171d1c);color:var(--paper);font-family:inherit}
-  .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}
+  .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.top-actions{display:flex;align-items:center;gap:4px}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}.help-button{font:500 19px Georgia,serif;border:1px solid #786d5d;color:#d0a47b}
   .brand{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;line-height:1}.brand-mark{grid-row:span 2;color:#d0a47b;font-size:28px}.brand strong{font:700 16px Georgia,serif;letter-spacing:.24em}.brand small{font-size:8px;letter-spacing:.22em;color:#a8a99d}
   .intro{width:min(100%,420px);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 22px 34px}.seal{width:78px;height:78px;display:grid;place-items:center;border:1px solid #b77c65;color:#c58c72;font:46px Georgia,serif;transform:rotate(-5deg);margin-bottom:26px}
   .eyebrow{font-size:9px;letter-spacing:.24em;color:#c18c72;font-weight:800;margin:0 0 12px}h1{font:400 clamp(36px,10vw,52px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:0;color:#f0e9d9}
@@ -91,22 +127,15 @@
   .quiet{border:0;background:transparent;color:#a6a99f;font-size:10px;padding:8px 12px}
   .result-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#101614c9;backdrop-filter:blur(5px);animation:result-fade .22s ease-out}
   .result{width:min(100%,380px);display:grid;justify-items:center;gap:10px;padding:28px 24px 22px;background:linear-gradient(155deg,#343c37,#242b28 72%);border:1px solid #806552;box-shadow:0 24px 80px #0009;text-align:center;animation:result-rise .28s cubic-bezier(.2,.8,.2,1) both}
-  .result .eyebrow{margin:0;color:#d0a084}
-  .result h2{font:400 clamp(23px,6vw,30px)/1.15 Georgia,serif;margin:0;color:#f0e9d9}
-  .result-subtitle{font-size:8px;letter-spacing:.24em;color:#a8aa9e;margin:8px 0 0}
-  .final-scores{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:18px 8px;margin:2px 0 4px;border-top:1px solid #555c54;border-bottom:1px solid #555c54}
-  .final-score{display:grid;justify-items:center;gap:5px}
-  .final-score .score-disc{width:18px;height:18px;border-radius:50%;border:1px solid #c8c0af}
-  .black-score .score-disc{background:#161b1b;box-shadow:inset 0 0 0 3px #353c39}
-  .white-score .score-disc{background:#e8e1d1;box-shadow:inset 0 0 0 3px #c5bba8}
-  .final-score small{font-size:8px;letter-spacing:.2em;color:#b9b9ac}
-  .final-score strong{font:500 clamp(36px,10vw,48px)/1 Georgia,serif;color:#f4ecdc}
-  .score-separator{font:22px Georgia,serif;color:#c18c72}
-  .result .start{margin:6px 0 0}
-  .result .quiet{margin-top:0}
-  @keyframes result-fade{from{opacity:0}to{opacity:1}}
-  @keyframes result-rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-  @media(prefers-reduced-motion:reduce){.result-backdrop,.result{animation:none}}
+  .result .eyebrow{margin:0;color:#d0a084}.result h2{font:400 clamp(23px,6vw,30px)/1.15 Georgia,serif;margin:0;color:#f0e9d9}.result-subtitle{font-size:8px;letter-spacing:.24em;color:#a8aa9e;margin:8px 0 0}
+  .final-scores{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:18px 8px;margin:2px 0 4px;border-top:1px solid #555c54;border-bottom:1px solid #555c54}.final-score{display:grid;justify-items:center;gap:5px}.final-score .score-disc{width:18px;height:18px;border-radius:50%;border:1px solid #c8c0af}.black-score .score-disc{background:#161b1b;box-shadow:inset 0 0 0 3px #353c39}.white-score .score-disc{background:#e8e1d1;box-shadow:inset 0 0 0 3px #c5bba8}.final-score small{font-size:8px;letter-spacing:.2em;color:#b9b9ac}.final-score strong{font:500 clamp(36px,10vw,48px)/1 Georgia,serif;color:#f4ecdc}.score-separator{font:22px Georgia,serif;color:#c18c72}.result .start{margin:6px 0 0}.result .quiet{margin-top:0}
+  .rules-backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:#101614d9;backdrop-filter:blur(7px);animation:result-fade .18s ease-out}
+  .rules-dialog{width:min(100%,540px);max-height:min(88dvh,780px);overflow:auto;padding:24px;background:linear-gradient(155deg,#343c37,#202725 78%);border:1px solid #806552;box-shadow:0 24px 80px #0009;color:#e9e2d2}
+  .rules-top{display:flex;align-items:center;justify-content:space-between}.rules-top .eyebrow{margin:0}.rules-close{width:34px;height:34px;background:transparent;color:#d8c8b3;font-size:20px}.rules-dialog h2{margin:8px 0 6px;font:400 clamp(27px,7vw,34px)/1.1 Georgia,serif;color:#f0e9d9}.rules-lead{margin:0 0 18px;color:#b9b8aa;font-size:13px;line-height:1.55}
+  .rule{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:13px 0;border-top:1px solid #51594f}.rule-number{font:16px Georgia,serif;color:#d0a084}.rule h3{margin:0 0 4px;color:#e8c6a9;font:600 14px Georgia,serif}.rule p{margin:0;color:#d0d0c3;font-size:12px;line-height:1.55}.rules-tip{margin:14px 0 0;padding:12px;background:#ffffff0b;border-left:2px solid #b8755d;color:#c8c5b8;font-size:11px;line-height:1.5}
+  .rules-done{width:100%;margin-top:18px;padding:13px 16px;background:#b8755d;color:#fff4e5;text-align:center;font-size:12px;font-weight:800;letter-spacing:.04em}
+  @keyframes result-fade{from{opacity:0}to{opacity:1}}@keyframes result-rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.result-backdrop,.result,.rules-backdrop{animation:none}}
   @media(orientation:landscape) and (max-height:620px){.hokito{gap:4px;padding-top:4px}.topbar{height:30px}.match{gap:4px}.players{width:min(100%,420px)}.player{min-height:36px;padding:3px 8px}.player strong{font-size:16px}.board-wrap{width:min(52dvh,calc(100vw - 32px),440px)}.turnline{font-size:8px}.rules-strip{display:none}.move-hint{min-height:10px}}
   @media(prefers-reduced-motion:no-preference){.cell.destination{animation:destination-pulse 1.4s ease-in-out infinite alternate}@keyframes destination-pulse{from{box-shadow:inset 0 0 0 2px #50684e}to{box-shadow:inset 0 0 0 3px #6b855f}}}
 </style>
