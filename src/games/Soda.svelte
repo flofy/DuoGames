@@ -110,7 +110,7 @@
     <section class="round-result-dialog" role="dialog" aria-modal="true" aria-labelledby="soda-round-result-title">
       <span class="round-result-icon">🥤</span>
       <p class="round-result-eyebrow">MANCHE TERMINÉE</p>
-      <h2 id="soda-round-result-title">{verdict === 0 ? 'Égalité !' : `${verdict === 1 ? 'Vous' : mode === '1p' ? 'L’IA' : 'Joueur 2'} remportez la manche`}</h2>
+      <h2 id="soda-round-result-title">{#if verdict === 0}Égalité !{:else if verdict === 1 && mode === '1p'}Vous remportez la manche{:else if verdict === 2 && mode === '1p'}L’IA remporte la manche{:else}Joueur {verdict} remporte la manche{/if}</h2>
       <div class="round-result-scores">
         <div><span>{mode === '1p' ? 'Vous' : 'Joueur 1'}</span><strong>{c[1].spray}</strong></div>
         <div><span>{mode === '1p' ? 'IA' : 'Joueur 2'}</span><strong>{c[2].spray}</strong></div>
