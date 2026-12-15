@@ -73,7 +73,7 @@
 <svelte:document onfullscreenchange={() => (fs = isFs())} onkeydown={onDocumentKeydown} />
 
 <div class="bwrap">
-  <button bind:this={burgerEl} class="burger" class:right={side === 'right'} class:open={open} use:portal onclick={toggle} aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={open} aria-controls="duogames-menu"><i></i><i></i><i></i></button>
+  <button bind:this={burgerEl} class="burger" class:right={side === 'right'} class:open={open} class:update-available={pwa.needRefresh} use:portal onclick={toggle} aria-label={pwa.needRefresh ? 'Mise à jour disponible. ' + (open ? 'Fermer le menu' : 'Ouvrir le menu') : (open ? 'Fermer le menu' : 'Ouvrir le menu')} aria-expanded={open} aria-controls="duogames-menu"><i></i><i></i><i></i>{#if pwa.needRefresh}<span class="update-dot" aria-hidden="true"></span>{/if}</button>
   {#if open}
     <div id="duogames-menu" class="panel" onclick={(e) => e.target === e.currentTarget && toggle()} role="presentation">
       <div bind:this={panelEl} class="inner" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
@@ -81,7 +81,7 @@
           <button class="install" onclick={doInstall}><span class="ic">⬇️</span>Installer l'application</button>
         {/if}
         {#if pwa.needRefresh}
-          <button class="install" onclick={doUpdate}><span class="ic">↻</span>Mettre à jour l'application</button>
+          <button class="install update-action" onclick={doUpdate}><span class="ic">↻</span>Mettre à jour l'application <span class="update-label">Disponible</span></button>
         {/if}
         <button onclick={toggleSound}><span class="ic">{sound.on ? '🔊' : '🔇'}</span>Son : {sound.on ? 'activé' : 'coupé'}</button>
         <button onclick={doFs}><span class="ic">⛶</span>{fs ? 'Quitter le plein écran' : fsOk ? 'Plein écran' : 'Plein écran (indisponible)'}</button>
@@ -106,6 +106,8 @@
     box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 0;
   }
   .burger.right { left: auto; right: max(12px, env(safe-area-inset-right)); }
+  .update-dot { position: absolute; top: -3px; right: -3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: #e0185f; box-shadow: 0 0 0 2px var(--ink); }
+  .update-label { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: #e0185f; color: #fff; font-size: 11px; font-weight: 800; }
   .burger i { display: block; width: 22px; height: 3.5px; background: var(--ink); border-radius: 3px; transition: transform .2s ease, opacity .2s ease; }
   .burger.open i:nth-child(1) { transform: translateY(8.5px) rotate(45deg); }
   .burger.open i:nth-child(2) { opacity: 0; }
