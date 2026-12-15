@@ -5,7 +5,6 @@
   import PuntoIcon from './games/PuntoIcon.svelte';
   import HokitoIcon from './games/HokitoIcon.svelte';
   import Burger from './lib/Burger.svelte';
-  import UpdateBanner from './lib/UpdateBanner.svelte';
   import { stats, recentGames } from './lib/store.svelte.js';
   import { sfx } from './lib/sfx.svelte.js';
 
@@ -116,7 +115,6 @@
   </main>
 {/if}
 
-<UpdateBanner />
 
 {#if splash}
   <div class="splash" class:out={leaving} onclick={skip} role="presentation">
