@@ -4,8 +4,9 @@
   import { COLORS, COLOR_NAMES, createGame, legalMoves, playMove, scoreRound, chooseBotMove } from '../lib/kolpa.js';
 
   let { mode = '1p', onpoint = () => {} } = $props();
-  let playerCount = $state(6);
-  let humanCount = $state(mode === '2p' ? 2 : 1);
+  let botCount = $state(4);
+  const humanCount = $derived(mode === '2p' ? 2 : 1);
+  const playerCount = $derived(humanCount + botCount);
   let game = $state(null);
   let totals = $state([]);
   let roundResult = $state(null);
@@ -130,19 +131,15 @@
       <div class="eyebrow">KOLPA · JUSQU’À 6 JOUEURS</div>
       <h2>Compose ta table</h2>
       <p>Joue contre des bots ou partage l’écran pour jouer chacun son tour.</p>
-      <label>Nombre de participants
-        <select bind:value={playerCount} onchange={() => (humanCount = Math.min(humanCount, playerCount))}>
-          {#each [2, 3, 4, 5, 6] as count}<option value={count}>{count} joueurs</option>{/each}
-        </select>
-      </label>
-      <label>Joueurs humains
-        <select bind:value={humanCount}>
-          {#each Array.from({ length: playerCount }, (_, index) => index + 1) as count}
-            <option value={count}>{count} humain{count > 1 ? 's' : ''} · {playerCount - count} bot{playerCount - count > 1 ? 's' : ''}</option>
+      <div class="preview"><span>👤 {humanCount} humain{humanCount > 1 ? 's' : ''}</span><span>Configuration principale · {mode === '2p' ? '2 joueurs' : '1 joueur'}</span></div>
+      <label>Adversaires IA
+        <select bind:value={botCount}>
+          {#each Array.from({ length: 7 - humanCount }, (_, index) => index) as count}
+            <option value={count} disabled={count === 0 && humanCount === 1}>{count} bot{count > 1 ? 's' : ''}</option>
           {/each}
         </select>
       </label>
-      <div class="preview"><span>👤 {humanCount} humain{humanCount > 1 ? 's' : ''}</span><span>🤖 {playerCount - humanCount} bot{playerCount - humanCount > 1 ? 's' : ''}</span></div>
+      <div class="preview"><strong>{playerCount} participants au total</strong><span>🤖 {botCount} bot{botCount > 1 ? 's' : ''}</span></div>
       <button class="primary" onclick={startMatch}>Lancer la partie</button>
     </div>
   {:else}
