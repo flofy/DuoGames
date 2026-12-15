@@ -72,16 +72,16 @@
       {/if}
 
       {#if winner}
-        <div class="overlay">
-          <div class="card">
+        <div class="overlay" role="presentation">
+          <section class="card" role="dialog" aria-modal="true" aria-labelledby="match-result-title">
             <div class="trophy">🏆</div>
-            <h2 class="outlined" style="color: var(--p{winner})">{name(winner)} gagne !</h2>
+            <h2 id="match-result-title" class="outlined" style="color: var(--p{winner})">{name(winner)} gagne !</h2>
             <p>{s1} – {s2}{game.target > 1 ? ` · premier à ${game.target}` : ''}</p>
             <div class="actions">
               <button class="primary" onclick={again}>Rejouer</button>
               <button onclick={onexit}>Menu</button>
             </div>
-          </div>
+          </section>
         </div>
       {/if}
     </div>
