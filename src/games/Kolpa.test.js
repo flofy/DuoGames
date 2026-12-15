@@ -11,6 +11,14 @@ describe('Kolpa multiplayer local', () => {
     expect(createPlayers({ playerCount: 1, humanCount: 1 })).toHaveLength(2);
     expect(createPlayers({ playerCount: 9, humanCount: 8 })).toHaveLength(6);
   });
+  it('keeps the human count independent from the selected bot count', () => {
+    const solo = createGame({ playerCount: 5, humanCount: 1 }, () => 0.25);
+    expect(solo.players.filter((p) => p.type === 'human')).toHaveLength(1);
+    expect(solo.players.filter((p) => p.type === 'bot')).toHaveLength(4);
+    const shared = createGame({ playerCount: 6, humanCount: 2 }, () => 0.25);
+    expect(shared.players.filter((p) => p.type === 'human')).toHaveLength(2);
+    expect(shared.players.filter((p) => p.type === 'bot')).toHaveLength(4);
+  });
   it('deals five cards to each participant', () => {
     const game = createGame({ playerCount: 6, humanCount: 2 }, () => 0.25);
     expect(game.players.every((p) => p.hand.length === 5)).toBe(true);
