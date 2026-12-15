@@ -9,6 +9,7 @@ export const pwa = $state({
 });
 
 let updateSW = null;
+let registration = null;
 let installPrompt = null;
 
 export function initPwa() {
@@ -35,10 +36,20 @@ export function initPwa() {
     immediate: true,
     onNeedRefresh() { pwa.needRefresh = true; },
     onOfflineReady() { pwa.offlineReady = true; },
-    // Recherche une nouvelle version toutes les heures si l'appli reste ouverte.
     onRegisteredSW(_url, reg) {
-      if (reg) setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+      if (!reg) return;
+      registration = reg;
+      // Vérifie aussi au démarrage : l'application installée peut avoir été fermée
+      // pendant la publication d'une nouvelle version.
+      checkForUpdates();
+      // Recontrôle périodiquement et à chaque retour au premier plan.
+      setInterval(checkForUpdates, 30 * 60 * 1000);
     }
+  });
+
+  window.addEventListener('focus', checkForUpdates);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdates();
   });
 }
 
@@ -54,6 +65,11 @@ export async function installPwa() {
   pwa.installAvailable = false;
   await promptEvent.prompt();
   await promptEvent.userChoice;
+}
+
+export function checkForUpdates() {
+  if (!registration || !navigator.onLine) return;
+  registration.update().catch(() => {});
 }
 
 export const applyUpdate = () => updateSW?.(true);

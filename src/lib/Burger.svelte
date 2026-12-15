@@ -2,7 +2,7 @@
   import { sound, toggleSound, sfx } from './sfx.svelte.js';
   import { fsSupported, isFs, toggleFs } from './fullscreen.js';
   import { loopState } from './canvas.js';
-  import { pwa, installPwa } from './pwa.svelte.js';
+  import { pwa, installPwa, applyUpdate } from './pwa.svelte.js';
 
   let { ingame = false, side = 'left', onmenu, onrestart, onhelp } = $props();
 
@@ -47,6 +47,14 @@
       note = "L'installation n'a pas pu être lancée. Essaie depuis le menu du navigateur.";
     }
   }
+  async function doUpdate() {
+    try {
+      await applyUpdate();
+      open = false;
+    } catch {
+      note = "La mise à jour n'a pas pu être appliquée. Réessaie dans un instant.";
+    }
+  }
   function menu() { loopState.paused = false; open = false; onmenu?.(); }
   function restart() { loopState.paused = false; open = false; onrestart?.(); }
   function help() { loopState.paused = false; open = false; onhelp?.(); }
@@ -71,6 +79,9 @@
       <div bind:this={panelEl} class="inner" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
         {#if pwa.installAvailable}
           <button class="install" onclick={doInstall}><span class="ic">⬇️</span>Installer l'application</button>
+        {/if}
+        {#if pwa.needRefresh}
+          <button class="install" onclick={doUpdate}><span class="ic">↻</span>Mettre à jour l'application</button>
         {/if}
         <button onclick={toggleSound}><span class="ic">{sound.on ? '🔊' : '🔇'}</span>Son : {sound.on ? 'activé' : 'coupé'}</button>
         <button onclick={doFs}><span class="ic">⛶</span>{fs ? 'Quitter le plein écran' : fsOk ? 'Plein écran' : 'Plein écran (indisponible)'}</button>
