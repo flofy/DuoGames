@@ -163,14 +163,14 @@
     </section>
 
     {#if game.gameOver && showResult}
-      <div class="result-overlay">
-        <div class="result-card">
+      <div class="result-overlay" role="presentation">
+        <section class="result-card" role="dialog" aria-modal="true" aria-labelledby="punto-result-title">
           <div class="trophy">🏆</div>
-          <h2>{game.winner === null ? 'Bien joué !' : `${game.players[game.winner].name} gagne !`}</h2>
+          <h2 id="punto-result-title">{game.winner === null ? 'Bien joué !' : `${game.players[game.winner].name} gagne !`}</h2>
           <p>{game.moves} cartes posées</p>
           <button class="start-button" onclick={startGame}>Rejouer</button>
           <button class="secondary-button" onclick={() => (game = null)}>Changer les joueurs</button>
-        </div>
+        </section>
       </div>
     {/if}
   {/if}
@@ -233,9 +233,12 @@
   .turn-status { min-height: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 12px; font-weight: 800; }
   .turn-status strong { font-size: 14px; }
   .pass-button { padding: 6px 10px; border: 0; border-radius: 3px; background: #fff; font-size: 11px; font-weight: 800; }
-  .result-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(31,26,46,.68); }
-  .result-card { width: min(100%,320px); padding: 22px; border: 0; border-radius: 6px; background: #fff; box-shadow: none; text-align: center; }
+  .result-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(31,26,46,.72); backdrop-filter: blur(5px); animation: result-fade .2s ease-out; }
+  .result-card { width: min(100%,320px); max-height: min(90dvh,720px); overflow-y: auto; padding: 22px; border: 0; border-radius: 6px; background: #fff; box-shadow: none; text-align: center; animation: result-pop .28s cubic-bezier(.2,1.2,.4,1) both; }
   .trophy { font-size: 46px; }
+  @keyframes result-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes result-pop { from { opacity: 0; transform: translateY(12px) scale(.94); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .result-overlay, .result-card { animation: none; } }
   .result-card h2 { margin: 4px 0; font-size: 25px; font-weight: 900; }
   .result-card p { margin: 0 0 16px; font-size: 13px; opacity: .7; }
   .secondary-button { margin-top: 12px; padding: 8px; background: transparent; font-size: 12px; font-weight: 800; }
