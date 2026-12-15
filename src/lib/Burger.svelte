@@ -4,7 +4,7 @@
   import { loopState } from './canvas.js';
   import { pwa, installPwa } from './pwa.svelte.js';
 
-  let { ingame = false, side = 'left', onmenu, onrestart } = $props();
+  let { ingame = false, side = 'left', onmenu, onrestart, onhelp } = $props();
 
   let open = $state(false);
   let fs = $state(isFs());
@@ -49,6 +49,7 @@
   }
   function menu() { loopState.paused = false; open = false; onmenu?.(); }
   function restart() { loopState.paused = false; open = false; onrestart?.(); }
+  function help() { loopState.paused = false; open = false; onhelp?.(); }
 
   $effect(() => () => { loopState.paused = false; });
 
@@ -74,6 +75,7 @@
         <button onclick={toggleSound}><span class="ic">{sound.on ? '🔊' : '🔇'}</span>Son : {sound.on ? 'activé' : 'coupé'}</button>
         <button onclick={doFs}><span class="ic">⛶</span>{fs ? 'Quitter le plein écran' : fsOk ? 'Plein écran' : 'Plein écran (indisponible)'}</button>
         {#if ingame}
+          {#if onhelp}<button onclick={help}><span class="ic">📖</span>Règles</button>{/if}
           <button onclick={restart}><span class="ic">↺</span>Recommencer</button>
           <button onclick={menu}><span class="ic">🏠</span>Retour au menu</button>
         {/if}
