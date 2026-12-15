@@ -7,6 +7,12 @@
   let botCount = $state(4);
   const humanCount = $derived(mode === '2p' ? 2 : 1);
   const playerCount = $derived(humanCount + botCount);
+
+  $effect(() => {
+    const maxBots = 6 - humanCount;
+    if (botCount > maxBots) botCount = maxBots;
+    if (humanCount === 1 && botCount === 0) botCount = 1;
+  });
   let game = $state(null);
   let totals = $state([]);
   let roundResult = $state(null);
