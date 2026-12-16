@@ -41,42 +41,41 @@ function isStackCompatible(moving, target) {
   return moving.stackSize === 1 ? target.stackSize === 1 : target.stackSize > 1;
 }
 
-// Un saut rejoint la première case occupée dans une direction orthogonale.
-// Les cases vides sont traversées sans compter. Après chaque saut, le joueur
-// peut choisir une nouvelle direction. Une case occupée déjà utilisée bloque
-// le rayon : on ne peut pas sauter par-dessus une autre pièce.
+// Chaque saut rejoint la première case occupée dans une direction orthogonale.
+// Les cases vides sont traversées sans compter. Le trajet peut tourner à 90°
+// uniquement depuis une case occupée et ne peut jamais repasser sur une case.
 export function getHokitoLegalMoves(game, fromRow, fromCol) {
   const moving = game.board[fromRow]?.[fromCol];
   if (!moving || moving.owner !== game.currentPlayer || game.gameOver) return [];
 
   const moves = new Map();
-  const originKey = `${fromRow},${fromCol}`;
 
-  function search(row, col, remaining, visited, path) {
+  function search(row, col, remaining, visited, path, previousDirection) {
     for (const [dr, dc] of HOKITO_DIRECTIONS) {
+      // Un virage est possible à 90°, mais pas un demi-tour.
+      if (previousDirection && previousDirection[0] * dr + previousDirection[1] * dc < 0) continue;
+
       let nextRow = row + dr;
       let nextCol = col + dc;
+      const rayVisited = new Set(visited);
 
       while (nextRow >= 0 && nextCol >= 0 && nextRow < HOKITO_SIZE && nextCol < HOKITO_SIZE) {
         const key = `${nextRow},${nextCol}`;
-        // La pièce déplacée a quitté sa case de départ : celle-ci est vide.
-        const target = key === originKey ? null : game.board[nextRow][nextCol];
+        // Le trajet ne peut pas traverser une case déjà empruntée, même vide.
+        if (rayVisited.has(key)) break;
+        rayVisited.add(key);
 
+        const target = game.board[nextRow][nextCol];
         if (target) {
-          // Un même palet ne peut pas servir deux fois dans le même trajet.
-          if (!visited.has(key)) {
-            const nextPath = [...path, { row: nextRow, col: nextCol }];
-            if (remaining === 1) {
-              if (isStackCompatible(moving, target)) {
-                moves.set(key, { row: nextRow, col: nextCol, path: nextPath, captures: target.owner !== moving.owner });
-              }
-            } else {
-              const nextVisited = new Set(visited);
-              nextVisited.add(key);
-              search(nextRow, nextCol, remaining - 1, nextVisited, nextPath);
+          const nextPath = [...path, { row: nextRow, col: nextCol }];
+          if (remaining === 1) {
+            if (isStackCompatible(moving, target)) {
+              moves.set(key, { row: nextRow, col: nextCol, path: nextPath, captures: target.owner !== moving.owner });
             }
+          } else {
+            search(nextRow, nextCol, remaining - 1, rayVisited, nextPath, [dr, dc]);
           }
-          // On ne peut jamais traverser une case occupée sans y effectuer le saut.
+          // Une case occupée est toujours le point d'arrivée du saut.
           break;
         }
 
@@ -86,7 +85,8 @@ export function getHokitoLegalMoves(game, fromRow, fromCol) {
     }
   }
 
-  search(fromRow, fromCol, moving.value, new Set(), []);
+  const originKey = `${fromRow},${fromCol}`;
+  search(fromRow, fromCol, moving.value, new Set([originKey]), [], null);
   return [...moves.values()];
 }
 
