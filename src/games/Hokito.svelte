@@ -1,6 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
+  import Burger from '../lib/Burger.svelte';
   import { createHokitoGame, getHokitoLegalMoves, getHokitoScore, playHokitoMove, chooseHokitoBotMove } from '../lib/hokito.js';
   let { mode = '1p', onexit = () => {} } = $props();
   let difficulty = $state('medium'), game = $state(null), selected = $state(null), thinking = $state(false), helpOpen = $state(false);
@@ -39,13 +40,10 @@
   onDestroy(() => clearTimeout(botTimer));
 </script>
 <section class="hokito">
+  <Burger ingame side="left" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
   <header class="topbar">
-    <button class="nav" onclick={onexit} aria-label="Retour au menu">←</button>
     <div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div>
-    <div class="top-actions">
-      <button class="nav help-button" onclick={() => (helpOpen = true)} aria-label="Lire les règles">?</button>
-      <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
-    </div>
+    <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
   </header>
   {#if !game}
     <div class="intro"><div class="seal">北</div><p class="eyebrow">JEU DE STRATÉGIE · 2 JOUEURS</p><h1>Le pouvoir<br/>est au sommet.</h1><p class="intro-copy">Empilez les pièces, prenez le contrôle des tours et marquez plus de points que votre adversaire.</p>
@@ -94,8 +92,8 @@
         <h2 id="hokito-rules-title">Les règles de Hokito</h2>
         <p class="rules-lead">Construis les piles les plus fortes et prends le contrôle du plateau.</p>
         <article class="rule"><span class="rule-number">01</span><div><h3>Le plateau</h3><p>Chaque joueur commence avec 18 pièces réparties sur ses trois rangées. Chaque pièce porte une valeur de Ⅰ à Ⅲ : c’est le nombre de sauts qu’elle doit effectuer pendant son déplacement.</p></div></article>
-        <article class="rule"><span class="rule-number">02</span><div><h3>Sauter pour avancer</h3><p>Choisis une de tes pièces, puis saute exactement 1, 2 ou 3 pièces selon sa valeur. Chaque saut rejoint la première case occupée dans une direction horizontale ou verticale ; les cases vides sont simplement traversées. Tu peux changer de direction entre deux sauts.</p></div></article>
-        <article class="rule"><span class="rule-number">03</span><div><h3>Former une pile</h3><p>Le dernier saut doit atterrir sur une pile compatible : une pièce seule rejoint une pièce seule, une pile rejoint une autre pile. Les pièces intermédiaires peuvent appartenir à n’importe quel joueur. Une pièce déjà sautée ne peut pas être réutilisée dans le même déplacement.</p></div></article>
+        <article class="rule"><span class="rule-number">02</span><div><h3>Sauter pour avancer</h3><p>Choisis une de tes pièces, puis saute exactement 1, 2 ou 3 pièces selon sa valeur. Chaque saut rejoint la première case occupée en ligne droite, horizontalement ou verticalement. Les cases vides sont survolées sans compter. Entre deux sauts, tu peux continuer tout droit ou tourner à 90° depuis une case occupée ; jamais faire demi-tour.</p></div></article>
+        <article class="rule"><span class="rule-number">03</span><div><h3>Former une pile</h3><p>Le dernier saut doit atterrir sur une pile compatible : une pièce seule rejoint une pièce seule, une pile rejoint une autre pile. Les pièces intermédiaires peuvent appartenir à n’importe quel joueur. Aucune case déjà traversée, même vide, ne peut être empruntée une seconde fois pendant le même déplacement.</p></div></article>
         <article class="rule"><span class="rule-number">04</span><div><h3>Prendre le contrôle</h3><p>La pile d’arrivée fusionne avec ta pièce ou ta pile : tu prends le contrôle de toute la pile. Elle compte désormais pour ton camp.</p></div></article>
         <article class="rule"><span class="rule-number">05</span><div><h3>Marquer des points</h3><p>Ton score est la somme de la valeur affichée au sommet de chaque pile que tu contrôles, multipliée par le nombre de pièces dans cette pile. Exemple : une pile de 3 pièces surmontée d’un Ⅱ vaut 6 points.</p></div></article>
         <article class="rule"><span class="rule-number">06</span><div><h3>Fin de partie</h3><p>La partie s’arrête lorsqu’un joueur ne dispose plus d’aucun déplacement légal. Le joueur qui totalise le plus de points remporte la partie ; une égalité reste possible.</p></div></article>
@@ -108,6 +106,14 @@
 <style>
   :global(body.hokito-active){background:#171d1c!important;background-image:none!important;padding:0!important;color:#e9e2d2}
   :global(body.hokito-active #app){background:#171d1c;min-height:100dvh}
+  :global(body.hokito-active .burger){background:transparent;border:0;border-radius:0;box-shadow:none}
+  :global(body.hokito-active .burger i){background:#e9e2d2}
+  :global(body.hokito-active .panel){background:#101614dc}
+  :global(body.hokito-active .panel .inner){background:#202726;color:#e9e2d2}
+  :global(body.hokito-active .panel button){background:#343c37;color:#f0e9d9;border:1px solid #625e51;border-radius:0;box-shadow:none}
+  :global(body.hokito-active .panel .install),
+  :global(body.hokito-active .panel .go){background:#b8755d!important;color:#fff4e5}
+
   .hokito{--paper:#e9e2d2;--ink:#202326;--red:#a64d3e;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#343a39,#202726 56%,#171d1c);color:var(--paper);font-family:inherit}
   .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.top-actions{display:flex;align-items:center;gap:4px}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}.help-button{font:500 19px Georgia,serif;border:1px solid #786d5d;color:#d0a47b}
   .brand{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;line-height:1}.brand-mark{grid-row:span 2;color:#d0a47b;font-size:28px}.brand strong{font:700 16px Georgia,serif;letter-spacing:.24em}.brand small{font-size:8px;letter-spacing:.22em;color:#a8a99d}
