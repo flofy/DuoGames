@@ -48,6 +48,14 @@ describe('Hokito legal moves', () => {
     expect(getHokitoLegalMoves(game, 2, 1).map(({ row, col }) => [row, col])).toContainEqual([1, 2]);
   });
 
+  it('does not allow reversing direction or revisiting the starting square', () => {
+    const game = emptyGame();
+    game.board[2][2] = createHokitoPiece('black', 2);
+    game.board[2][3] = createHokitoPiece('white', 1);
+    game.board[2][1] = createHokitoPiece('white', 1);
+    expect(getHokitoLegalMoves(game, 2, 2).map(({ row, col }) => [row, col])).not.toContainEqual([2, 1]);
+  });
+
   it('uses the top piece value to determine a stack movement distance', () => {
     const game = emptyGame();
     game.board[2][0] = { ...createHokitoPiece('black', 3), stackSize: 2 };
