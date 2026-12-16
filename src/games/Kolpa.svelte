@@ -187,12 +187,23 @@
           {#if index === game.current && player.type === 'human' && !handoff && !roundResult}
             <div class="hand">
               {#each player.hand as card, cardIndex}
-                <button class="playing-card hand-card" class:legal={moves.some((move) => move.index === cardIndex && move.type !== 'discard-pile')} class:selected={selected?.index === cardIndex} style={cardStyle(card)} onclick={() => {
-                  const move = moves.find((candidate) => candidate.index === cardIndex);
-                  if (move) choose(move);
-                }}>
-                  {#if card.joker}<span>★</span><small>JOKER</small>{:else}<small>{COLOR_NAMES[card.color]}</small><strong>{card.value}</strong>{/if}
-                </button>
+                <div class="hand-slot">
+                  <button class="playing-card hand-card" class:legal={moves.some((move) => move.index === cardIndex && move.type !== 'discard-pile')} class:selected={selected?.index === cardIndex} style={cardStyle(card)} onclick={() => {
+                    const move = moves.find((candidate) => candidate.index === cardIndex);
+                    if (move) choose(move);
+                  }}>
+                    {#if card.joker}<span>★</span><small>JOKER</small>{:else}<small>{COLOR_NAMES[card.color]}</small><strong>{card.value}</strong>{/if}
+                  </button>
+                  {#if selected?.type === 'joker' && selected.index === cardIndex}
+                    <div class="joker-panel" role="group" aria-label="Choix du joker">
+                      <strong>Contrainte pour le joueur suivant</strong>
+                      <div class="choices"><button class:chosen={jokerMode === 'color'} onclick={() => (jokerMode = 'color')}>Couleur</button><button class:chosen={jokerMode === 'value'} onclick={() => (jokerMode = 'value')}>Numéro</button></div>
+                      {#if jokerMode === 'color'}<select bind:value={jokerChoice.color} aria-label="Couleur annoncée">{#each COLOR_NAMES as name, index}<option value={index}>{name}</option>{/each}</select>
+                      {:else}<select bind:value={jokerChoice.value} aria-label="Numéro annoncé">{#each [0,1,2,3,4,5] as value}<option value={value}>{value}</option>{/each}</select>{/if}
+                      <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
+                    </div>
+                  {/if}
+                </div>
               {/each}
             </div>
           {:else}
@@ -203,15 +214,6 @@
     </div>
     {#if handoff && !roundResult}
       <div class="handoff"><strong>Passe le téléphone à {current?.name}</strong><p>Les cartes du joueur précédent sont masquées.</p><button class="primary" onclick={continueTurn}>C’est bon, jouer</button></div>
-    {/if}
-    {#if selected?.type === 'joker'}
-      <div class="joker-panel">
-        <strong>Choisis la contrainte pour le joueur suivant</strong>
-        <div class="choices"><button class:chosen={jokerMode === 'color'} onclick={() => (jokerMode = 'color')}>Couleur</button><button class:chosen={jokerMode === 'value'} onclick={() => (jokerMode = 'value')}>Numéro</button></div>
-        {#if jokerMode === 'color'}<select bind:value={jokerChoice.color}>{#each COLOR_NAMES as name, index}<option value={index}>{name}</option>{/each}</select>
-        {:else}<select bind:value={jokerChoice.value}>{#each [0,1,2,3,4,5] as value}<option value={value}>{value}</option>{/each}</select>{/if}
-        <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
-      </div>
     {/if}
     {#if roundResult && resultOpen}
       <div class="result-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && (resultOpen = false)}>
@@ -269,11 +271,16 @@
   .player-title{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:800;font-size:12px;margin-bottom:7px}.player-title small{color:#777;font-size:9px;font-weight:700}
   .piles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.pile{height:48px;display:grid;place-items:center;background:#f1eadb;border:1px dashed #b8ad9c;border-radius:8px;padding:2px;min-width:0}
   .empty{color:#c1b6a4;font-size:20px}.mini{width:32px;height:42px;padding:3px}
-  .hand{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:8px}.hand-card{width:43px;height:62px;padding:4px 3px;cursor:pointer}
+  .hand{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;overflow:visible}.hand-slot{position:relative;display:flex;align-items:flex-end}.hand-card{width:43px;height:62px;padding:4px 3px;cursor:pointer}
   .hand-card strong{font-size:25px}.hand-card small{font-size:7px}.hand-card.legal{outline:3px solid #24a36b;transform:translateY(-2px)}.hand-card.selected{outline:3px solid #f0b52d;transform:translateY(-5px)}
   .hidden-hand{display:flex;justify-content:center;margin-top:8px}.back{width:19px;height:27px;margin-left:-5px;border:2px solid #242034;border-radius:4px;background:repeating-linear-gradient(45deg,#28233c,#28233c 4px,#49405f 4px,#49405f 7px);color:#ffd84d;text-align:center;font-size:10px}
   .choices{display:flex;justify-content:center;gap:10px}.choices button{padding:7px 10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-weight:700}.choices button.chosen{background:#d64b83;color:#fff}
-  .joker-panel,.handoff{margin:10px 0}
+  .joker-panel{position:absolute;z-index:20;left:50%;bottom:calc(100% + 13px);transform:translateX(-50%);width:min(270px,calc(100vw - 40px));gap:10px;padding:13px;background:#fff8e9;border:1px solid #e4d3b3;border-radius:14px;box-shadow:0 10px 28px #27223a38;animation:resultPop .18s ease-out}
+  .joker-panel:after{content:"";position:absolute;left:50%;top:100%;border:8px solid transparent;border-top-color:#fff8e9;transform:translateX(-50%)}
+  .joker-panel strong{font-size:12px;line-height:1.3}
+  .joker-panel .choices{gap:6px}.joker-panel .choices button{flex:1}
+  .joker-panel select{min-width:0}
+  .handoff{margin:10px 0}
   .result-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(31,26,46,.72);backdrop-filter:blur(5px);animation:resultFade .2s ease-out}
   .result{width:min(100%,440px);max-height:min(90dvh,720px);overflow:auto;gap:12px;padding:24px;background:#fff8e9;border:3px solid #27223a;border-radius:20px;box-shadow:0 12px 0 rgba(31,26,46,.45);animation:resultPop .28s cubic-bezier(.2,1.2,.4,1)}
   .result-icon{font-size:38px;line-height:1}.result h2{font-size:28px}.round-winner{margin:0;color:#655b4a;font-size:14px;font-weight:800}.result-scores{display:grid;gap:6px;text-align:left}.result-score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 11px;background:#fff;border-radius:10px}.result-score span{font-size:13px;font-weight:800}.result-score strong{grid-column:2;grid-row:1/3;font-size:20px;color:#27223a;-webkit-text-stroke:0;text-shadow:none}.result-score small{font-size:10px;color:#777}.result-score.round-winner-row{background:#e6ffe9;box-shadow:inset 3px 0 #24a36b}.match-ended{color:#d64b83}.result-reopen{display:block;margin:12px auto;padding:9px 14px;background:#fff8e9;border-radius:10px;font-weight:900;color:#d64b83}
