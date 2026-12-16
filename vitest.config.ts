@@ -7,10 +7,10 @@ export default defineConfig({
     {
       name: 'vitest-pwa-register-stub',
       resolveId(id) {
-        if (id === 'virtual:pwa-register') return '\\0virtual:pwa-register';
+        if (id === 'virtual:pwa-register') return '\0virtual:pwa-register';
       },
       load(id) {
-        if (id === '\\0virtual:pwa-register') {
+        if (id === '\0virtual:pwa-register') {
           return 'export function registerSW() { return async () => {}; }';
         }
       },
