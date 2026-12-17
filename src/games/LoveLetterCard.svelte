@@ -26,7 +26,6 @@
     {#if count !== null}<span class="deck-count">×{count} dans le paquet</span>{/if}
     {#if hint}<span class="card-hint">{hint}</span>{/if}
   </div>
-  <span class="card-mark">LOVE <i>✧</i> LETTER</span>
 </article>
 
 <style>
@@ -37,7 +36,7 @@
     --forest-mid: #164333;
     position: relative;
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     align-items: stretch;
     width: 100%;
     min-width: 0;
@@ -108,7 +107,6 @@
   .name-ribbon {
     position: relative;
     z-index: 2;
-    z-index: 2;
     display: grid;
     place-items: center;
     min-height: 31px;
@@ -154,15 +152,6 @@
     letter-spacing: .1em;
     text-transform: uppercase;
   }
-  .card-mark {
-    position: relative;
-    z-index: 2;
-    padding-top: 3px;
-    color: #e9c66c;
-    font: 800 7px/1 Georgia, serif;
-    letter-spacing: .2em;
-  }
-  .card-mark i { color: #9cb77c; font-style: normal; }
   .ll-card.rare { border-color: #f3d88e; box-shadow: inset 0 0 0 2px #fff2bf70, inset 0 0 0 5px #d5aa51, 0 8px 18px #041b14a0; }
   .ll-card.selected { box-shadow: inset 0 0 0 2px #fff3c9, inset 0 0 0 5px #f4d57d, 0 0 0 3px #f4d57d66, 0 12px 24px #041b14b8; transform: translateY(-4px); }
   .ll-card.locked { filter: grayscale(.65); opacity: .48; }
@@ -172,7 +161,6 @@
   .ll-card.gallery .power-panel { min-height: 58px; gap: 4px; padding-top: 5px; }
   .ll-card.gallery .power-label { font-size: 6px; }
   .ll-card.gallery .power-panel p { font-size: clamp(7px, 1.35vw, 9px); }
-  .ll-card.gallery .card-mark { font-size: 6px; }
   .ll-card.zoom { width: min(100%, 340px); aspect-ratio: .68; padding: 12px; border-radius: 22px; }
   .ll-card.zoom .index { top: 15px; width: 39px; height: 44px; font-size: 28px; }
   .ll-card.zoom .name-ribbon { min-height: 42px; font-size: 22px; }
@@ -190,9 +178,8 @@
   .ll-card.spotlight .power-panel { min-height: 47px; }
   .ll-card.spotlight .power-label { font-size: 5px; }
   .ll-card.spotlight .power-panel p { font-size: 7px; }
-  .ll-card.spotlight .card-mark { display: none; }
   .ll-card.compact { display: flex; align-items: center; gap: 9px; width: 100%; aspect-ratio: auto; min-height: 58px; padding: 5px; border-radius: 9px; text-align: left; }
-  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .power-panel,.ll-card.compact .card-mark { display: none; }
+  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .power-panel { display: none; }
   .ll-card.compact .portrait { flex: 0 0 38px; width: 38px; height: 48px; margin: 0; border-radius: 4px; }
   .ll-card.compact .name-ribbon { flex: 1; min-height: 30px; margin: 0; clip-path: none; border-radius: 4px; font-size: 11px; }
   @media (max-width: 440px) {
