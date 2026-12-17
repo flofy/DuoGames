@@ -54,7 +54,7 @@
   }
   .ll-card::before {
     position: absolute;
-    z-index: -1;
+    z-index: 1;
     inset: 5px;
     border: 1px solid #e8c66f9c;
     border-radius: 11px;
@@ -89,6 +89,7 @@
   .index-right { right: 10px; }
   .portrait {
     position: relative;
+    z-index: 2;
     min-height: 0;
     overflow: hidden;
     margin: -1px -1px 0;
@@ -107,6 +108,7 @@
   .name-ribbon {
     position: relative;
     z-index: 2;
+    z-index: 2;
     display: grid;
     place-items: center;
     min-height: 31px;
@@ -121,6 +123,8 @@
     text-shadow: 0 1px #fff8dc;
   }
   .power-panel {
+    position: relative;
+    z-index: 2;
     display: grid;
     align-content: center;
     justify-items: center;
@@ -151,6 +155,8 @@
     text-transform: uppercase;
   }
   .card-mark {
+    position: relative;
+    z-index: 2;
     padding-top: 3px;
     color: #e9c66c;
     font: 800 7px/1 Georgia, serif;

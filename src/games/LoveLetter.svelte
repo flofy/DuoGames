@@ -1,6 +1,7 @@
 <script>
   import { onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
+  import LoveLetterArt from './LoveLetterArt.svelte';
   import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget } from '../lib/loveLetter.js';
 
   let { mode = '1p' } = $props();
@@ -593,6 +594,7 @@
   .elimination-card { display: block; width: min(100%, 250px); max-width: 250px; padding: 0; border: 0; background: transparent; }
   .elimination-card :global(.ll-card.compact) { min-height: 60px; }
   .priest-reveal-dialog :global(.ll-card.reveal) { margin: 4px 0; }
+  @media (min-width: 620px) { .guide-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 440px) {
     .playing-card { min-height: 0; padding: 0; }
     .playing-card :global(.ll-card.hand) { aspect-ratio: .68; }
