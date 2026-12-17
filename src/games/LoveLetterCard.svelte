@@ -138,7 +138,7 @@
     height: 100%;
     min-height: 100%;
     object-fit: cover;
-    object-position: center 28%;
+    object-position: center top;
     filter: saturate(.94) contrast(1.02);
   }
   .name-ribbon {
