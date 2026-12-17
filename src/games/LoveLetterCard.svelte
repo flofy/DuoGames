@@ -227,7 +227,7 @@
   .ll-card.spotlight .power-label { font-size: 5px; }
   .ll-card.spotlight .power-panel p { font-size: 7px; }
   .ll-card.compact { display: flex; align-items: center; gap: 9px; width: 100%; aspect-ratio: auto; min-height: 58px; padding: 5px; border-radius: 9px; text-align: left; }
-  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .power-panel { display: none; }
+  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .arabesque,.ll-card.compact .power-panel { display: none; }
   .ll-card.compact .portrait { flex: 0 0 38px; width: 38px; height: 48px; margin: 0; border-radius: 4px; }
   .ll-card.compact .name-ribbon { flex: 1; min-height: 30px; margin: 0; clip-path: none; border-radius: 4px; font-size: 11px; }
   @media (max-width: 440px) {
