@@ -270,7 +270,7 @@
     {#if lastPlayed}
       {#key lastPlayed.id}
       <section class="action-spotlight" class:spotlight-danger={lastPlayed.kind === 'elimination'} class:spotlight-protection={lastPlayed.kind === 'protection'} aria-live="polite">
-        <div class="spotlight-card"><span class="spotlight-value">{CARD_INFO[lastPlayed.card].value}</span><LoveLetterArt type={lastPlayed.card} /></div>
+        <div class="spotlight-card"><LoveLetterCard type={lastPlayed.card} variant="spotlight" /></div>
         <div class="spotlight-copy">
           <span class="eyebrow">DERNIÈRE ACTION · {CARD_INFO[lastPlayed.card].name.toUpperCase()}</span>
           <h2>{game.players[lastPlayed.actor]?.name ?? 'La cour'} a joué</h2>
@@ -298,13 +298,7 @@
         <section class="priest-reveal-dialog" role="dialog" aria-modal="true" aria-labelledby="priest-reveal-title">
           <span class="eyebrow">RÉVÉLATION DU SAGE</span>
           <h2 id="priest-reveal-title">La carte de {priestReveal.player}</h2>
-          <div class="priest-reveal-card" aria-label="Carte révélée : {name(priestReveal.type)}">
-            <span class="priest-reveal-value priest-reveal-left">{CARD_INFO[priestReveal.type].value}</span>
-            <span class="priest-reveal-value priest-reveal-right">{CARD_INFO[priestReveal.type].value}</span>
-            <div class="priest-reveal-art"><LoveLetterArt type={priestReveal.type} /></div>
-            <strong>{name(priestReveal.type)}</strong>
-            <p>{CARD_INFO[priestReveal.type].description}</p>
-          </div>
+          <LoveLetterCard type={priestReveal.type} variant="reveal" />
           <p class="priest-reveal-caption">Garde ce secret en mémoire…</p>
           <button class="play-button" onclick={closePriestReveal}>Continuer <span>→</span></button>
         </section>
@@ -319,7 +313,7 @@
           <h2 id="elimination-title">{eliminationNotice.player} est éliminé·e</h2>
           <p id="elimination-description">{eliminationNotice.message}</p>
           {#if eliminationNotice.card}
-            <div class="elimination-card"><LoveLetterArt type={eliminationNotice.card} /><strong>{name(eliminationNotice.card)}</strong></div>
+            <div class="elimination-card"><LoveLetterCard type={eliminationNotice.card} variant="compact" /></div>
           {/if}
           <p class="elimination-next">Tu peux maintenant observer la suite de la manche.</p>
           <button class="play-button" onclick={() => eliminationNotice = null}>Compris, observer la suite <span>→</span></button>
@@ -333,12 +327,7 @@
         <div class="hand">
           {#each current.hand as card}
             <button class="playing-card" class:selected={selected?.id === card.id} class:locked={forced >= 0 && current.hand[forced].id !== card.id} disabled={forced >= 0 && current.hand[forced].id !== card.id} onclick={() => choose(card)} aria-pressed={selected?.id === card.id}>
-              <span class="card-value card-corner card-corner-left">{card.value}</span>
-              <span class="card-value card-corner card-corner-right">{card.value}</span>
-              <div class="card-art"><LoveLetterArt type={card.type} /></div>
-              <strong class="card-name">{name(card.type)}</strong>
-              <span class="card-description">{CARD_INFO[card.type].description}</span>
-              <span class="card-select">{selected?.id === card.id ? 'SÉLECTIONNÉE' : 'TOUCHER POUR CHOISIR'}</span>
+              <LoveLetterCard type={card.type} variant="hand" selected={selected?.id === card.id} locked={forced >= 0 && current.hand[forced].id !== card.id} hint={selected?.id === card.id ? 'Sélectionnée' : 'Toucher pour choisir'} />
             </button>
           {/each}
         </div>
@@ -404,13 +393,8 @@
         <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
-            <button class="guide-card" class:guide-rare={info.value >= 6} onclick={() => zoomedGuideCard = type} aria-label="Agrandir la carte {info.name}">
-              <span class="guide-value guide-corner-left">{info.value}</span>
-              <span class="guide-value guide-corner-right">{info.value}</span>
-              <LoveLetterArt type={type} />
-              <span class="guide-card-title"><strong>{info.name}</strong><small>×{info.count}</small></span>
-              <span class="guide-card-description">{info.description}</span>
-              <span class="guide-card-hint">Toucher pour agrandir</span>
+            <button class="guide-card" onclick={() => zoomedGuideCard = type} aria-label="Agrandir la carte {info.name}">
+              <LoveLetterCard {type} {info} variant="gallery" count={info.count} hint="Toucher pour agrandir" />
             </button>
           {/each}
         </div>
@@ -421,14 +405,7 @@
         <div class="guide-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedGuideCard = null; }}>
           <section class="guide-zoom" role="dialog" aria-modal="true" aria-label="Carte {zoomInfo.name}">
             <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
-            <div class="guide-zoom-card" class:guide-rare={zoomInfo.value >= 6}>
-              <span class="guide-zoom-value guide-zoom-left">{zoomInfo.value}</span>
-              <span class="guide-zoom-value guide-zoom-right">{zoomInfo.value}</span>
-              <LoveLetterArt type={zoomedGuideCard} />
-              <h3>{zoomInfo.name}</h3>
-              <p>{zoomInfo.description}</p>
-              <span class="guide-zoom-count">×{zoomInfo.count} dans le paquet</span>
-            </div>
+            <LoveLetterCard type={zoomedGuideCard} info={zoomInfo} variant="zoom" count={zoomInfo.count} />
             <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à l’herbier</span>
           </section>
         </div>
