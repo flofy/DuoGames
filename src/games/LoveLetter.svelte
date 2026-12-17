@@ -238,7 +238,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions"><button class="guide-button" onclick={() => showCardGuide = true}><span>✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => showCardGuide = true} /></div>
+      <div class="top-actions"><button class="guide-button" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => showCardGuide = true}><span aria-hidden="true">✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => showCardGuide = true} /></div>
     </header>
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
@@ -397,7 +397,7 @@
   {/if}
   {#if showCardGuide}
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
-      <section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <section id="love-letter-card-guide" class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
         <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
@@ -742,11 +742,11 @@
   :global(body.love-letter-active .burger:focus-visible){outline:2px solid #e3c77f!important;outline-offset:4px}
   .love .top-actions{display:flex;align-items:center;gap:8px;flex:none}
   .love .guide-button{
-    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 9px;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;
     border:0;border-bottom:1px solid rgba(227,199,127,.65);border-radius:0;background:transparent;box-shadow:none;
-    color:#f1e7cb;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap
+    color:#fff8e8;font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap
   }
-  .love .guide-button span{color:#e3c77f;font-size:16px}
+  .love .guide-button span{color:#f0d58f;font-size:18px}
   .love .guide-button:focus-visible,.love .reset-button:focus-visible{outline:2px solid #e3c77f;outline-offset:3px}
   .love .reset-button{
     display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-bottom:1px solid rgba(227,199,127,.45);
@@ -759,7 +759,7 @@
     .love .brand-mark strong{font-size:15px}
     .love .brand-mark small{font-size:8px}
     .love .round-pill{padding:4px 8px;flex:none}
-    .love .guide-button{gap:4px;padding:6px 5px;font-size:11px}
+    .love .guide-button{gap:5px;min-height:44px;padding:7px 6px;font-size:12px}
     .love .guide-button span{font-size:14px}
     .love .reset-button{width:30px;height:34px}
   }
