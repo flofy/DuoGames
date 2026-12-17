@@ -106,7 +106,7 @@
   }
   .arabesque {
     position: absolute;
-    z-index: 1;
+    z-index: 3;
     width: 48px;
     height: 48px;
     fill: none;
@@ -122,6 +122,7 @@
   .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
   .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
   .corner-br { right: 4px; bottom: 4px; transform: scale(-1); }
+  .corner-bl, .corner-br { z-index: 1; }
   .portrait {
     position: relative;
     z-index: 2;
