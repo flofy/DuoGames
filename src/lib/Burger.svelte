@@ -2,7 +2,7 @@
   import { sound, toggleSound, sfx } from './sfx.svelte.js';
   import { fsSupported, isFs, toggleFs } from './fullscreen.js';
   import { loopState } from './canvas.js';
-  import { pwa, installPwa, applyUpdate } from './pwa.svelte.js';
+  import { pwa, installPwa, checkForUpdates, applyUpdate } from './pwa.svelte.js';
 
   let { ingame = false, side = 'left', onmenu, onrestart, onhelp } = $props();
 
@@ -55,6 +55,9 @@
       note = "La mise à jour n'a pas pu être appliquée. Réessaie dans un instant.";
     }
   }
+  async function doCheckUpdate() {
+    await checkForUpdates();
+  }
   function menu() { loopState.paused = false; open = false; onmenu?.(); }
   function restart() { loopState.paused = false; open = false; onrestart?.(); }
   function help() { loopState.paused = false; open = false; onhelp?.(); }
@@ -80,6 +83,12 @@
         {#if pwa.installAvailable}
           <button class="install" onclick={doInstall}><span class="ic">⬇️</span>Installer l'application</button>
         {/if}
+        {#if pwa.updateCheckAvailable && !pwa.needRefresh}
+          <button class="check-update" onclick={doCheckUpdate} disabled={pwa.checkingUpdate}>
+            <span class="ic">{pwa.checkingUpdate ? '⏳' : '↻'}</span>
+            {pwa.checkingUpdate ? 'Recherche en cours…' : 'Rechercher une mise à jour'}
+          </button>
+        {/if}
         {#if pwa.needRefresh}
           <button class="install update-action" onclick={doUpdate}><span class="ic">↻</span>Mettre à jour l'application <span class="update-label">Disponible</span></button>
         {/if}
@@ -91,6 +100,7 @@
           <button onclick={menu}><span class="ic">🏠</span>Retour au menu</button>
         {/if}
         <button class="go" onclick={toggle}>{ingame ? 'Reprendre' : 'Fermer'}</button>
+        {#if pwa.updateCheckMessage}<p class="note" role="status">{pwa.updateCheckMessage}</p>{/if}
         {#if note}<p class="note">{note}</p>{/if}
         <p class="note ver">Version {version}</p>
       </div>
@@ -132,7 +142,9 @@
     border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); font-weight: 700; font-size: 18px;
   }
   .panel button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .panel button:disabled { opacity: .65; cursor: wait; transform: none; box-shadow: 0 4px 0 var(--ink); }
   .panel .install { background: #ffd84d; }
+  .panel .check-update { background: #fff; }
   .ic { width: 28px; text-align: center; font-size: 22px; }
   .go { background: #ffd84d !important; justify-content: center; font-size: 19px; }
   .ver { opacity: .7; }
