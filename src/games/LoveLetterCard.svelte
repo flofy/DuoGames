@@ -13,13 +13,19 @@
   } = $props();
 
   const card = $derived(info ?? CARD_INFO[type] ?? CARD_INFO.princess);
+  const cardIcons = { guard: '✦', priest: '☼', baron: '⚔', handmaid: '❀', prince: '✉', king: '♛', countess: '❧', princess: '✿' };
+  const cardIcon = $derived(cardIcons[type] ?? '✿');
 </script>
 
 <article class="ll-card" class:rare={card.value >= 6} class:selected class:locked class:gallery={variant === 'gallery'} class:hand={variant === 'hand'} class:zoom={variant === 'zoom'} class:reveal={variant === 'reveal'} class:spotlight={variant === 'spotlight'} class:compact={variant === 'compact'} aria-label="{card.name}, valeur {card.value}. {card.description}">
   <span class="index index-left">{card.value}</span>
   <span class="index index-right">{card.value}</span>
+  <svg class="arabesque corner-tl" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
+  <svg class="arabesque corner-tr" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
+  <svg class="arabesque corner-bl" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
+  <svg class="arabesque corner-br" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
   <div class="portrait"><LoveLetterArt {type} /></div>
-  <div class="name-ribbon"><span>{card.name}</span></div>
+  <div class="name-ribbon"><span class="card-emblem" aria-hidden="true">{cardIcon}</span><span>{card.name}</span></div>
   <div class="power-panel">
     <span class="power-label">POUVOIR</span>
     <p>{card.description}</p>
@@ -71,21 +77,39 @@
   }
   .index {
     position: absolute;
-    z-index: 4;
-    top: 10px;
+    z-index: 5;
+    top: 12px;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 34px;
-    border: 1px solid var(--gold);
-    border-radius: 50%;
-    background: #09271f;
+    width: 27px;
+    height: 31px;
+    border: 1px solid var(--gold-soft);
+    border-radius: 50% 50% 46% 46%;
+    background: #09271ff2;
     color: #fff0c1;
-    font: 800 21px/1 Georgia, serif;
-    box-shadow: 0 2px 6px #041b1480;
+    font: 800 19px/1 Georgia, serif;
+    box-shadow: 0 1px 5px #041b1480, inset 0 0 0 2px #e8c66f35;
   }
-  .index-left { left: 10px; }
-  .index-right { right: 10px; }
+  .index-left { top: 12px; left: 12px; }
+  .index-right { top: auto; right: 12px; bottom: 12px; transform: rotate(180deg); }
+  .arabesque {
+    position: absolute;
+    z-index: 4;
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke: #e8c66f;
+    stroke-width: 1.15;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .9;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px #041b14);
+  }
+  .corner-tl { top: 4px; left: 4px; }
+  .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+  .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+  .corner-br { right: 4px; bottom: 4px; transform: scale(-1); }
   .portrait {
     position: relative;
     z-index: 2;
@@ -107,8 +131,10 @@
   .name-ribbon {
     position: relative;
     z-index: 2;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     min-height: 31px;
     margin: -1px -4px 0;
     padding: 5px 8px;
@@ -119,6 +145,19 @@
     font: 800 clamp(10px, 2.2vw, 15px)/1.05 Georgia, serif;
     text-transform: uppercase;
     text-shadow: 0 1px #fff8dc;
+  }
+  .card-emblem {
+    display: inline-grid;
+    flex: 0 0 20px;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #9a7536;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff5d5, #e0bd6c);
+    color: #173a2b;
+    font: 700 14px/1 Georgia, serif;
+    box-shadow: inset 0 0 0 2px #fff8df;
   }
   .power-panel {
     position: relative;
@@ -156,13 +195,19 @@
   .ll-card.selected { box-shadow: inset 0 0 0 2px #fff3c9, inset 0 0 0 5px #f4d57d, 0 0 0 3px #f4d57d66, 0 12px 24px #041b14b8; transform: translateY(-4px); }
   .ll-card.locked { filter: grayscale(.65); opacity: .48; }
   .ll-card.gallery { aspect-ratio: .72; padding: 7px; border-radius: 13px; }
-  .ll-card.gallery .index { top: 8px; width: 25px; height: 29px; font-size: 17px; }
+  .ll-card.gallery .index { width: 23px; height: 26px; font-size: 15px; }
+  .ll-card.gallery .index-left { top: 9px; left: 9px; }
+  .ll-card.gallery .index-right { top: auto; right: 9px; bottom: 9px; }
+  .ll-card.gallery .arabesque { width: 39px; height: 39px; }
   .ll-card.gallery .name-ribbon { min-height: 27px; font-size: clamp(9px, 1.7vw, 12px); }
   .ll-card.gallery .power-panel { min-height: 58px; gap: 4px; padding-top: 5px; }
   .ll-card.gallery .power-label { font-size: 6px; }
   .ll-card.gallery .power-panel p { font-size: clamp(7px, 1.35vw, 9px); }
   .ll-card.zoom { width: min(100%, 340px); aspect-ratio: .68; padding: 12px; border-radius: 22px; }
-  .ll-card.zoom .index { top: 15px; width: 39px; height: 44px; font-size: 28px; }
+  .ll-card.zoom .index { width: 39px; height: 44px; font-size: 28px; }
+  .ll-card.zoom .index-left { top: 15px; left: 15px; }
+  .ll-card.zoom .index-right { top: auto; right: 15px; bottom: 15px; }
+  .ll-card.zoom .arabesque { width: 62px; height: 62px; }
   .ll-card.zoom .name-ribbon { min-height: 42px; font-size: 22px; }
   .ll-card.zoom .power-panel { min-height: 100px; gap: 9px; }
   .ll-card.zoom .power-label { font-size: 9px; }
@@ -173,7 +218,10 @@
   .ll-card.reveal .power-panel { min-height: 76px; }
   .ll-card.reveal .power-panel p { font-size: 11px; }
   .ll-card.spotlight { width: 100%; aspect-ratio: .72; padding: 7px; }
-  .ll-card.spotlight .index { width: 26px; height: 29px; font-size: 17px; }
+  .ll-card.spotlight .index { width: 23px; height: 26px; font-size: 15px; }
+  .ll-card.spotlight .index-left { top: 8px; left: 8px; }
+  .ll-card.spotlight .index-right { top: auto; right: 8px; bottom: 8px; }
+  .ll-card.spotlight .arabesque { width: 38px; height: 38px; }
   .ll-card.spotlight .name-ribbon { min-height: 25px; font-size: 10px; }
   .ll-card.spotlight .power-panel { min-height: 47px; }
   .ll-card.spotlight .power-label { font-size: 5px; }
