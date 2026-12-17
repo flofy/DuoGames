@@ -733,7 +733,36 @@
 
   :global(body.love-letter-active){margin:0!important;padding:0!important;overflow:hidden!important;background:#0b211a!important;color:#eee8d5}
   :global(body.love-letter-active #app){width:100%;min-height:100dvh;margin:0;padding:0;background:#0b211a}
-  :global(body.love-letter-active .burger){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  :global(body.love-letter-active .burger){
+    position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;right:max(10px,env(safe-area-inset-right))!important;left:auto!important;
+    z-index:3003!important;width:44px!important;height:44px!important;padding:0!important;
+    border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  :global(body.love-letter-active .burger i){width:23px!important;height:3px!important;background:#f2e7c8!important;border-radius:0!important}
+  :global(body.love-letter-active .burger:focus-visible){outline:2px solid #e3c77f!important;outline-offset:4px}
+  .love .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .love .guide-button{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 9px;
+    border:0;border-bottom:1px solid rgba(227,199,127,.65);border-radius:0;background:transparent;box-shadow:none;
+    color:#f1e7cb;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap
+  }
+  .love .guide-button span{color:#e3c77f;font-size:16px}
+  .love .guide-button:focus-visible,.love .reset-button:focus-visible{outline:2px solid #e3c77f;outline-offset:3px}
+  .love .reset-button{
+    display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-bottom:1px solid rgba(227,199,127,.45);
+    border-radius:0;background:transparent;color:#e7d49b;font-size:23px;line-height:1
+  }
+  @media(max-width:440px){
+    .love .topbar{gap:7px;padding-bottom:8px}
+    .love .brand-mark{gap:6px;min-width:0}
+    .love .brand-mark>span{width:30px;height:30px;flex:none}
+    .love .brand-mark strong{font-size:15px}
+    .love .brand-mark small{font-size:8px}
+    .love .round-pill{padding:4px 8px;flex:none}
+    .love .guide-button{gap:4px;padding:6px 5px;font-size:11px}
+    .love .guide-button span{font-size:14px}
+    .love .reset-button{width:30px;height:34px}
+  }
   .love{box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;min-height:100dvh;margin:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:auto;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0%,rgba(196,160,91,.13),transparent 42%),radial-gradient(ellipse at 12% 72%,rgba(45,99,64,.16),transparent 36%),linear-gradient(160deg,#102b21 0%,#0b211a 58%,#081a15 100%);color:#eee8d5}
   .love::before,.love::after{content:none;display:none}
   .setup-shell{width:min(100%,560px);max-width:560px;flex:1;align-content:center;justify-content:center;gap:clamp(8px,2vh,18px);padding:10px 0}
