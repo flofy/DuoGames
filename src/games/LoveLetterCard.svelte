@@ -19,13 +19,13 @@
 
 <article class="ll-card" class:rare={card.value >= 6} class:selected class:locked class:gallery={variant === 'gallery'} class:hand={variant === 'hand'} class:zoom={variant === 'zoom'} class:reveal={variant === 'reveal'} class:spotlight={variant === 'spotlight'} class:compact={variant === 'compact'} aria-label="{card.name}, valeur {card.value}. {card.description}">
   <span class="index index-left">{card.value}</span>
-  <span class="index index-right">{card.value}</span>
+  <span class="card-emblem card-emblem-top" aria-hidden="true">{cardIcon}</span>
   <svg class="arabesque corner-tl" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
   <svg class="arabesque corner-tr" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
   <svg class="arabesque corner-bl" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
   <svg class="arabesque corner-br" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44C4 22 9 8 29 5C19 11 17 18 21 24C26 19 32 17 43 19C34 22 29 28 29 37C26 30 21 29 16 32C12 35 10 40 10 44M5 31C11 26 13 19 12 12M18 7C15 12 15 16 18 20M29 5C32 9 37 11 43 10"/><path d="M8 44C8 27 14 15 28 10"/></svg>
   <div class="portrait"><LoveLetterArt {type} /></div>
-  <div class="name-ribbon"><span class="card-emblem" aria-hidden="true">{cardIcon}</span><span>{card.name}</span></div>
+  <div class="name-ribbon"><span>{card.name}</span></div>
   <div class="power-panel">
     <span class="power-label">POUVOIR</span>
     <p>{card.description}</p>
@@ -91,10 +91,22 @@
     box-shadow: 0 1px 5px #041b1480, inset 0 0 0 2px #e8c66f35;
   }
   .index-left { top: 12px; left: 12px; }
-  .index-right { top: auto; right: 12px; bottom: 12px; transform: rotate(180deg); }
+  .card-emblem-top {
+    position: absolute;
+    z-index: 6;
+    top: 12px;
+    right: 12px;
+    width: 27px;
+    height: 31px;
+    border-color: var(--gold-soft);
+    background: #09271ff2;
+    color: #fff0c1;
+    font-size: 18px;
+    box-shadow: 0 1px 5px #041b1480, inset 0 0 0 2px #e8c66f35;
+  }
   .arabesque {
     position: absolute;
-    z-index: 4;
+    z-index: 1;
     width: 48px;
     height: 48px;
     fill: none;
@@ -102,7 +114,7 @@
     stroke-width: 1.15;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: .9;
+    opacity: .48;
     pointer-events: none;
     filter: drop-shadow(0 1px 1px #041b14);
   }
@@ -167,7 +179,10 @@
     justify-items: center;
     gap: 5px;
     min-height: 65px;
-    padding: 7px 4px 3px;
+    padding: 8px 7px 4px;
+    border-top: 1px solid #e8c66f80;
+    border-radius: 0 0 7px 7px;
+    background: linear-gradient(180deg, #092d23f5, #08271ffb);
     color: #fff1d2;
   }
   .power-label {
@@ -197,7 +212,7 @@
   .ll-card.gallery { aspect-ratio: .72; padding: 7px; border-radius: 13px; }
   .ll-card.gallery .index { width: 23px; height: 26px; font-size: 15px; }
   .ll-card.gallery .index-left { top: 9px; left: 9px; }
-  .ll-card.gallery .index-right { top: auto; right: 9px; bottom: 9px; }
+  .ll-card.gallery .card-emblem-top { top: 9px; right: 9px; width: 23px; height: 26px; font-size: 15px; }
   .ll-card.gallery .arabesque { width: 39px; height: 39px; }
   .ll-card.gallery .name-ribbon { min-height: 27px; font-size: clamp(9px, 1.7vw, 12px); }
   .ll-card.gallery .power-panel { min-height: 58px; gap: 4px; padding-top: 5px; }
@@ -206,7 +221,7 @@
   .ll-card.zoom { width: min(100%, 340px); aspect-ratio: .68; padding: 12px; border-radius: 22px; }
   .ll-card.zoom .index { width: 39px; height: 44px; font-size: 28px; }
   .ll-card.zoom .index-left { top: 15px; left: 15px; }
-  .ll-card.zoom .index-right { top: auto; right: 15px; bottom: 15px; }
+  .ll-card.zoom .card-emblem-top { top: 15px; right: 15px; width: 39px; height: 44px; font-size: 24px; }
   .ll-card.zoom .arabesque { width: 62px; height: 62px; }
   .ll-card.zoom .name-ribbon { min-height: 42px; font-size: 22px; }
   .ll-card.zoom .power-panel { min-height: 100px; gap: 9px; }
@@ -220,14 +235,14 @@
   .ll-card.spotlight { width: 100%; aspect-ratio: .72; padding: 7px; }
   .ll-card.spotlight .index { width: 23px; height: 26px; font-size: 15px; }
   .ll-card.spotlight .index-left { top: 8px; left: 8px; }
-  .ll-card.spotlight .index-right { top: auto; right: 8px; bottom: 8px; }
+  .ll-card.spotlight .card-emblem-top { top: 8px; right: 8px; width: 23px; height: 26px; font-size: 15px; }
   .ll-card.spotlight .arabesque { width: 38px; height: 38px; }
   .ll-card.spotlight .name-ribbon { min-height: 25px; font-size: 10px; }
   .ll-card.spotlight .power-panel { min-height: 47px; }
   .ll-card.spotlight .power-label { font-size: 5px; }
   .ll-card.spotlight .power-panel p { font-size: 7px; }
   .ll-card.compact { display: flex; align-items: center; gap: 9px; width: 100%; aspect-ratio: auto; min-height: 58px; padding: 5px; border-radius: 9px; text-align: left; }
-  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .arabesque,.ll-card.compact .power-panel { display: none; }
+  .ll-card.compact::before,.ll-card.compact::after,.ll-card.compact .index,.ll-card.compact .card-emblem-top,.ll-card.compact .arabesque,.ll-card.compact .power-panel { display: none; }
   .ll-card.compact .portrait { flex: 0 0 38px; width: 38px; height: 48px; margin: 0; border-radius: 4px; }
   .ll-card.compact .name-ribbon { flex: 1; min-height: 30px; margin: 0; clip-path: none; border-radius: 4px; font-size: 11px; }
   @media (max-width: 440px) {
