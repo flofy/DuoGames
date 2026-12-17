@@ -45,4 +45,42 @@ describe('Kolpa multiplayer local', () => {
     playMove(game, { type: 'discard-hand', index: 999 });
     expect(game.current).toBe(before);
   });
+
+  it('allows playing a matching personal pile card even with only one card in hand', () => {
+    const game = createGame({ playerCount: 2, humanCount: 2 }, () => 0.25);
+    game.current = 0;
+    game.announced = null;
+    game.discard = [{ color: 2, value: 1, id: 'target' }];
+    game.players[0].hand = [{ color: 4, value: 5, id: 'last-in-hand' }];
+    game.players[0].piles = Array.from({ length: 5 }, () => []);
+    game.players[0].piles[2] = [{ color: 2, value: 4, id: 'matching-pile-card' }];
+
+    const moves = legalMoves(game);
+    expect(moves).toContainEqual({
+      type: 'discard-pile',
+      color: 2,
+      card: { color: 2, value: 4, id: 'matching-pile-card' }
+    });
+    expect(moves.some((move) => move.type === 'personal')).toBe(false);
+
+    playMove(game, moves.find((move) => move.type === 'discard-pile'));
+    expect(game.players[0].hand).toEqual([{ color: 4, value: 5, id: 'last-in-hand' }]);
+    expect(game.players[0].piles[2]).toHaveLength(0);
+    expect(game.discard.at(-1).id).toBe('matching-pile-card');
+    expect(game.finished).toBe(false);
+  });
+
+  it('keeps personal piles unavailable when their top card does not match', () => {
+    const game = createGame({ playerCount: 2, humanCount: 2 }, () => 0.25);
+    game.current = 0;
+    game.announced = null;
+    game.discard = [{ color: 2, value: 1, id: 'target' }];
+    game.players[0].hand = [{ color: 4, value: 5, id: 'last-in-hand' }];
+    game.players[0].piles = Array.from({ length: 5 }, () => []);
+    game.players[0].piles[3] = [{ color: 3, value: 4, id: 'non-matching-pile-card' }];
+
+    const moves = legalMoves(game);
+    expect(moves).toContainEqual(expect.objectContaining({ type: 'personal', index: 0 }));
+    expect(moves.some((move) => move.type === 'discard-pile')).toBe(false);
+  });
 });

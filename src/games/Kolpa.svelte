@@ -180,7 +180,14 @@
             {#each player.piles as pile, color}
               {@const card = pile.at(-1)}
               <div class="pile">
-                {#if card}<span class="playing-card mini" style={cardStyle(card)}>{cardLabel(card)}</span>{:else}<span class="empty">·</span>{/if}
+                {#if card}
+                  {@const pileMove = moves.find((move) => move.type === 'discard-pile' && move.color === color)}
+                  {#if index === game.current && player.type === 'human' && !handoff && !roundResult && !busy && pileMove}
+                    <button class="playing-card mini pile-card legal-pile" style={cardStyle(card)} aria-label={`Jouer la carte ${cardLabel(card)} de la pile ${COLOR_NAMES[color]}`} title="Jouer cette carte" onclick={() => choose(pileMove)}>{cardLabel(card)}</button>
+                  {:else}
+                    <span class="playing-card mini" style={cardStyle(card)}>{cardLabel(card)}</span>
+                  {/if}
+                {:else}<span class="empty">·</span>{/if}
               </div>
             {/each}
           </div>
@@ -269,6 +276,8 @@
   .player-title{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:800;font-size:12px;margin-bottom:7px}.player-title small{color:#777;font-size:9px;font-weight:700}
   .piles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.pile{height:48px;display:grid;place-items:center;background:#f1eadb;border:1px dashed #b8ad9c;border-radius:8px;padding:2px;min-width:0}
   .empty{color:#c1b6a4;font-size:20px}.mini{width:32px;height:42px;padding:3px}
+  .pile-card{cursor:pointer;min-width:0;font:inherit}.pile-card.legal-pile{outline:3px solid #24a36b;outline-offset:1px;transform:translateY(-2px);box-shadow:0 4px 0 #167b4c}
+  .pile-card:focus-visible{outline:3px solid #f0b52d;outline-offset:3px}
   .hand{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:8px}.hand-card{width:43px;height:62px;padding:4px 3px;cursor:pointer}
   .hand-card strong{font-size:25px}.hand-card small{font-size:7px}.hand-card.legal{outline:3px solid #24a36b;transform:translateY(-2px)}.hand-card.selected{outline:3px solid #f0b52d;transform:translateY(-5px)}
   .hidden-hand{display:flex;justify-content:center;margin-top:8px}.back{width:19px;height:27px;margin-left:-5px;border:2px solid #242034;border-radius:4px;background:repeating-linear-gradient(45deg,#28233c,#28233c 4px,#49405f 4px,#49405f 7px);color:#ffd84d;text-align:center;font-size:10px}
