@@ -216,9 +216,9 @@
   .ll-card.gallery .card-emblem-top { top: 9px; right: 9px; width: 23px; height: 26px; font-size: 15px; }
   .ll-card.gallery .arabesque { width: 39px; height: 39px; }
   .ll-card.gallery .name-ribbon { min-height: 27px; font-size: clamp(9px, 1.7vw, 12px); }
-  .ll-card.gallery .power-panel { min-height: 58px; gap: 4px; padding-top: 5px; }
-  .ll-card.gallery .power-label { font-size: 6px; }
-  .ll-card.gallery .power-panel p { font-size: clamp(7px, 1.35vw, 9px); }
+  .ll-card.gallery .power-panel { min-height: 70px; gap: 5px; padding: 7px 6px 5px; }
+  .ll-card.gallery .power-label { font-size: 7px; }
+  .ll-card.gallery .power-panel p { font-size: clamp(9px, 1.65vw, 11px); line-height: 1.35; }
   .ll-card.zoom { width: min(100%, 340px); aspect-ratio: .68; padding: 12px; border-radius: 22px; }
   .ll-card.zoom .index { width: 39px; height: 44px; font-size: 28px; }
   .ll-card.zoom .index-left { top: 15px; left: 15px; }
@@ -247,9 +247,9 @@
   .ll-card.compact .portrait { flex: 0 0 38px; width: 38px; height: 48px; margin: 0; border-radius: 4px; }
   .ll-card.compact .name-ribbon { flex: 1; min-height: 30px; margin: 0; clip-path: none; border-radius: 4px; font-size: 11px; }
   @media (max-width: 440px) {
-    .ll-card.hand .power-panel p { font-size: 8px; }
+    .ll-card.hand .power-panel p { font-size: 9px; line-height: 1.35; }
     .ll-card.hand .name-ribbon { font-size: 10px; }
-    .ll-card.gallery .power-panel p { font-size: 7px; }
+    .ll-card.gallery .power-panel p { font-size: 9px; line-height: 1.35; }
   }
   @media (prefers-reduced-motion: reduce) { .ll-card { transition: none; } }
 </style>
