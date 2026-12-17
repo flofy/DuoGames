@@ -3,8 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 
 async function openCardGuide(page) {
   await page.goto('/');
-  await page.waitForTimeout(3000);
-  await page.getByRole('button', { name: 'Love Letter' }).click();
+  await expect(page.locator('.splash')).toBeHidden();
+  await page.getByRole('button', { name: /Multi/ }).click();
+  await page.getByRole('button', { name: /Love Letter/ }).click();
   await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
   await page.getByRole('button', { name: 'Aide & cartes' }).click();
   await expect(page.getByRole('dialog', { name: /Les cartes & leurs secrets/ })).toBeVisible();
