@@ -84,7 +84,6 @@
       };
     });
     roundResult = { scores, totals: nextTotals, details };
-    resultOpen = true;
     if (nextTotals.some((score) => score >= 50)) {
       const winnerIndex = nextTotals.indexOf(Math.max(...nextTotals));
       onpoint(winnerIndex === 0 ? 1 : 2);
@@ -313,6 +312,7 @@
           <button class="subtle" onclick={resetMatch}>Retour à la configuration</button>
         {/if}
       </section>
+    {/if}
     {/if}
 </section>
 
