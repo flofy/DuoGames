@@ -21,7 +21,7 @@
   <div class="portrait"><LoveLetterArt {type} /></div>
   <div class="name-ribbon"><span>{card.name}</span></div>
   <div class="power-panel">
-    <span class="power-label">POUVOIR · {card.count} {card.count === 1 ? 'CARTE' : 'CARTES'}</span>
+    <span class="power-label">POUVOIR</span>
     <p>{card.description}</p>
     {#if count !== null}<span class="deck-count">×{count} dans le paquet</span>{/if}
     {#if hint}<span class="card-hint">{hint}</span>{/if}
