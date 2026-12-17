@@ -201,15 +201,6 @@
                   }}>
                     {#if card.joker}<span>★</span><small>JOKER</small>{:else}<small>{COLOR_NAMES[card.color]}</small><strong>{card.value}</strong>{/if}
                   </button>
-                  {#if selected?.type === 'joker' && selected.index === cardIndex}
-                    <div class="joker-panel" role="group" aria-label="Choix du joker">
-                      <strong>Contrainte pour le joueur suivant</strong>
-                      <div class="choices"><button class:chosen={jokerMode === 'color'} onclick={() => (jokerMode = 'color')}>Couleur</button><button class:chosen={jokerMode === 'value'} onclick={() => (jokerMode = 'value')}>Numéro</button></div>
-                      {#if jokerMode === 'color'}<select bind:value={jokerChoice.color} aria-label="Couleur annoncée">{#each COLOR_NAMES as name, index}<option value={index}>{name}</option>{/each}</select>
-                      {:else}<select bind:value={jokerChoice.value} aria-label="Numéro annoncé">{#each [0,1,2,3,4,5] as value}<option value={value}>{value}</option>{/each}</select>{/if}
-                      <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
-                    </div>
-                  {/if}
                 </div>
               {/each}
             </div>
@@ -221,6 +212,29 @@
     </div>
     {#if handoff && !roundResult}
       <div class="handoff"><strong>Passe le téléphone à {current?.name}</strong><p>Les cartes du joueur précédent sont masquées.</p><button class="primary" onclick={continueTurn}>C’est bon, jouer</button></div>
+    {/if}
+    {#if selected?.type === 'joker' && !roundResult}
+      <div class="joker-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && (selected = null)}>
+        <section class="joker-dialog" role="dialog" aria-modal="true" aria-labelledby="joker-title">
+          <div class="joker-icon" aria-hidden="true">★</div>
+          <div class="eyebrow">KOLPA · JOKER</div>
+          <h2 id="joker-title">Quelle contrainte annoncer ?</h2>
+          <p>Choisis ce que le joueur suivant devra respecter.</p>
+          <div class="choices">
+            <button class:chosen={jokerMode === 'color'} aria-pressed={jokerMode === 'color'} onclick={() => (jokerMode = 'color')}>Couleur</button>
+            <button class:chosen={jokerMode === 'value'} aria-pressed={jokerMode === 'value'} onclick={() => (jokerMode = 'value')}>Numéro</button>
+          </div>
+          {#if jokerMode === 'color'}
+            <select bind:value={jokerChoice.color} aria-label="Couleur annoncée">{#each COLOR_NAMES as name, index}<option value={index}>{name}</option>{/each}</select>
+          {:else}
+            <select bind:value={jokerChoice.value} aria-label="Numéro annoncé">{#each [0,1,2,3,4,5] as value}<option value={value}>{value}</option>{/each}</select>
+          {/if}
+          <div class="joker-actions">
+            <button class="subtle" onclick={() => (selected = null)}>Annuler</button>
+            <button class="primary" onclick={confirmJoker}>Jouer le joker</button>
+          </div>
+        </section>
+      </div>
     {/if}
     {#if roundResult && resultOpen}
       <div class="result-overlay" role="presentation" onclick={(event) => event.target === event.currentTarget && (resultOpen = false)}>
@@ -257,7 +271,7 @@
 
 <style>
   .game{width:min(100%,900px);max-height:100%;overflow:auto;padding:10px 12px 20px;color:#27223a;font-family:inherit}
-  .setup,.result,.joker-panel,.handoff{display:grid;gap:12px;padding:18px;background:#fff8e9;border-radius:16px;text-align:center}
+  .setup,.result,.joker-dialog,.handoff{display:grid;gap:12px;padding:18px;background:#fff8e9;border-radius:16px;text-align:center}
   .eyebrow{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#d64b83}h2{margin:0;color:#d64b83;font-size:25px;-webkit-text-stroke:0;text-shadow:none}
   .setup p,.handoff p{margin:0;color:#655b4a;font-size:13px;font-weight:600}.setup label{display:grid;gap:6px;text-align:left;font-size:13px;font-weight:800}
   select{width:100%;padding:10px;border:1px solid #c9bca6;border-radius:9px;background:#fff;color:#27223a;font-weight:700}
@@ -284,11 +298,11 @@
   .hand-card strong{font-size:25px}.hand-card small{font-size:7px}.hand-card.legal{outline:3px solid #24a36b;transform:translateY(-2px)}.hand-card.selected{outline:3px solid #f0b52d;transform:translateY(-5px)}
   .hidden-hand{display:flex;justify-content:center;margin-top:8px}.back{width:19px;height:27px;margin-left:-5px;border:2px solid #242034;border-radius:4px;background:repeating-linear-gradient(45deg,#28233c,#28233c 4px,#49405f 4px,#49405f 7px);color:#ffd84d;text-align:center;font-size:10px}
   .choices{display:flex;justify-content:center;gap:10px}.choices button{padding:7px 10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-weight:700}.choices button.chosen{background:#d64b83;color:#fff}
-  .joker-panel{position:absolute;z-index:20;left:50%;bottom:calc(100% + 13px);transform:translateX(-50%);width:min(270px,calc(100vw - 40px));gap:10px;padding:13px;background:#fff8e9;border:1px solid #e4d3b3;border-radius:14px;box-shadow:0 10px 28px #27223a38;animation:resultPop .18s ease-out}
-  .joker-panel:after{content:"";position:absolute;left:50%;top:100%;border:8px solid transparent;border-top-color:#fff8e9;transform:translateX(-50%)}
-  .joker-panel strong{font-size:12px;line-height:1.3}
-  .joker-panel .choices{gap:6px}.joker-panel .choices button{flex:1}
-  .joker-panel select{min-width:0}
+  .joker-overlay{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:20px;background:rgba(31,26,46,.76);backdrop-filter:blur(6px);animation:resultFade .18s ease-out}
+  .joker-dialog{display:grid;gap:14px;width:min(100%,390px);max-height:min(90dvh,620px);overflow:auto;padding:24px;background:#fff8e9;border:3px solid #27223a;border-radius:20px;box-shadow:0 12px 0 rgba(31,26,46,.45);text-align:center;animation:resultPop .22s cubic-bezier(.2,1.2,.4,1)}
+  .joker-icon{font-size:38px;line-height:1;color:#d6a51d}.joker-dialog h2{font-size:25px}.joker-dialog p{margin:0;color:#655b4a;font-size:13px;font-weight:600}
+  .joker-dialog .choices{gap:8px}.joker-dialog .choices button{flex:1;padding:11px 12px;border:1px solid #aaa;border-radius:10px;background:#fff;font-weight:800}.joker-dialog .choices button.chosen{background:#d64b83;color:#fff;border-color:#d64b83}
+  .joker-dialog select{min-height:44px}.joker-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.joker-actions button{min-height:44px}
   .handoff{margin:10px 0}
   .result-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(31,26,46,.72);backdrop-filter:blur(5px);animation:resultFade .2s ease-out}
   .result{width:min(100%,440px);max-height:min(90dvh,720px);overflow:auto;gap:12px;padding:24px;background:#fff8e9;border:3px solid #27223a;border-radius:20px;box-shadow:0 12px 0 rgba(31,26,46,.45);animation:resultPop .28s cubic-bezier(.2,1.2,.4,1)}
