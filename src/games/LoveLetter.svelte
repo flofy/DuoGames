@@ -2,9 +2,11 @@
   import { onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
   import LoveLetterArt from './LoveLetterArt.svelte';
+  import LoveLetterCard from './LoveLetterCard.svelte';
+  import Burger from '../lib/Burger.svelte';
   import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget } from '../lib/loveLetter.js';
 
-  let { mode = '1p' } = $props();
+  let { mode = '1p', onexit = () => {} } = $props();
   let playerCount = $state(3);
   let humanCount = $state(mode === '2p' ? 2 : 1);
   let difficulty = $state('normal');
@@ -231,7 +233,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions"><button class="guide-button" onclick={() => showCardGuide = true}><span>✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button></div>
+      <div class="top-actions"><button class="guide-button" onclick={() => showCardGuide = true}><span>✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => showCardGuide = true} /></div>
     </header>
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
@@ -600,5 +602,127 @@
     .playing-card :global(.ll-card.hand) { aspect-ratio: .68; }
     .guide-card { min-height: 0; padding: 0; }
   }
+
+
+  /* Twilight greenhouse atmosphere, inspired by Hokito's immersive game shell. */
+  .love {
+    position: relative;
+    isolation: isolate;
+    --forest: #e7e2ca;
+    --leaf: #a4b98b;
+    --sage: #b6c4a0;
+    --moss: #d3d9b8;
+    --cream: #f5f0df;
+    --paper: #fff8e6;
+    --sun: #e7c779;
+    --ink: #e8e2ce;
+    --muted: #a6b29a;
+    --rose: #d69a82;
+    background:
+      radial-gradient(ellipse at 50% -12%, rgba(201,166,91,.25), transparent 44%),
+      radial-gradient(ellipse at 4% 42%, rgba(48,103,67,.28), transparent 38%),
+      radial-gradient(ellipse at 100% 78%, rgba(37,87,58,.28), transparent 40%),
+      linear-gradient(155deg,#102d23 0%,#0b241d 52%,#081c17 100%);
+    border: 1px solid rgba(218,190,119,.3);
+    box-shadow: 0 24px 70px rgba(2,14,10,.42), inset 0 0 0 1px rgba(246,222,159,.06);
+  }
+  .love::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    content: '';
+    opacity: .7;
+    background:
+      radial-gradient(ellipse at 0% 0%, transparent 0 20%, rgba(133,163,105,.08) 20.2% 20.7%, transparent 21% 28%, rgba(133,163,105,.06) 28.2% 28.7%, transparent 29%),
+      radial-gradient(ellipse at 100% 100%, transparent 0 20%, rgba(133,163,105,.08) 20.2% 20.7%, transparent 21% 28%, rgba(133,163,105,.06) 28.2% 28.7%, transparent 29%),
+      radial-gradient(circle at 50% 30%, rgba(236,202,125,.09), transparent 42%);
+  }
+  .love::after {
+    position: absolute;
+    z-index: -1;
+    inset: 7px;
+    border: 1px solid rgba(224,195,123,.12);
+    border-radius: 18px;
+    pointer-events: none;
+    content: '';
+  }
+  .love .eyebrow { color: #d5bd80; }
+  .love h1 { color: #f3e8c8; text-shadow: 0 4px 24px rgba(223,190,113,.12); }
+  .love .intro { color: #c1c8ad; }
+  .love .setup-panel {
+    border-color: rgba(215,190,126,.32);
+    background: linear-gradient(145deg,rgba(24,62,45,.94),rgba(12,39,29,.94));
+    box-shadow: 0 18px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,244,204,.05);
+  }
+  .love .setting>span,.love .difficulty { color: #e2d3a6; }
+  .love .choice-row button {
+    border-color: rgba(211,194,145,.24);
+    background: rgba(8,31,23,.72);
+    color: #f1e7c9;
+  }
+  .love .choice-row button small { color: #aeb99e; }
+  .love .choice-row button.chosen {
+    border-color: #d5b66d;
+    background: linear-gradient(145deg,#d9c17d,#b6954f);
+    box-shadow: inset 0 0 0 1px rgba(255,245,204,.3),0 5px 16px rgba(0,0,0,.18);
+    color: #173b2b;
+  }
+  .love .choice-row button.chosen small { color: #38533b; }
+  .love .setting-note,.love .rules-note { color: #b1bda3; }
+  .love .difficulty select,.love .guess-picker select {
+    border-color: rgba(211,194,145,.28);
+    background: #102f23;
+    color: #f2e8cc;
+  }
+  .love .start-button,.love .play-button {
+    border: 1px solid #e3c77f;
+    background: linear-gradient(110deg,#b18a48,#d5b76d 52%,#a78345);
+    box-shadow: 0 7px 18px rgba(0,0,0,.25),inset 0 1px rgba(255,247,213,.42);
+    color: #173525;
+  }
+  .love .topbar { border-color: rgba(222,196,129,.25); }
+  .love .brand-mark>span { background: #234b36; color: #e4c87f; }
+  .love .brand-mark strong { color: #f2e7c8; }
+  .love .brand-mark small,.love .round-pill small { color: #aab79c; }
+  .love .round-pill { border: 1px solid rgba(221,194,124,.25); background: #173d2d; }
+  .love .round-pill strong { color: #ecd99e; }
+  .love .reset-button { background: #234a36; color: #e7d49b; }
+  .love .status-banner {
+    border-color: rgba(220,194,129,.22);
+    background: rgba(20,57,41,.82);
+    color: #eee3c5;
+  }
+  .love .status-banner small { color: #b2bea4; }
+  .love .player-card {
+    border-color: rgba(218,194,133,.22);
+    background: linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));
+  }
+  .love .player-card.active { border-color: #d4b56d; background: linear-gradient(145deg,#315a3d,#1b4933); }
+  .love .player-info strong { color: #f0e5c7; }
+  .love .player-info small,.love .known-card { color: #bdc4a8; }
+  .love .player-avatar { background: #315a3e; color: #e3c87e; }
+  .love .player-avatar.bot-avatar { background: #54482d; color: #ead29a; }
+  .love .story-panel { border: 1px solid rgba(221,194,129,.18); background: rgba(25,65,46,.86); color: #d8d8b8; }
+  .love .story-panel p { color: #d8d8b8; }
+  .love .chronicle { border-color: rgba(221,194,129,.2); background: rgba(16,47,34,.84); }
+  .love .chronicle-heading small,.love .chronicle li { color: #c4c9ad; }
+  .love .event-mark { background: #294d37; color: #e2c77f; }
+  .love .event-toast { border-color: rgba(221,194,129,.28); background: #183e2d; color: #f1e6c8; }
+  .love .event-toast p { color: #f1e6c8; }
+  .love .section-heading h2,.love .hand-section h2 { color: #f1e7cb; }
+  .love .section-heading .eyebrow { color: #d5bd80; }
+  .love .hand-count { color: #d9c58f; }
+  .love .action-panel { border-color: rgba(221,194,129,.28); background: rgba(19,54,38,.95); }
+  .love .target-hint,.love .rule-hint,.love .guess-picker { color: #e3d8b6; }
+  .love .bot-thinking { border-color: rgba(221,194,129,.25); background: rgba(22,59,42,.9); color: #f1e7c9; }
+  .love .top-actions { align-items: center; }
+  .love .top-actions :global(.burger) { flex: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .love::before { animation: garden-glow 12s ease-in-out infinite alternate; }
+    @keyframes garden-glow { from { opacity: .48; } to { opacity: .82; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .love::before { animation: none; } }
 
 </style>
