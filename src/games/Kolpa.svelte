@@ -261,6 +261,7 @@
 
         <div class="result-summary">
           {#each game.players as player, index}
+            {@const detail = roundResult.details[index]}
             <article class="result-player" class:round-winner-row={index === game.winner}>
               <div class="result-player-heading">
                 <strong>{player.type === 'bot' ? '🤖' : '👤'} {player.name}</strong>
@@ -269,7 +270,6 @@
               <p class="cumulative">Cumul de la partie : <strong>{roundResult.totals[index]} pts</strong></p>
               <details class="score-breakdown">
                 <summary>Comprendre le calcul</summary>
-                {@const detail = roundResult.details[index]}
                 <div class="calculation">
                   <div class="calculation-total">
                     <span>Piles personnelles</span>
