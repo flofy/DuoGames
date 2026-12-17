@@ -1,0 +1,42 @@
+import{describe,it,expect}from'vitest';import{createGame,drawForTurn,playCard,chooseBotAction,forcedCard,legalTargets,autoTarget,CARD_INFO}from'./loveLetter.js';const rng=()=>.42;
+describe('Love Letter',()=>{it('creates bots for a 2–4 player table',()=>{const g=createGame({playerCount:4,humanCount:1},rng);expect(g.players).toHaveLength(4);expect(g.players.filter(p=>p.type==='bot')).toHaveLength(3);expect(g.deck).toHaveLength(11);});it('draws before play',()=>{const g=createGame({playerCount:3},rng);drawForTurn(g);expect(g.players[0].hand).toHaveLength(2);expect(g.phase).toBe('play');});it('forces the Countess with King or Prince',()=>{expect(forcedCard([{type:'countess'},{type:'king'}])).toBe(0);expect(forcedCard([{type:'countess'},{type:'guard'}])).toBe(-1);});it('skips protected targets',()=>{const g=createGame({playerCount:3},rng);g.players[1].protected=true;expect(legalTargets(g,0)).not.toContain(1);});it('auto-selects the only legal target',()=>{const g=createGame({playerCount:3},rng);g.players[2].alive=false;expect(autoTarget(g,'guard')).toBe(1);});it('does not auto-select when several targets remain',()=>{const g=createGame({playerCount:4},rng);expect(autoTarget(g,'guard')).toBeNull();});it('lets bots choose a card in their hand',()=>{const g=createGame({playerCount:3,humanCount:1},rng);g.current=1;drawForTurn(g);const a=chooseBotAction(g,rng);expect(g.players[1].hand.some(c=>c.id===a.cardId)).toBe(true);});it('records turn changes and visible card actions',()=>{const g=createGame({playerCount:3,humanCount:1},rng);drawForTurn(g);expect(g.events[0]).toMatchObject({kind:'turn',actor:0,message:'À ton tour !'});g.players[0].hand=[{id:'g',type:'guard',value:1},{id:'p',type:'priest',value:2}];g.players[1].hand=[{id:'princess',type:'princess',value:8}];g.phase='play';playCard(g,'g',{target:1,guess:'princess'});expect(g.events.some(e=>e.kind==='elimination'&&e.card==='guard'&&e.actor===0&&e.target===1)).toBe(true);});it('keeps Priest reveals private in the public event feed',()=>{const g=createGame({playerCount:3,humanCount:1},rng);g.players[0].hand=[{id:'priest',type:'priest',value:2},{id:'guard',type:'guard',value:1}];g.players[1].hand=[{id:'princess',type:'princess',value:8}];g.phase='play';playCard(g,'priest',{target:1});const event=g.events.find(e=>e.card==='priest');expect(event.message).toContain('secrètement');expect(event.message).not.toContain('Héritière');expect(g.players[1].knownCard).toBe('princess');});it('stops bot-only play as soon as the last human is eliminated',()=>{const g=createGame({playerCount:3,humanCount:1},rng);g.players[0].hand=[{id:'princess',type:'princess',value:8},{id:'guard',type:'guard',value:1}];g.phase='play';playCard(g,'princess');expect(g.result).toBeTruthy();expect(g.phase).toBe('finished');expect(g.events.at(-1).kind).toBe('victory');});it('returns control to the human after the bots complete their turns',()=>{const g=createGame({playerCount:3,humanCount:1},rng);drawForTurn(g);g.players[0].hand=[{id:'human-a',type:'guard',value:1},{id:'human-b',type:'priest',value:2}];g.players[0].protected=true;g.phase='play';playCard(g,'human-a',{target:1,guess:'princess'});let steps=0;while(!g.result&&g.players[g.current].type==='bot'&&steps<8){drawForTurn(g);const action=chooseBotAction(g,rng);expect(action).toBeTruthy();playCard(g,action.cardId,action);steps++;}expect(steps).toBeLessThan(8);expect(g.result||g.players[g.current].type==='human').toBe(true);});it('eliminates a player discarding the Princess',()=>{const g=createGame({playerCount:2},rng);g.phase='play';g.players[0].hand=[{id:'princess',type:'princess',value:8},{id:'guard',type:'guard',value:1}];playCard(g,'princess');expect(g.players[0].alive).toBe(false);});});
+describe('Solarpunk card catalogue and actions', () => {
+  it('keeps the canonical values while using the new court names', () => {
+    expect(Object.fromEntries(Object.entries(CARD_INFO).map(([type, card]) => [type, [card.name, card.value]]))).toEqual({
+      guard: ['Éclaireur', 1], priest: ['Sage', 2], baron: ['Duelliste', 3],
+      handmaid: ['Gardienne', 4], prince: ['Messagère', 5], king: ['Régent', 6],
+      countess: ['Conseillère', 7], princess: ['Héritière', 8]
+    });
+  });
+  const setup = (own, other) => {
+    const game = createGame({ playerCount: 3 }, rng);
+    game.players[0].hand = own;
+    game.players[1].hand = other;
+    game.phase = 'play';
+    game.deck = [{ id: 'drawn', type: 'guard', value: 1 }];
+    game.reserve = { id: 'reserve', type: 'guard', value: 1 };
+    return game;
+  };
+  it('uses the Baron effect to eliminate the lower card', () => {
+    const game = setup([{ id: 'baron', type: 'baron', value: 3 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'king', type: 'king', value: 6 }]);
+    playCard(game, 'baron', { target: 1 });
+    expect(game.players[0].alive).toBe(false);
+    expect(game.players[1].alive).toBe(true);
+  });
+  it('protects the player with the Gardienne until their next turn', () => {
+    const game = setup([{ id: 'handmaid', type: 'handmaid', value: 4 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'king', type: 'king', value: 6 }]);
+    playCard(game, 'handmaid');
+    expect(game.players[0].protected).toBe(true);
+  });
+  it('makes the Messagère replace the target card with a draw', () => {
+    const game = setup([{ id: 'prince', type: 'prince', value: 5 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'baron', type: 'baron', value: 3 }]);
+    playCard(game, 'prince', { target: 1 });
+    expect(game.players[1].hand).toEqual([{ id: 'drawn', type: 'guard', value: 1 }]);
+  });
+  it('exchanges hands with the Régent', () => {
+    const game = setup([{ id: 'king', type: 'king', value: 6 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'priest', type: 'priest', value: 2 }]);
+    playCard(game, 'king', { target: 1 });
+    expect(game.players[0].hand[0].type).toBe('priest');
+    expect(game.players[1].hand[0].type).toBe('guard');
+  });
+});
