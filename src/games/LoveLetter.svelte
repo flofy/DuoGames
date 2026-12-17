@@ -1,5 +1,5 @@
 <script>
-  import { onDestroy } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
@@ -42,6 +42,11 @@
     toast = latest;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast = null; }, 2600);
+  });
+
+  onMount(() => {
+    document.body.classList.add('love-letter-active');
+    return () => document.body.classList.remove('love-letter-active');
   });
 
   function start() {
@@ -725,4 +730,29 @@
   }
   @media (prefers-reduced-motion: reduce) { .love::before { animation: none; } }
 
+
+  :global(body.love-letter-active){margin:0!important;padding:0!important;overflow:hidden!important;background:#0b211a!important;color:#eee8d5}
+  :global(body.love-letter-active #app){width:100%;min-height:100dvh;margin:0;padding:0;background:#0b211a}
+  :global(body.love-letter-active .burger){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  .love{box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;min-height:100dvh;margin:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:auto;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0%,rgba(196,160,91,.13),transparent 42%),radial-gradient(ellipse at 12% 72%,rgba(45,99,64,.16),transparent 36%),linear-gradient(160deg,#102b21 0%,#0b211a 58%,#081a15 100%);color:#eee8d5}
+  .love::before,.love::after{content:none;display:none}
+  .setup-shell{width:min(100%,560px);max-width:560px;flex:1;align-content:center;justify-content:center;gap:clamp(8px,2vh,18px);padding:10px 0}
+  .setup-copy{text-align:left}.setup-copy .intro{margin-left:0}
+  .hero-art{width:min(100%,210px);margin:-4px auto -12px}.sun-disc{width:130px;height:130px}
+  .setup-panel{gap:14px;padding:4px 0 0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+  .choice-row{gap:10px}.choice-row button{border:0;border-bottom:1px solid rgba(226,211,167,.22);border-radius:0;background:rgba(255,255,255,.035);box-shadow:none}
+  .choice-row button.chosen{border-bottom:2px solid #d5b66d;border-radius:0;box-shadow:none;transform:none}
+  .difficulty select,.guess-picker select{border:0;border-bottom:1px solid rgba(226,211,167,.35);border-radius:0;background:transparent}
+  .start-button,.play-button{border:0;border-radius:0;box-shadow:none}
+  .topbar{width:100%;flex:none;border:0;padding:0 0 10px}.top-actions{gap:12px}
+  .player-garden{gap:0 18px}.player-card{border:0;border-bottom:1px solid rgba(224,205,151,.17);border-radius:0;background:transparent;box-shadow:none;padding:8px 2px}
+  .player-card.active{border-color:#d5b66d;border-radius:0;background:rgba(220,192,119,.07)}
+  .status-banner,.action-panel,.chronicle,.story-panel{border:0;border-radius:0;box-shadow:none;background:rgba(255,255,255,.045)}
+  .status-banner{border-left:2px solid #d5b66d}.action-panel{padding:12px 0}.chronicle{border-top:1px solid rgba(224,205,151,.17)}
+  .event-toast{border-radius:0;box-shadow:none}
+  .guide-dialog,.round-result,.priest-reveal-dialog,.elimination-dialog{border-radius:0;box-shadow:none}
+  .playing-card,.guide-card,.spotlight-card,.elimination-card{border:0;border-radius:0;box-shadow:none}
+  @media(min-width:760px){.love{padding-left:clamp(24px,5vw,72px);padding-right:clamp(24px,5vw,72px)}.setup-shell{width:min(100%,680px);max-width:680px}.hero-art{width:min(100%,230px)}}
+  @media(max-height:740px){.setup-shell{gap:6px}.hero-art{width:min(100%,145px);margin:-8px auto -14px}.sun-disc{width:100px;height:100px}.setup-panel{gap:9px}.setup-copy h1{font-size:clamp(32px,7vh,46px)}}
+ 
 </style>
