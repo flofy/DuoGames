@@ -16,7 +16,6 @@
   let game = $state(null);
   let totals = $state([]);
   let roundResult = $state(null);
-  let resultOpen = $state(true);
   let selected = $state(null);
   let jokerMode = $state('color');
   let jokerChoice = $state({ color: 0, value: 1 });
@@ -36,7 +35,6 @@
     game = createGame({ playerCount, humanCount });
     totals = Array(playerCount).fill(0);
     roundResult = null;
-    resultOpen = true;
     selected = null;
     handoff = false;
     busy = false;
@@ -48,7 +46,6 @@
     game = createGame({ playerCount, humanCount });
     game.round = nextRound;
     roundResult = null;
-    resultOpen = true;
     selected = null;
     handoff = false;
     message = 'Nouvelle manche : joue une carte assortie ou construis ta pile.';
@@ -321,7 +318,7 @@
 
 <style>
   .game{width:min(100%,900px);max-height:100%;overflow:auto;padding:10px 12px 20px;color:#27223a;font-family:inherit}
-  .setup,.result,.joker-dialog,.handoff{display:grid;gap:12px;padding:18px;background:#fff8e9;border-radius:16px;text-align:center}
+  .setup,.joker-dialog,.handoff{display:grid;gap:12px;padding:18px;background:#fff8e9;border-radius:16px;text-align:center}
   .eyebrow{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#d64b83}h2{margin:0;color:#d64b83;font-size:25px;-webkit-text-stroke:0;text-shadow:none}
   .setup p,.handoff p{margin:0;color:#655b4a;font-size:13px;font-weight:600}.setup label{display:grid;gap:6px;text-align:left;font-size:13px;font-weight:800}
   select{width:100%;padding:10px;border:1px solid #c9bca6;border-radius:9px;background:#fff;color:#27223a;font-weight:700}
