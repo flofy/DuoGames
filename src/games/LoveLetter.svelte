@@ -1,7 +1,6 @@
 <script>
   import { onDestroy } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
-  import LoveLetterArt from './LoveLetterArt.svelte';
   import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget } from '../lib/loveLetter.js';
 
   let { mode = '1p' } = $props();
@@ -176,7 +175,6 @@
   }
 
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
-  function cardArt(type) { return CARD_INFO[type]?.name ?? 'Illustration'; }
 
   function closePriestReveal() {
     clearTimeout(revealTimer);
@@ -573,6 +571,55 @@
     .guide-card{grid-template-rows:minmax(88px,1fr) auto auto auto;min-height:190px}
     .guide-card :global(img){max-height:105px}
     .guide-card-description{font-size:9px}
+  }
+
+
+  /* One shared card renderer owns the visual language in every context. */
+  .playing-card {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 17px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    text-align: initial;
+    transform: none;
+  }
+  .playing-card::before,.playing-card::after { content: none; }
+  .playing-card :global(.ll-card) { width: 100%; }
+  .playing-card.selected { border: 0; background: transparent; box-shadow: none; transform: none; }
+  .playing-card:focus-visible { outline: 3px solid #f1d27b; outline-offset: 4px; }
+  .playing-card.locked { opacity: 1; filter: none; }
+  .guide-card {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    cursor: zoom-in;
+  }
+  .guide-card::before,.guide-card::after { content: none; }
+  .guide-card:active { transform: scale(.985); }
+  .guide-card:focus-visible { outline: 3px solid #c9a95d; outline-offset: 3px; }
+  .guide-card :global(.ll-card) { width: 100%; }
+  .guide-zoom { width: min(100%, 390px); }
+  .guide-zoom :global(.ll-card.zoom) { max-height: min(72dvh, 620px); }
+  .spotlight-card { display: block; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .spotlight-card :global(.ll-card) { max-height: 150px; }
+  .elimination-card { display: block; width: min(100%, 250px); max-width: 250px; padding: 0; border: 0; background: transparent; }
+  .elimination-card :global(.ll-card.compact) { min-height: 60px; }
+  .priest-reveal-dialog :global(.ll-card.reveal) { margin: 4px 0; }
+  @media (max-width: 440px) {
+    .playing-card { min-height: 0; padding: 0; }
+    .playing-card :global(.ll-card.hand) { aspect-ratio: .68; }
+    .guide-card { min-height: 0; padding: 0; }
   }
 
 </style>
