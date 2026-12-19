@@ -192,6 +192,10 @@
     to { transform: rotate(var(--r)); opacity: 1; }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+  }
+
   .splash {
     position: fixed; inset: 0; z-index: 100; overflow: hidden;
     background-color: #ff3d7f; background-image: radial-gradient(rgba(255, 255, 255, .35) 3px, transparent 3.5px); background-size: 28px 28px;
