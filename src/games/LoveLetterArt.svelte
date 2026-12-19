@@ -12,9 +12,9 @@
     princess: { name: 'Héritière', src: '/assets/love-letter/princess.webp' }
   };
   const card = $derived(cards[type] ?? cards.princess);
-  const imageSrc = $derived(import.meta.env.BASE_URL + card.src.replace(/^\\//, ''));
-  const imageFailed = $derived(failedSrc === card.src);
   let failedSrc = $state(null);
+  const imageSrc = $derived(import.meta.env.BASE_URL + card.src.slice(1));
+  const imageFailed = $derived(failedSrc === card.src);
   const fallbackIcons = { guard: '✦', priest: '☼', baron: '⚔', handmaid: '❀', prince: '✉', king: '♛', countess: '❧', princess: '✿' };
   function handleImageError() { failedSrc = card.src; }
 </script>
