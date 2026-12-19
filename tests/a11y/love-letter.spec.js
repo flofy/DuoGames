@@ -24,6 +24,12 @@ test.describe('Love Letter accessibility', () => {
     const guideButton = page.getByRole('button', { name: 'Aide & cartes' });
     await expect(guideButton).toBeVisible();
     await expect(guideButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.guide-card')).toHaveCount(8);
+    await page.locator('.guide-card').first().click();
+    await expect(page.locator('.guide-zoom')).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
+    await expect(page.locator('.guide-zoom')).toBeHidden();
+    await expect(page.locator('.guide-dialog')).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
   });
