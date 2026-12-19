@@ -40,3 +40,36 @@ describe('Solarpunk card catalogue and actions', () => {
     expect(game.players[1].hand[0].type).toBe('guard');
   });
 });
+
+describe('Héritière et comportement des bots', () => {
+  it('un bot Paisible évite de défausser l’Héritière quand il a une autre carte', () => {
+    const game = createGame({ playerCount: 2, humanCount: 1, difficulty: 'easy' }, rng);
+    game.current = 1;
+    game.players[1].hand = [
+      { id: 'heir', type: 'princess', value: 8 },
+      { id: 'guard', type: 'guard', value: 1 }
+    ];
+    game.phase = 'play';
+
+    const action = chooseBotAction(game, () => 0);
+
+    expect(action.cardId).toBe('guard');
+  });
+
+  it('un bot qui défausse l’Héritière est éliminé et ne peut pas gagner la manche', () => {
+    const game = createGame({ playerCount: 2, humanCount: 1 }, rng);
+    game.current = 1;
+    game.players[1].hand = [
+      { id: 'heir', type: 'princess', value: 8 },
+      { id: 'guard', type: 'guard', value: 1 }
+    ];
+    game.phase = 'play';
+
+    playCard(game, 'heir');
+
+    expect(game.players[1].alive).toBe(false);
+    expect(game.result.winners).toEqual([0]);
+    expect(game.players[0].tokens).toBe(1);
+    expect(game.players[1].tokens).toBe(0);
+  });
+});
