@@ -187,7 +187,11 @@ export function chooseBotAction(game, rng = Math.random) {
   if (!actor || actor.type !== 'bot' || game.phase !== 'play') return null;
   const forced = forcedCard(actor.hand);
   const card = forced >= 0 ? actor.hand[forced]
-    : game.difficulty === 'easy' ? actor.hand[Math.floor(rng() * actor.hand.length)]
+    : game.difficulty === 'easy' ? (() => {
+      const safeHand = actor.hand.filter((candidate) => candidate.type !== 'princess');
+      const choices = safeHand.length ? safeHand : actor.hand;
+      return choices[Math.floor(rng() * choices.length)];
+    })()
       : [...actor.hand].sort((a, b) => a.value - b.value)[0];
   const targets = legalTargets(game, game.current, card.type === 'prince');
   let target = targets[0] ?? null;
