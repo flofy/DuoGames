@@ -40,7 +40,7 @@
   onDestroy(() => clearTimeout(botTimer));
 </script>
 <section class="hokito">
-  <Burger ingame side="left" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
+  <Burger ingame side="right" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
   <header class="topbar">
     <div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div>
     <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
