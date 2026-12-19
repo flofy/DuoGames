@@ -78,7 +78,7 @@
 <div class="bwrap">
   <button bind:this={burgerEl} class="burger" class:right={side === 'right'} class:open={open} class:update-available={pwa.needRefresh} use:portal onclick={toggle} aria-label={pwa.needRefresh ? 'Mise à jour disponible. ' + (open ? 'Fermer le menu' : 'Ouvrir le menu') : (open ? 'Fermer le menu' : 'Ouvrir le menu')} aria-expanded={open} aria-controls="duogames-menu"><i></i><i></i><i></i>{#if pwa.needRefresh}<span class="update-dot" aria-hidden="true"></span>{/if}</button>
   {#if open}
-    <div id="duogames-menu" class="panel" onclick={(e) => e.target === e.currentTarget && toggle()} role="presentation">
+    <div id="duogames-menu" class="panel" use:portal onclick={(e) => e.target === e.currentTarget && toggle()} role="presentation">
       <div bind:this={panelEl} class="inner" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
         {#if pwa.installAvailable}
           <button class="install" onclick={doInstall}><span class="ic">⬇️</span>Installer l'application</button>
