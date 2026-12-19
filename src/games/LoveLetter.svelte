@@ -1,5 +1,5 @@
 <script>
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
   import { sfx } from '../lib/sfx.svelte.js';
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
@@ -42,6 +42,24 @@
     toast = latest;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast = null; }, 2600);
+  });
+
+  $effect(() => {
+    const selector = zoomedGuideCard
+      ? '.guide-zoom'
+      : showCardGuide
+        ? '.guide-dialog'
+        : eliminationNotice
+          ? '.elimination-dialog'
+          : priestReveal
+            ? '.priest-reveal-dialog'
+            : game?.result
+              ? '.round-result'
+              : null;
+    if (!selector) return;
+    tick().then(() => {
+      document.querySelector(`${selector} button:not(:disabled), ${selector} select:not(:disabled)`)?.focus();
+    });
   });
 
   onMount(() => {
@@ -193,14 +211,14 @@
   function handleOverlayKeydown(event) {
     const dialog = zoomedGuideCard
       ? document.querySelector('.guide-zoom')
-      : eliminationNotice
-        ? document.querySelector('.elimination-dialog')
-        : priestReveal
-          ? document.querySelector('.priest-reveal-dialog')
-          : game?.result
-            ? document.querySelector('.round-result')
-            : showCardGuide
-              ? document.querySelector('.guide-dialog')
+      : showCardGuide
+        ? document.querySelector('.guide-dialog')
+        : eliminationNotice
+          ? document.querySelector('.elimination-dialog')
+          : priestReveal
+            ? document.querySelector('.priest-reveal-dialog')
+            : game?.result
+              ? document.querySelector('.round-result')
               : null;
 
     if (event.key === 'Escape') {
@@ -346,7 +364,7 @@
           <h2 id="priest-reveal-title">La carte de {priestReveal.player}</h2>
           <LoveLetterCard type={priestReveal.type} variant="reveal" />
           <p class="priest-reveal-caption">Garde ce secret en mémoire…</p>
-          <button class="play-button" autofocus onclick={closePriestReveal}>Continuer <span>→</span></button>
+          <button class="play-button" onclick={closePriestReveal}>Continuer <span>→</span></button>
         </section>
       </div>
     {/if}
@@ -362,7 +380,7 @@
             <div class="elimination-card"><LoveLetterCard type={eliminationNotice.card} variant="compact" /></div>
           {/if}
           <p class="elimination-next">Tu peux maintenant observer la suite de la manche.</p>
-          <button class="play-button" autofocus onclick={() => eliminationNotice = null}>Compris, observer la suite <span>→</span></button>
+          <button class="play-button" onclick={() => eliminationNotice = null}>Compris, observer la suite <span>→</span></button>
         </section>
       </div>
     {/if}
@@ -408,8 +426,8 @@
           <h2 id="round-result-title">{game.result.winners.map((index) => game.players[index].name).join(' & ')} remporte{game.result.winners.length > 1 ? 'nt' : ''} la manche</h2>
           <p>La carte la plus précieuse était le {name(winnerCard)}.</p>
           <div class="scores">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</div>
-          {#if matchWinner}<div class="match-winner">✿ {matchWinner.name} remporte la partie !</div>{:else}<button class="play-button" autofocus onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
-          <button class="text-button" autofocus onclick={restart}>Reconfigurer la partie</button>
+          {#if matchWinner}<div class="match-winner">✿ {matchWinner.name} remporte la partie !</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
+          <button class="text-button" onclick={restart}>Reconfigurer la partie</button>
         </section>
       </div>
     {/if}
@@ -436,7 +454,7 @@
   {#if showCardGuide}
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
       <section id="love-letter-card-guide" class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-        <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" autofocus onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
+        <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
             <button class="guide-card" onclick={() => zoomedGuideCard = type}>
@@ -450,7 +468,7 @@
         {@const zoomInfo = CARD_INFO[zoomedGuideCard]}
         <div class="guide-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedGuideCard = null; }}>
           <section class="guide-zoom" role="dialog" aria-modal="true" aria-label="Carte {zoomInfo.name}">
-            <button class="guide-zoom-close" autofocus onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
+            <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
             <LoveLetterCard type={zoomedGuideCard} info={zoomInfo} variant="zoom" count={zoomInfo.count} />
             <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à l’herbier</span>
           </section>
