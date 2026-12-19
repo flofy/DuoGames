@@ -851,7 +851,7 @@
     .love .reset-button{display:none}
   }
   .love .guide-button:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
-  .love dialog[open]{position:relative;margin:0;color:inherit}
+  .love dialog[open]{position:relative;inset:auto;margin:0;color:inherit}.love dialog.guide-zoom[open]{border:0;padding:0;background:transparent}
   .love button:focus-visible,.love select:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
 
  
