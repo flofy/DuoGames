@@ -401,7 +401,7 @@
         <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
-            <button class="guide-card" onclick={() => zoomedGuideCard = type} aria-label="{info.name} — Agrandir la carte">
+            <button class="guide-card" onclick={() => zoomedGuideCard = type}>
               <LoveLetterCard {type} {info} variant="gallery" count={info.count} hint="Toucher pour agrandir" />
             </button>
           {/each}
