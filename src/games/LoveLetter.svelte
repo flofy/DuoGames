@@ -238,7 +238,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions"><button class="guide-button" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => showCardGuide = true}><span aria-hidden="true">✧</span> Aide & cartes</button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => showCardGuide = true} /></div>
+      <div class="top-actions"><button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
     </header>
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
@@ -783,5 +783,17 @@
   .playing-card,.guide-card,.spotlight-card,.elimination-card{border:0;border-radius:0;box-shadow:none}
   @media(min-width:760px){.love{padding-left:clamp(24px,5vw,72px);padding-right:clamp(24px,5vw,72px)}.setup-shell{width:min(100%,680px);max-width:680px}.hero-art{width:min(100%,230px)}}
   @media(max-height:740px){.setup-shell{gap:6px}.hero-art{width:min(100%,145px);margin:-8px auto -14px}.sun-disc{width:100px;height:100px}.setup-panel{gap:9px}.setup-copy h1{font-size:clamp(32px,7vh,46px)}}
+  /* Keep the card-guide control clear of the fixed burger on narrow screens. */
+  @media(max-width:440px){
+    .love .topbar{display:flex;gap:8px;align-items:center}
+    .love .brand-mark{flex:1 1 auto;min-width:0}
+    .love .round-pill{flex:none}
+    .love .top-actions{flex:0 0 auto;gap:6px;margin-left:auto}
+    .love .guide-button{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0}
+    .love .guide-button-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .love .reset-button{display:none}
+  }
+  .love .guide-button:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
+
  
 </style>
