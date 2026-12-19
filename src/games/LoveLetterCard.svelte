@@ -188,7 +188,7 @@
   }
   .power-label {
     color: #e6c66e;
-    font: 800 7px/1.1 system-ui, sans-serif;
+    font: 800 8px/1.1 system-ui, sans-serif;
     letter-spacing: .14em;
   }
   .power-panel p {
@@ -199,17 +199,17 @@
   }
   .deck-count {
     color: #e6c66e;
-    font: 700 8px/1 system-ui, sans-serif;
+    font: 700 9px/1 system-ui, sans-serif;
   }
   .card-hint {
     color: #d7dcb9;
-    font: 800 7px/1 system-ui, sans-serif;
+    font: 800 8px/1 system-ui, sans-serif;
     letter-spacing: .1em;
     text-transform: uppercase;
   }
   .ll-card.rare { border-color: #f3d88e; box-shadow: inset 0 0 0 2px #fff2bf70, inset 0 0 0 5px #d5aa51, 0 8px 18px #041b14a0; }
-  .ll-card.selected { box-shadow: inset 0 0 0 2px #fff3c9, inset 0 0 0 5px #f4d57d, 0 0 0 3px #f4d57d66, 0 12px 24px #041b14b8; transform: translateY(-4px); }
-  .ll-card.locked { filter: grayscale(.65); opacity: .48; }
+  .ll-card.selected { border-color: #fff0b5; box-shadow: inset 0 0 0 2px #fff3c9, inset 0 0 0 5px #f4d57d, 0 0 0 3px #f4d57d66, 0 12px 24px #041b14b8; }
+  .ll-card.locked { filter: grayscale(.55); opacity: .62; }
   .ll-card.gallery { aspect-ratio: .72; padding: 7px; border-radius: 13px; }
   .ll-card.gallery .index { width: 23px; height: 26px; font-size: 15px; }
   .ll-card.gallery .index-left { top: 9px; left: 9px; }
