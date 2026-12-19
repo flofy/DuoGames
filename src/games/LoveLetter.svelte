@@ -250,7 +250,7 @@
 
 <svelte:window onkeydown={handleOverlayKeydown} />
 
-<section class="love">
+<section class="love" class:targeting={Boolean(selected && needsTarget)}>
   {#if !game}
     <div class="setup-shell">
       <div class="setup-copy">
@@ -350,7 +350,7 @@
 
 
 
-    {#if toast}
+    {#if toast && !selected}
       <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
         <span>{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
         <p>{toast.message}</p>
@@ -855,4 +855,182 @@
   .love button:focus-visible,.love select:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
 
  
+
+  /* Setup and card-list actions stay integrated into the greenhouse, not on white panels. */
+  .love .setup-panel {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding-inline: 0;
+  }
+  .love .guide-link {
+    justify-self: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 8px 4px;
+    border: 0;
+    border-bottom: 1px solid rgba(227,199,127,.55);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #f0d58f;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .love .guide-link:hover,
+  .love .guide-link:active {
+    background: transparent;
+    box-shadow: none;
+    filter: brightness(1.12);
+  }
+  .love .guide-link:focus-visible {
+    outline: 2px solid #e3c77f;
+    outline-offset: 3px;
+  }
+
+  /* Player cards become compact, explicit target actions instead of stacked badges. */
+  .love .player-card.target-choice {
+    background: rgba(15,48,35,.96);
+    color: #f1e7c9;
+  }
+  .love .player-card.target-choice .player-info strong { color: #fff3d4; }
+  .love .player-card.target-choice .player-info small { color: #c2c9ad; }
+  .love .player-card.target-choice .token-count { color: #f1e7c9; }
+  .love .player-card.target-choice:after {
+    position: absolute;
+    right: 7px;
+    bottom: 6px;
+    z-index: 3;
+    grid-column: auto;
+    padding: 3px 6px;
+    border: 1px solid rgba(230,199,125,.55);
+    border-radius: 4px;
+    background: #102d22;
+    color: #f0d58f;
+    font-size: 8px;
+    line-height: 1.1;
+    pointer-events: none;
+  }
+  .love .player-card.target-selected {
+    background: linear-gradient(145deg,#345b42,#1a3e2e);
+    color: #fff4d8;
+    transform: none;
+  }
+  .love .player-card.target-selected:after {
+    content: '✓ CIBLE';
+    border-color: #e6c77d;
+    background: #e6c77d;
+    color: #183b2b;
+  }
+
+  @media (max-width: 600px) {
+    .love.targeting .status-banner { margin: 6px 0; padding: 7px 9px; }
+    .love.targeting .player-garden {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 5px;
+    }
+    .love.targeting .player-card {
+      min-height: 52px;
+      grid-template-columns: 27px minmax(0,1fr) auto;
+      gap: 5px;
+      padding: 6px 7px;
+    }
+    .love.targeting .player-avatar { width: 26px; height: 26px; }
+    .love.targeting .player-info strong { font-size: 10px; }
+    .love.targeting .player-info small { font-size: 8px; }
+    .love.targeting .token-count { font-size: 10px; }
+    .love.targeting .hidden-card {
+      top: 5px;
+      right: 6px;
+      bottom: auto;
+      width: 13px;
+      height: 17px;
+    }
+    .love.targeting .action-spotlight {
+      grid-template-columns: 54px minmax(0,1fr);
+      gap: 8px;
+      margin: 6px 0;
+      padding: 6px 8px;
+      border-radius: 12px;
+    }
+    .love.targeting .spotlight-card { min-height: 66px; padding: 2px; border-radius: 8px; }
+    .love.targeting .spotlight-card :global(.ll-card.spotlight) {
+      height: 62px;
+      aspect-ratio: auto;
+      padding: 3px;
+    }
+    .love.targeting .spotlight-card :global(.ll-card.spotlight .portrait) { min-height: 0; }
+    .love.targeting .spotlight-card :global(.ll-card.spotlight .name-ribbon) { min-height: 16px; font-size: 7px; }
+    .love.targeting .spotlight-card :global(.ll-card.spotlight .power-panel) { display: none; }
+    .love.targeting .spotlight-copy { gap: 2px; }
+    .love.targeting .spotlight-copy .eyebrow { font-size: 7px; }
+    .love.targeting .spotlight-copy h2 { font-size: 13px; }
+    .love.targeting .spotlight-copy p {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 9px;
+      line-height: 1.25;
+    }
+    .love.targeting .spotlight-target,
+    .love.targeting .spotlight-spark { display: none; }
+    .love.targeting .hand-section { margin-top: 5px; }
+    .love.targeting .section-heading { margin-bottom: 5px; }
+    .love.targeting .section-heading h2 { font-size: 17px; }
+    .love.targeting .hand { gap: 6px; }
+    .love.targeting .playing-card :global(.ll-card.hand) {
+      height: clamp(145px,22dvh,180px);
+      aspect-ratio: auto;
+      grid-template-rows: minmax(0,1fr) auto auto;
+      padding: 5px;
+    }
+    .love.targeting .playing-card :global(.ll-card.hand .name-ribbon) {
+      min-height: 22px;
+      margin-inline: -2px;
+      padding: 3px 4px;
+      font-size: 9px;
+    }
+    .love.targeting .playing-card :global(.ll-card.hand .power-panel) {
+      min-height: 42px;
+      gap: 2px;
+      padding: 4px 3px 2px;
+    }
+    .love.targeting .playing-card :global(.ll-card.hand .power-label) { font-size: 6px; }
+    .love.targeting .playing-card :global(.ll-card.hand .power-panel p) {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 8px;
+      line-height: 1.2;
+    }
+    .love.targeting .playing-card :global(.ll-card.hand .card-hint),
+    .love.targeting .playing-card :global(.ll-card.hand .deck-count) { display: none; }
+    .love.targeting .action-panel {
+      grid-template-columns: minmax(0,1fr) auto;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 7px 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .love.targeting .target-hint { grid-column: 1/-1; font-size: 9px; }
+    .love.targeting .guess-picker { min-width: 0; gap: 3px; font-size: 9px; }
+    .love.targeting .guess-picker select { padding: 8px 9px; font-size: 11px; }
+    .love.targeting .play-button {
+      width: auto;
+      min-width: 112px;
+      min-height: 40px;
+      padding: 9px 12px;
+      white-space: nowrap;
+    }
+  }
+
 </style>
