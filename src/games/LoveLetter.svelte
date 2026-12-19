@@ -788,7 +788,8 @@
     .love .topbar{display:flex;gap:8px;align-items:center}
     .love .brand-mark{flex:1 1 auto;min-width:0}
     .love .round-pill{flex:none}
-    .love .top-actions{flex:0 0 auto;gap:6px;margin-left:auto}
+    /* Burger is portaled to body and fixed to the viewport: reserve its hit area. */
+    .love .top-actions{flex:0 0 auto;gap:6px;margin-left:auto;margin-right:56px}
     .love .guide-button{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0}
     .love .guide-button-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .love .reset-button{display:none}
