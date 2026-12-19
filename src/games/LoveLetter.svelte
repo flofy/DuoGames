@@ -900,6 +900,7 @@
   .love .player-card.target-choice .player-info strong { color: #fff3d4; }
   .love .player-card.target-choice .player-info small { color: #c2c9ad; }
   .love .player-card.target-choice .token-count { color: #f1e7c9; }
+  .love .player-card.target-choice .hidden-card { display: none; }
   .love .player-card.target-choice:after {
     position: absolute;
     right: 7px;
