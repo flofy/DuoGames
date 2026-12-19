@@ -171,7 +171,7 @@
     background: var(--c); border: 4px solid var(--ink); border-radius: 22px; padding: 14px 10px 12px; text-align: center;
     display: flex; flex-direction: column; gap: 4px; align-items: center; color: #fff;
     box-shadow: 0 7px 0 var(--ink); transition: transform .08s;
-    animation: cardIn .5s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * 55ms + 350ms);
+    animation: cardIn .22s cubic-bezier(.2, 1.15, .4, 1) both; animation-delay: calc(var(--i) * 18ms + 40ms);
   }
   .card:nth-child(odd) { --r: -1.3deg; }
   .card:nth-child(even) { --r: 1.3deg; }
@@ -188,7 +188,7 @@
   strong { font-size: 18px; font-weight: 700; -webkit-text-stroke-width: 5px; line-height: 1.1; }
   small { color: var(--ink); font-size: 12.5px; line-height: 1.25; font-weight: 600; }
   @keyframes cardIn {
-    from { transform: translateY(40px) scale(.7) rotate(8deg); opacity: 0; }
+    from { transform: translateY(20px) scale(.9) rotate(3deg); opacity: 0; }
     to { transform: rotate(var(--r)); opacity: 1; }
   }
 
