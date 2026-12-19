@@ -66,7 +66,7 @@
   });
 
   onMount(() => {
-    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     document.body.classList.add('love-letter-active');
     return () => document.body.classList.remove('love-letter-active');
   });
@@ -79,6 +79,7 @@
     priestReveal = null;
     clearTimeout(revealTimer);
     lastPlayed = null;
+    chronicleOpen = false;
     seenEventId = 0;
     game = createGame({ playerCount, humanCount, difficulty });
     selected = null;
@@ -95,6 +96,7 @@
     priestReveal = null;
     clearTimeout(revealTimer);
     lastPlayed = null;
+    chronicleOpen = false;
     game = null;
     selected = null;
     target = null;
@@ -111,6 +113,7 @@
     next.round = previous.round + 1;
     seenEventId = 0;
     lastPlayed = null;
+    chronicleOpen = false;
     toast = null;
     eliminationNotice = null;
     priestReveal = null;
