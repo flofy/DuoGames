@@ -30,6 +30,11 @@ test.describe('Love Letter accessibility', () => {
     await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
     await expect(page.locator('.guide-zoom')).toBeHidden();
     await expect(page.locator('.guide-dialog')).toBeVisible();
+    await page.locator('.guide-card').first().click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.guide-zoom')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.guide-dialog')).toBeHidden();
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
   });
