@@ -1,5 +1,6 @@
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
+  import { slide } from 'svelte/transition';
   import { sfx } from '../lib/sfx.svelte.js';
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
@@ -21,6 +22,8 @@
   let priestReveal = $state(null);
   let revealTimer;
   let lastPlayed = $state(null);
+  let chronicleOpen = $state(false);
+  let reducedMotion = $state(false);
   let seenEventId = 0;
   let timer;
   let toastTimer;
@@ -63,6 +66,7 @@
   });
 
   onMount(() => {
+    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.body.classList.add('love-letter-active');
     return () => document.body.classList.remove('love-letter-active');
   });
@@ -431,25 +435,39 @@
         </dialog>
       </div>
     {/if}
-    <details class="chronicle">
-      <summary class="chronicle-heading">
-        <div><span class="eyebrow">LE FIL DE LA PARTIE</span><h2>Chronique de la cour</h2></div>
-        <span class="chronicle-meta"><small>{game.events.length} événements</small><span class="chronicle-toggle" aria-hidden="true">⌄</span></span>
-      </summary>
-      {#if game.events.length}
-        <ol>
-          {#each game.events.slice(-8).reverse() as event (event.id)}
-            <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'} class:turn-event={event.kind === 'turn'}>
-              <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : event.kind === 'turn' ? '→' : '✿'}</span>
-              <span>{event.message}</span>
-              {#if event.card}<small>{CARD_INFO[event.card].name}</small>{/if}
-            </li>
-          {/each}
-        </ol>
-      {:else}
-        <p class="chronicle-empty">Les premiers mouvements de la cour apparaîtront ici.</p>
+    <section class="chronicle" class:open={chronicleOpen}>
+      <button type="button" class="chronicle-heading" aria-expanded={chronicleOpen} aria-controls="love-letter-chronicle-content" onclick={() => chronicleOpen = !chronicleOpen}>
+        <span class="chronicle-title">Chronique de la cour</span>
+        <span class="chronicle-toggle" aria-hidden="true">⌄</span>
+      </button>
+      {#if chronicleOpen}
+        <div id="love-letter-chronicle-content" class="chronicle-content" transition:slide={{ duration: reducedMotion ? 0 : 220 }}>
+          {#if game.events.length}
+            <ol>
+              {#each game.events.slice(-8).reverse() as event (event.id)}
+                <li class:elimination={event.kind === 'elimination'} class:protection={event.kind === 'protection'} class:victory={event.kind === 'victory'} class:turn-event={event.kind === 'turn'}>
+                  <span class="event-mark">{event.kind === 'elimination' ? '×' : event.kind === 'protection' ? '◈' : event.kind === 'victory' ? '✧' : event.kind === 'turn' ? '→' : '✿'}</span>
+                  <div class="chronicle-event-copy">
+                    {#if event.actor !== null && event.actor !== undefined}
+                      <small class="chronicle-actor">{game.players[event.actor]?.name ?? 'La cour'}</small>
+                      {#if event.target !== null && event.target !== undefined && event.target !== event.actor}
+                        <small class="chronicle-target">Cible : {game.players[event.target]?.name ?? 'inconnue'}</small>
+                      {/if}
+                    {/if}
+                    <p>{event.message}</p>
+                  </div>
+                  {#if event.card}
+                    <div class="chronicle-event-card"><LoveLetterCard type={event.card} variant="compact" /></div>
+                  {/if}
+                </li>
+              {/each}
+            </ol>
+          {:else}
+            <p class="chronicle-empty">Les premiers mouvements de la cour apparaîtront ici.</p>
+          {/if}
+        </div>
       {/if}
-    </details>
+    </section>
   {/if}
   {#if showCardGuide}
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
@@ -1035,4 +1053,24 @@
     }
   }
 
+  /* Title-only closed chronicle with a compact, animated history. */
+  .love .chronicle { padding: 0; overflow: hidden; }
+  .love .chronicle-heading { display:flex; width:100%; min-height:48px; align-items:center; justify-content:space-between; gap:12px; padding:10px 2px; border:0; background:transparent; color:#f0e5c7; text-align:left; cursor:pointer; }
+  .love .chronicle-title { font:600 16px/1.25 Georgia,serif; }
+  .love .chronicle-toggle { display:grid; flex:0 0 28px; width:28px; height:28px; place-items:center; color:#e6c77d; font-size:19px; transition:transform 220ms ease; }
+  .love .chronicle.open .chronicle-toggle { transform:rotate(180deg); }
+  .love .chronicle-content { overflow:hidden; }
+  .love .chronicle-content ol { display:grid; gap:8px; margin:0; padding:0 0 10px; list-style:none; }
+  .love .chronicle-content li { display:grid; grid-template-columns:24px minmax(0,1fr) minmax(92px,116px); align-items:center; gap:9px; min-width:0; padding:8px 0; border-top:1px solid rgba(221,194,129,.12); }
+  .love .chronicle-event-copy { min-width:0; }
+  .love .chronicle-actor,.love .chronicle-target { display:block; margin-bottom:3px; color:#e2c77f; font-size:9px; font-weight:800; letter-spacing:.04em; }
+  .love .chronicle-target { color:#b9c7a8; }
+  .love .chronicle-event-copy p { margin:0; color:#d7d9c0; font-size:11px; line-height:1.35; }
+  .love .chronicle-event-card { width:100%; min-width:0; }
+  .love .chronicle-event-card :global(.ll-card.compact) { min-height:48px; padding:3px; gap:5px; }
+  .love .chronicle-event-card :global(.ll-card.compact .portrait) { flex-basis:30px; width:30px; height:40px; }
+  .love .chronicle-event-card :global(.ll-card.compact .name-ribbon) { min-height:26px; padding:3px; font-size:9px; }
+  .love .chronicle-heading:focus-visible { outline:2px solid #f1d27b; outline-offset:-2px; }
+  @media(max-width:440px) { .love .chronicle-content li { grid-template-columns:20px minmax(0,1fr) 92px; gap:6px; } .love .chronicle-event-copy p { font-size:10px; } .love .chronicle-event-card :global(.ll-card.compact .portrait) { flex-basis:26px; width:26px; height:36px; } .love .chronicle-event-card :global(.ll-card.compact .name-ribbon) { font-size:8px; } }
+  @media(prefers-reduced-motion:reduce) { .love .chronicle-toggle { transition:none; } }
 </style>
