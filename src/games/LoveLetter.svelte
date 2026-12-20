@@ -1090,7 +1090,7 @@
   .love .guide-interaction-hint { color:#e3c77f!important; }
   .love .guide-footer button { background:#315d42; color:#fff3d4; }
   @media(max-width:600px) {
-    .love .player-card { grid-template-columns:27px minmax(0,1fr) auto 16px; gap:5px; }
+    .love .player-card,.love.targeting .player-card { grid-template-columns:27px minmax(0,1fr) auto 16px; gap:5px; }
     .love .player-card .player-avatar { grid-column:1; grid-row:1; }
     .love .player-card .player-info { grid-column:2; grid-row:1; }
     .love .player-card .token-count { grid-column:3; grid-row:1; }
