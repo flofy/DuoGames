@@ -73,3 +73,31 @@ describe('Héritière et comportement des bots', () => {
     expect(game.players[1].tokens).toBe(0);
   });
 });
+
+describe('Explication de fin de manche', () => {
+  it('explains that the last player standing wins', () => {
+    const game = createGame({ playerCount: 2 }, rng);
+    game.players[1].alive = false;
+    game.deck = [];
+    drawForTurn(game);
+    expect(game.result.reason).toContain('dernier joueur encore en lice');
+  });
+  it('explains that an exhausted deck is resolved by the highest card', () => {
+    const game = createGame({ playerCount: 2 }, rng);
+    game.players[0].hand = [{ id: 'sage', type: 'priest', value: 2 }];
+    game.players[1].hand = [{ id: 'heir', type: 'princess', value: 8 }];
+    game.deck = [];
+    drawForTurn(game);
+    expect(game.result.reason).toContain('pioche est épuisée');
+    expect(game.result.reason).toContain('Héritière');
+  });
+  it('explains the bot-only resolution after all humans are eliminated', () => {
+    const game = createGame({ playerCount: 2, humanCount: 1 }, rng);
+    game.current = 1;
+    game.players[0].alive = false;
+    game.players[1].hand = [{ id: 'sage', type: 'priest', value: 2 }, { id: 'guard', type: 'guard', value: 1 }];
+    game.phase = 'play';
+    playCard(game, 'guard');
+    expect(game.result.reason).toContain('Tous les joueurs humains ont été éliminés');
+  });
+});

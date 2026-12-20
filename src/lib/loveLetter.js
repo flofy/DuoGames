@@ -57,13 +57,18 @@ export const autoTarget = (game, cardType, actor = game.current) => {
   const choices = legalTargets(game, actor, cardType === 'prince');
   return choices.length === 1 ? choices[0] : null;
 };
-function finish(game) {
+function finish(game, reasonOverride = null) {
   const alive = activePlayers(game);
   const contenders = alive.length ? alive : game.players.map((_, index) => index);
   const best = Math.max(...contenders.map((index) => game.players[index].hand[0]?.value ?? 0));
   const winners = contenders.filter((index) => (game.players[index].hand[0]?.value ?? 0) === best);
   winners.forEach((index) => game.players[index].tokens++);
-  game.result = { winners, value: best };
+  const reason = reasonOverride ?? (alive.length === 1
+    ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
+    : !game.deck.length
+      ? 'La pioche est épuisée : ' + winners.map((index) => game.players[index].name).join(' & ') + ' conserve(nt) la carte de plus forte valeur (' + best + ', ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ').'
+      : 'La manche est résolue après l’élimination de tous les joueurs humains.');
+  game.result = { winners, value: best, reason };
   game.phase = 'finished';
   game.log = winners.map((index) => game.players[index].name).join(' & ') + ' remporte la manche !';
   addEvent(game, { kind: 'victory', actor: null, target: null, card: null, message: game.log });
@@ -95,7 +100,7 @@ function next(game) {
   // In a solo game, don't make the player watch bots finish a round after their elimination.
   if (hasHumanPlayers && !humanStillInRound) {
     game.log = 'Tous les joueurs humains sont éliminés. La manche est résolue.';
-    return finish(game);
+    return finish(game, 'Tous les joueurs humains ont été éliminés. La manche revient au meilleur joueur encore en lice selon sa carte.');
   }
   if (alive.length <= 1 || !game.deck.length) return finish(game);
   do {
