@@ -66,7 +66,7 @@ function finish(game, reasonOverride = null) {
   const reason = reasonOverride ?? (alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
-      ? 'La pioche est épuisée : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ') est la carte la plus forte ; elle est détenue par ' + winners.map((index) => game.players[index].name).join(' & ') + '.'.
+      ? 'La pioche est épuisée : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ') est la carte la plus forte ; elle est détenue par ' + winners.map((index) => game.players[index].name).join(' & ') + '.'
       : 'La manche est résolue après l’élimination de tous les joueurs humains.');
   game.result = { winners, value: best, reason };
   game.phase = 'finished';
