@@ -285,10 +285,10 @@
       toast = actionEvent;
       clearTimeout(toastTimer);
       if (actingPlayerType !== 'bot' || game.result || matchWinner) {
-      toastTimer = setTimeout(() => { toast = null; }, 2600);
-    } else {
-      toastTimer = undefined;
-    }
+        toastTimer = setTimeout(() => { toast = null; }, 2600);
+      } else {
+        toastTimer = undefined;
+      }
     selected = null;
     target = null;
     clearTurnClock();
@@ -579,7 +579,6 @@
         {#if forced >= 0}<p class="rule-hint">La Conseillère doit être jouée avec le Régent ou la Messagère.</p>{/if}
       </section>
     {/if}
-    {/if}
 
     {#if game.result}
       <div class="round-result-backdrop" role="presentation">
@@ -713,7 +712,7 @@
   .turn-progress-track{display:block;height:5px;overflow:hidden;border-radius:8px;background:#294b39}.turn-progress-fill{display:block;width:100%;height:100%;transform-origin:left;background:#e6c77d;animation:turn-countdown 30s linear forwards}
   .turn-clock.paused .turn-progress-fill{animation-play-state:paused}.turn-clock.expired .turn-progress-fill{animation:none;transform:scaleX(0)}
   @keyframes turn-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-  .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}.text-button{padding:8px;background:none;color:#84907d;font-size:10px;font-weight:800}
+  .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}
   .elimination-backdrop{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:18px;background:#14291fba;animation:fade-in .2s ease-out}
   .elimination-dialog{display:grid;justify-items:center;gap:11px;width:min(100%,390px);padding:25px 22px;border:1px solid #d5c99f;border-radius:22px;background:linear-gradient(155deg,#fffdf4,#edf0df);box-shadow:0 24px 80px #10271d70;text-align:center;animation:spotlight-arrive .2s ease-out}
   .elimination-symbol{display:grid;place-items:center;width:48px;height:48px;border:1px solid #d8a39a;border-radius:50%;background:#f5e5dc;color:#a34f49;font-family:Georgia,serif;font-size:34px;line-height:1}
@@ -1096,7 +1095,7 @@
   .love .elimination-dialog .elimination-next { color:#b9c7aa; }
   .love .scores div { background:#234a36; color:#f1e7c9; }
   .love .scores strong,.love .match-winner { color:#e6c77d; }
-  .love .text-button { color:#c2cbb2; }
+  
   .love .guide-zoom-close { border:1px solid rgba(226,199,127,.45); background:#214a36; color:#f2dfaa; }
 
   .love button:focus-visible,.love select:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
