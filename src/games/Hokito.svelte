@@ -43,7 +43,6 @@
   <Burger ingame side="right" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
   <header class="topbar">
     <div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div>
-    <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
   </header>
   {#if !game}
     <div class="intro"><div class="seal">北</div><p class="eyebrow">JEU DE STRATÉGIE · 2 JOUEURS</p><h1>Le pouvoir<br/>est au sommet.</h1><p class="intro-copy">Empilez les pièces, prenez le contrôle des tours et marquez plus de points que votre adversaire.</p>
@@ -107,7 +106,7 @@
   :global(body.hokito-active #app){background:#171d1c;min-height:100dvh}
 
   .hokito{--paper:#e9e2d2;--ink:#202326;--red:#a64d3e;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#343a39,#202726 56%,#171d1c);color:var(--paper);font-family:inherit}
-  .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.top-actions{display:flex;align-items:center;gap:4px}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}.help-button{font:500 19px Georgia,serif;border:1px solid #786d5d;color:#d0a47b}
+  .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:flex-start}
   .brand{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;line-height:1}.brand-mark{grid-row:span 2;color:#d0a47b;font-size:28px}.brand strong{font:700 16px Georgia,serif;letter-spacing:.24em}.brand small{font-size:8px;letter-spacing:.22em;color:#a8a99d}
   .intro{width:min(100%,420px);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 22px 34px}.seal{width:78px;height:78px;display:grid;place-items:center;border:1px solid #b77c65;color:#c58c72;font:46px Georgia,serif;transform:rotate(-5deg);margin-bottom:26px}
   .eyebrow{font-size:9px;letter-spacing:.24em;color:#c18c72;font-weight:800;margin:0 0 12px}h1{font:400 clamp(36px,10vw,52px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:0;color:#f0e9d9}
@@ -122,7 +121,6 @@
   .cell.selected{background:#d6a36e!important;box-shadow:inset 0 0 0 2px #8e3f31;z-index:1}.cell.destination{background:#a9b39a!important;box-shadow:inset 0 0 0 2px #50684e;z-index:1}
   .token{width:82%;height:82%;max-width:64px;max-height:64px;border-radius:50%;display:grid;place-items:center;position:relative;font-family:Georgia,'Times New Roman',serif;box-shadow:0 2px 3px #0005;border:1px solid #171b1b}.token.black{background:radial-gradient(circle at 34% 27%,#505a55,#202725 68%);color:#f0e8d8;border-color:#111817}.token.white{background:radial-gradient(circle at 34% 27%,#fffdf3,#cfc5b2 72%);color:#303532;border-color:#9c927f}.token b{font-size:clamp(16px,4.6vw,27px);font-weight:500;line-height:1}.token.stacked{box-shadow:0 2px 3px #0006,0 3px 0 #8e7c63,0 5px 0 #514b40}.stack-count{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:17px;padding:0 3px;display:grid;place-items:center;background:#a64d3e;color:#fff3e6;font:700 8px sans-serif;border:1px solid #e8d8c0}
   .board-caption{width:min(100%,520px);display:flex;justify-content:space-between;font-size:8px;letter-spacing:.16em;color:#aaa99d}.move-hint{margin:2px 0 0;font-size:10px;color:#c4c0b3;text-align:center;min-height:14px}.rules-strip{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:2px 0;color:#8f968d;font-size:7px;letter-spacing:.12em}.rules-strip span:first-child{font:10px Georgia,serif;color:#d5a48c;letter-spacing:.18em}
-  .quiet{border:0;background:transparent;color:#a6a99f;font-size:10px;padding:8px 12px}
   .result-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#101614c9;backdrop-filter:blur(5px);animation:result-fade .22s ease-out}
   .result{width:min(100%,380px);display:grid;justify-items:center;gap:10px;padding:28px 24px 22px;background:linear-gradient(155deg,#343c37,#242b28 72%);border:1px solid #806552;box-shadow:0 24px 80px #0009;text-align:center;animation:result-rise .28s cubic-bezier(.2,.8,.2,1) both}
   .result .eyebrow{margin:0;color:#d0a084}.result h2{font:400 clamp(23px,6vw,30px)/1.15 Georgia,serif;margin:0;color:#f0e9d9}.result-subtitle{font-size:8px;letter-spacing:.24em;color:#a8aa9e;margin:8px 0 0}
