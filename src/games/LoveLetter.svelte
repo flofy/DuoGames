@@ -5,7 +5,7 @@
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
   import Burger from '../lib/Burger.svelte';
-  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, activePlayers, tokensToWin, initialDrawPileSize } from '../lib/loveLetter.js';
+  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, tokensToWin, initialDrawPileSize } from '../lib/loveLetter.js';
 
   let { mode = '1p', onexit = () => {} } = $props();
   let playerCount = $state(3);
