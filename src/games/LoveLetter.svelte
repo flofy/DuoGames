@@ -1464,13 +1464,16 @@
   .love .player-entry.out .token-count { color: #aeb5a7; }
   .love .player-entry.out .player-avatar { background: #555d50; color: #d0d2c7; }
   .love .player-entry.out .eliminated-mark { color: #e1a08b; font-weight: 900; }
-  .love .final-hand.out { filter: grayscale(1); opacity: .68; }\n  .love .final-hand.out .final-hand-player strong { color: #aeb5a7; text-decoration: line-through; text-decoration-color: #c58f7c; text-decoration-thickness: 1.5px; }
+  .love .final-hand.out { filter: grayscale(1); opacity: .68; }
+  .love .final-hand.out .final-hand-player strong { color: #aeb5a7; text-decoration: line-through; text-decoration-color: #c58f7c; text-decoration-thickness: 1.5px; }
   @media (max-width: 600px) {
     /* The shared burger is fixed at the top-right of the viewport.
        Keep the toast on its own row below the burger hit area on phones. */
     .love .event-toast {
       top: max(66px, calc(env(safe-area-inset-top) + 54px));
-      width: calc(100vw - 24px);
+      box-sizing: border-box;
+      width: min(520px, calc(100vw - 24px));
+      max-width: calc(100vw - 24px);
     }
     .love .event-toast p { font-size: 12px; }
   }
