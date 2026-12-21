@@ -37,6 +37,15 @@
   const matchWinner = $derived(game?.players.find((player) => player.tokens >= tokensToWin(game.players.length)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
   const playerLastCards = $derived(game?.players.map((_, index) => game.events.slice().reverse().find((event) => event.actor === index && event.card)) ?? []);
+  const roundWinnerTitle = $derived(game?.result ? (() => {
+    const winners = game.result.winners.map((index) => game.players[index]);
+    if (winners.length === 1 && winners[0].type === 'human') return 'Tu remportes la manche';
+    if (winners.length === 1) return `${winners[0].name} remporte la manche`;
+    const humanWinners = winners.filter((player) => player.type === 'human');
+    const otherWinners = winners.filter((player) => player.type !== 'human').map((player) => player.name);
+    if (humanWinners.length) return otherWinners.length ? `Vous partagez la victoire avec ${otherWinners.join(' & ')}` : 'Vous partagez la victoire';
+    return `${winners.map((player) => player.name).join(' & ')} remportent la manche`;
+  })() : 'Fin de manche');
 
   $effect(() => {
     const latest = game?.events?.[game.events.length - 1];
@@ -431,15 +440,28 @@
         <dialog open class="round-result" aria-modal="true" aria-labelledby="round-result-title">
           <div class="result-art"><LoveLetterArt type={winnerCard ?? 'princess'} /></div>
           <span class="eyebrow">UNE LETTRE A TROUVÉ SON DESTINATAIRE</span>
-          <h2 id="round-result-title">{game.result.winners.map((index) => game.players[index].name).join(' & ')} remporte{game.result.winners.length > 1 ? 'nt' : ''} la manche</h2>
+          <h2 id="round-result-title">{roundWinnerTitle}</h2>
           <p class="result-reason">{game.result.reason}</p>
-          <section class="final-hands" aria-label="Cartes des joueurs encore en lice">
-            <h3>Dernières cartes en main</h3>
+          <section class="final-hands" aria-label="Dernières cartes jouées et cartes en main">
+            <h3>Les derniers mouvements de la cour</h3>
             <div class="final-hands-grid">
-              {#each activePlayers(game) as index}
+              {#each game.players as player, index}
                 <div class="final-hand" class:final-winner={game.result.winners.includes(index)}>
-                  <div class="final-hand-player"><strong>{game.players[index].name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}</div>
-                  <LoveLetterCard type={game.players[index].hand[0]?.type ?? winnerCard} variant="compact" />
+                  <div class="final-hand-player"><strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else if !player.alive}<span>Éliminé·e</span>{:else}<span>En lice</span>{/if}</div>
+                  <div class="final-hand-cards">
+                    {#if playerLastCards[index]}
+                      <div class="final-hand-card">
+                        <small>Dernière carte jouée</small>
+                        <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
+                      </div>
+                    {/if}
+                    {#if player.alive && player.hand[0]}
+                      <div class="final-hand-card">
+                        <small>Carte en main</small>
+                        <LoveLetterCard type={player.hand[0].type} variant="compact" />
+                      </div>
+                    {/if}
+                  </div>
                 </div>
               {/each}
             </div>
@@ -1162,6 +1184,10 @@
   .love .final-hand-player strong { overflow:hidden; color:#f1e7c9; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
   .love .final-hand-player span { color:#e6c77d; font-size:9px; font-weight:800; }
   .love .final-hand :global(.ll-card.compact) { min-height:84px; }
+  .love .final-hand-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; align-items:start; }
+  .love .final-hand-card { display:grid; gap:5px; min-width:0; }
+  .love .final-hand-card>small { color:#b9c7a8; font-size:8px; font-weight:800; line-height:1.25; }
+  .love .final-hand-card :global(.ll-card.compact) { min-height:78px; }
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
-  @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:1fr; } .love .final-hand-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
