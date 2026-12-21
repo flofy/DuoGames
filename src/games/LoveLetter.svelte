@@ -65,7 +65,8 @@
     if (latest.card) lastPlayed = latest;
     toast = latest;
     clearTimeout(toastTimer);
-    if (actingPlayerType !== 'bot' || game.result || matchWinner) {
+    const actorType = latest.actor !== null && latest.actor !== undefined ? game.players[latest.actor]?.type : null;
+    if (actorType !== 'bot' || game.result || matchWinner) {
       toastTimer = setTimeout(() => { toast = null; }, 2600);
     } else {
       toastTimer = undefined;
@@ -216,7 +217,6 @@
     priestReveal = null;
     clearTimeout(revealTimer);
     lastPlayed = null;
-    chronicleOpen = false;
     game = null;
     selected = null;
     target = null;
@@ -285,7 +285,10 @@
       seenEventId = Math.max(seenEventId, actionEvent.id);
       toast = actionEvent;
       clearTimeout(toastTimer);
+      if (actingPlayerType !== 'bot' || game.result || matchWinner) {
       toastTimer = setTimeout(() => { toast = null; }, 2600);
+    } else {
+      toastTimer = undefined;
     }
     selected = null;
     target = null;
@@ -1174,7 +1177,6 @@
   }
 
   @media (max-width: 600px) {
-    .love.targeting .status-banner { margin: 6px 0; padding: 7px 9px; }
     .love.targeting .player-garden {
       grid-template-columns: repeat(2,minmax(0,1fr));
       gap: 5px;
