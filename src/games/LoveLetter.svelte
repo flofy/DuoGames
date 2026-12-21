@@ -41,11 +41,11 @@
 
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
-  const spectatingBots = $derived(Boolean(game && !game.result && !matchWinner && game.players.filter((player) => player.type === 'human').every((player) => !player.alive) && game.players.some((player) => player.type === 'bot' && player.alive)));
   const forced = $derived(current ? forcedCard(current.hand) : -1);
   const targets = $derived(game && selected ? legalTargets(game, game.current, selected.type === 'prince') : []);
   const needsTarget = $derived(Boolean(selected && ['guard', 'priest', 'baron', 'prince', 'king'].includes(selected.type) && targets.length));
   const matchWinner = $derived(game?.players.find((player) => player.tokens >= tokensToWin(game.players.length)));
+  const spectatingBots = $derived(Boolean(game && !game.result && !matchWinner && game.players.filter((player) => player.type === 'human').every((player) => !player.alive) && game.players.some((player) => player.type === 'bot' && player.alive)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
   const playerLastCards = $derived(game?.players.map((_, index) => game.events.slice().reverse().find((event) => event.actor === index && event.card)) ?? []);
   const matchWinnerTitle = $derived(matchWinner ? (matchWinner.type === 'human' ? 'Tu remportes la partie !' : `${matchWinner.name} remporte la partie !`) : '');
@@ -145,10 +145,10 @@
   function startBotReading(playerIndex) {
     clearTimeout(botReadingTimer);
     botReading = { playerIndex };
-    botReadingRemaining = TURN_DURATION_MS;
+    botReadingRemaining = fastForwardBots ? 900 : TURN_DURATION_MS;
     botReadingDeadline = Date.now() + botReadingRemaining;
     botReadingRunning = true;
-    botReadingTimer = setTimeout(finishBotReading, fastForwardBots ? 900 : botReadingRemaining);
+    botReadingTimer = setTimeout(finishBotReading, botReadingRemaining);
   }
 
   function finishBotReading() {
@@ -479,7 +479,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" onclick={fastForwardToEnd}>Passer à la fin <span aria-hidden="true">»</span></button>{/if}<button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
+      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" aria-label="Accélérer jusqu’à la fin de la partie" disabled={fastForwardBots} onclick={fastForwardToEnd}>{fastForwardBots ? 'Accélération…' : 'Passer à la fin'} <span aria-hidden="true">»</span></button>{/if}<button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
     </header>
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
@@ -1046,8 +1046,10 @@
   .love .top-actions{display:flex;align-items:center;gap:8px;flex:none;margin-right:0}
   .love .spectator-fast-forward{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 11px;border:1px solid rgba(230,199,125,.65);border-radius:8px;background:rgba(230,199,125,.14);color:#f8e9bd;font-size:12px;font-weight:850;white-space:nowrap;cursor:pointer}
   .love .spectator-fast-forward:hover{background:rgba(230,199,125,.24)}
+  .love .spectator-fast-forward:disabled{opacity:.72;cursor:progress}
   .love .spectator-fast-forward:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
   .love .spectator-fast-forward span{font-size:17px;color:#f0d58f}
+  .love .spectator-fast-forward:disabled span{display:none}
   .love .guide-button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;
     border:0;border-bottom:1px solid rgba(227,199,127,.65);border-radius:0;background:transparent;box-shadow:none;
