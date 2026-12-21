@@ -108,8 +108,9 @@ describe('Départage de la manche', () => {
 
     drawForTurn(game);
 
-    expect(game.result.winners).toEqual([0]);
-    expect(game.players.map((player) => player.tokens)).toEqual([1, 0, 0]);
+    expect(game.result.winners).toEqual([1]);
+    expect(game.players.map((player) => player.tokens)).toEqual([0, 1, 0]);
+    expect(game.result.reason).toContain('dernière carte jouée');
   });
 });
 
