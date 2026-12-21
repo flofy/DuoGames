@@ -40,7 +40,7 @@
   onDestroy(() => clearTimeout(botTimer));
 </script>
 <section class="hokito">
-  <Burger ingame side="left" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
+  <Burger ingame side="right" onmenu={onexit} onrestart={reset} onhelp={() => (helpOpen = true)} />
   <header class="topbar">
     <div class="brand"><span class="brand-mark">北</span><strong>HOKITO</strong><small>静 · STRATÉGIE</small></div>
     <button class="nav" onclick={reset} aria-label="Nouvelle partie">↻</button>
@@ -79,10 +79,9 @@
               <div class="final-score white-score"><span class="score-disc"></span><small>BLANC</small><strong>{whiteScore}</strong></div>
             </div>
             <button class="start" onclick={start}>Rejouer <span>↗</span></button>
-            <button class="quiet" onclick={reset}>Retour au menu</button>
           </section>
         </div>
-      {:else}<button class="quiet" onclick={reset}>Quitter la partie</button>{/if}
+      {/if}
     </div>
   {/if}
   {#if helpOpen}
@@ -106,13 +105,6 @@
 <style>
   :global(body.hokito-active){background:#171d1c!important;background-image:none!important;padding:0!important;color:#e9e2d2}
   :global(body.hokito-active #app){background:#171d1c;min-height:100dvh}
-  :global(body.hokito-active .burger){background:transparent;border:0;border-radius:0;box-shadow:none}
-  :global(body.hokito-active .burger i){background:#e9e2d2}
-  :global(body.hokito-active .panel){background:#101614dc}
-  :global(body.hokito-active .panel .inner){background:#202726;color:#e9e2d2}
-  :global(body.hokito-active .panel button){background:#343c37;color:#f0e9d9;border:1px solid #625e51;border-radius:0;box-shadow:none}
-  :global(body.hokito-active .panel .install),
-  :global(body.hokito-active .panel .go){background:#b8755d!important;color:#fff4e5}
 
   .hokito{--paper:#e9e2d2;--ink:#202326;--red:#a64d3e;width:100%;height:100dvh;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0%,#343a39,#202726 56%,#171d1c);color:var(--paper);font-family:inherit}
   .topbar{width:min(100%,560px);height:48px;flex:none;display:flex;align-items:center;justify-content:space-between}.top-actions{display:flex;align-items:center;gap:4px}.nav{width:38px;height:38px;border:0;background:transparent;color:var(--paper);font-size:25px;opacity:.8}.help-button{font:500 19px Georgia,serif;border:1px solid #786d5d;color:#d0a47b}
