@@ -27,6 +27,40 @@ async function startHokito(page) {
 }
 
 test.describe('Game accessibility and navigation', () => {
+  test('keeps card actions inside the selected card and moves global status above the hand', async ({ page }) => {
+    await startLoveLetter(page);
+    await expect(page.locator('.status-banner + .hand-section')).toHaveCount(1);
+    const card = page.locator('.playing-card').first();
+    await card.locator('.playing-card-face').click();
+    await expect(card).toHaveClass(/selected/);
+    await expect(card.locator('.action-panel')).toBeVisible();
+    await expect(card.getByRole('button', { name: /Jouer cette carte/ })).toBeVisible();
+    await expect(page.locator('.hand-section > .action-panel')).toHaveCount(0);
+  });
+
+  test('lets the next human player skip the 30-second handoff', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.splash')).toBeHidden();
+    await page.getByRole('button', { name: /Multi/ }).click();
+    await page.getByRole('button', { name: /Love Letter/ }).click();
+    await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
+    await page.locator('.choice-row:not(.humans) button').first().click();
+    await page.locator('.choice-row.humans button').nth(1).click();
+    await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
+
+    await page.locator('.playing-card-face:not(:disabled)').first().click();
+    const target = page.locator('.player-card.target-choice').first();
+    if (await target.count()) await target.click();
+    await page.getByRole('button', { name: /Jouer cette carte/ }).click();
+
+    const handoff = page.getByRole('button', { name: /Passer au tour de Joueur 2/ });
+    await expect(handoff).toBeVisible();
+    await expect(handoff.locator('.turn-progress-fill')).toBeVisible();
+    await handoff.click();
+    await expect(page.locator('.turn-transition')).toHaveCount(0);
+    await expect(page.locator('.hand-section')).toBeVisible();
+  });
+
   test('shows the complete last played card inside its player panel', async ({ page }) => {
     await startLoveLetter(page);
     await page.locator('.playing-card:not(:disabled)').first().click();
