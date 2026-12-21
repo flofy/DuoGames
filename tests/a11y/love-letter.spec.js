@@ -26,7 +26,7 @@ async function startHokito(page) {
   await page.getByRole('button', { name: /Commencer la partie/ }).click();
 }
 
-test.describe('Love Letter accessibility', () => {
+test.describe('Game accessibility and navigation', () => {
   test('shows the complete last played card inside its player panel', async ({ page }) => {
     await startLoveLetter(page);
     await page.locator('.playing-card:not(:disabled)').first().click();
