@@ -189,7 +189,10 @@
     selected = null;
     target = null;
     if (game.players[game.current].type === 'bot') runBot();
-    else game = drawForTurn(game);
+    else {
+      game = drawForTurn(game);
+      startTurnClock();
+    }
   }
 
   function schedule() {
