@@ -132,6 +132,7 @@
     width: 100%; height: 100dvh; max-width: none; margin: 0;
     display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; overflow-y: auto; overscroll-behavior: contain;
     background: #fff7dd;
+    color: #1f1a2e;
     padding: 24px 20px;
     padding-top: calc(68px + env(safe-area-inset-top));
     padding-bottom: max(24px, env(safe-area-inset-bottom));
@@ -139,7 +140,7 @@
   }
   .panel button {
     display: flex; align-items: center; gap: 12px; text-align: left; padding: 15px 16px; background: #fff;
-    border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); font-weight: 700; font-size: 18px;
+    border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); color: #1f1a2e; font-weight: 700; font-size: 18px;
   }
   .panel button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   .panel button:disabled { opacity: .65; cursor: wait; transform: none; box-shadow: 0 4px 0 var(--ink); }
@@ -148,7 +149,7 @@
   .ic { width: 28px; text-align: center; font-size: 22px; }
   .go { background: #ffd84d !important; justify-content: center; font-size: 19px; }
   .ver { opacity: .7; }
-  .note { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+  .note { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #625b70; text-align: center; }
   @keyframes rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 </style>
