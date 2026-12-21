@@ -183,8 +183,13 @@
     fastForwardBots = true;
     clearTimeout(timer);
     timer = undefined;
-    if (botReading) advanceAfterBot();
-    else schedule();
+    if (botReading) {
+      botReadingRemaining = Math.min(botReadingRemaining, 900);
+      botReadingDeadline = Date.now() + botReadingRemaining;
+      botReadingRunning = true;
+      clearTimeout(botReadingTimer);
+      botReadingTimer = setTimeout(finishBotReading, botReadingRemaining);
+    } else schedule();
   }
 
   function advanceAfterBot() {
@@ -515,7 +520,7 @@
         {#if botReading?.playerIndex === index}
           <div class="turn-clock player-turn-clock bot-reading-clock" class:paused={!botReadingRunning} role="timer" aria-label="Lecture de la carte : 30 secondes">
             <span class="turn-clock-heading"><strong>Carte jouée</strong><small>Lecture de la carte · {Math.ceil(botReadingRemaining / 1000)} s</small></span>
-            <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill" style:animation-play-state={botReadingRunning ? 'running' : 'paused'}></span></span>
+            <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill" style:animation-play-state={botReadingRunning ? 'running' : 'paused'} style:animation-duration={fastForwardBots ? '0.9s' : '30s'}></span></span>
             <button type="button" class="next-turn-button" onclick={advanceAfterBot}>Tour suivant <span aria-hidden="true">→</span></button>
           </div>
         {/if}
@@ -1048,7 +1053,7 @@
   .love .spectator-fast-forward:hover{background:rgba(230,199,125,.24)}
   .love .spectator-fast-forward:disabled{opacity:.72;cursor:progress}
   .love .spectator-fast-forward:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
-  .love .spectator-fast-forward span{font-size:17px;color:#f0d58f}
+  .love .spectator-fast-forward > span:last-child{font-size:17px;color:#f0d58f}
   .love .spectator-fast-forward .fast-forward-short{display:none}
   .love .spectator-fast-forward:disabled span{display:none}
   .love .guide-button{
@@ -1066,7 +1071,7 @@
     .love .brand-mark small{font-size:8px}
     .love .round-pill{padding:4px 8px;flex:none}
     .love .spectator-fast-forward{min-height:38px;padding:6px 7px;font-size:10px}
-    .love .spectator-fast-forward span{font-size:14px}
+    .love .spectator-fast-forward > span:last-child{font-size:14px}
     .love .spectator-fast-forward .fast-forward-label{display:none}
     .love .spectator-fast-forward .fast-forward-short{display:inline}
     .love .guide-button{gap:5px;min-height:44px;padding:7px 6px;font-size:12px}
