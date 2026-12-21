@@ -16,6 +16,8 @@
   let guess = $state('princess');
   let showCardGuide = $state(false);
   let zoomedGuideCard = $state(null);
+  let guideSwipeStart = null;
+  const guideCards = Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value);
   let zoomedPlayedCard = $state(null);
   let toast = $state(null);
   let eliminationNotice = $state(null);
@@ -402,7 +404,43 @@
     scheduleAfterAction('human');
   }
 
+  function guideCardIndex() {
+    return guideCards.findIndex(([type]) => type === zoomedGuideCard);
+  }
+
+  function guideCardPosition() {
+    const index = guideCardIndex();
+    return index < 0 ? 0 : index + 1;
+  }
+
+  function navigateGuideCard(direction) {
+    const currentIndex = guideCardIndex();
+    const nextIndex = Math.max(0, Math.min(guideCards.length - 1, currentIndex + direction));
+    if (nextIndex !== currentIndex && guideCards[nextIndex]) zoomedGuideCard = guideCards[nextIndex][0];
+  }
+
+  function handleGuidePointerDown(event) {
+    if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) return;
+    guideSwipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Synthetic or already-cancelled pointer. */ }
+  }
+
+  function handleGuidePointerUp(event) {
+    const start = guideSwipeStart;
+    guideSwipeStart = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+    navigateGuideCard(deltaX < 0 ? 1 : -1);
+  }
+
   function handleOverlayKeydown(event) {
+    if (zoomedGuideCard && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      navigateGuideCard(event.key === 'ArrowRight' ? 1 : -1);
+      event.preventDefault();
+      return;
+    }
     const dialog = zoomedGuideCard
       ? document.querySelector('.guide-zoom')
       : showCardGuide
@@ -490,8 +528,7 @@
         <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
         <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
         <div class="top-actions">
-          <button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button>
-          <Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} />
+          <Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = !showCardGuide; }} />
         </div>
       </header>
       <div class="round-result-content">
@@ -523,7 +560,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" aria-label="Accélérer jusqu’à la fin de la partie" disabled={fastForwardBots} onclick={fastForwardToEnd}>{#if fastForwardBots}Accélération…{:else}<span class="fast-forward-label">Passer à la fin</span><span class="fast-forward-short">Fin</span>{/if} <span aria-hidden="true">»</span></button>{/if}<button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
+      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" aria-label="Accélérer jusqu’à la fin de la partie" disabled={fastForwardBots} onclick={fastForwardToEnd}>{#if fastForwardBots}Accélération…{:else}<span class="fast-forward-label">Passer à la fin</span><span class="fast-forward-short">Fin</span>{/if} <span aria-hidden="true">»</span></button>{/if}<Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = !showCardGuide; }} /></div>
     </header>
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
@@ -650,10 +687,10 @@
   {#if showCardGuide}
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
       <dialog open id="love-letter-card-guide" class="guide-dialog" aria-modal="true" aria-labelledby="guide-title">
-        <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p><p class="guide-interaction-hint">Toucher une carte pour l’agrandir.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
+        <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p><p class="guide-interaction-hint">Toucher une carte pour l’agrandir. Le menu ☰ permet de revenir à la partie.</p></div></header>
         <div class="guide-content">
         <div class="guide-grid">
-          {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
+          {#each guideCards as [type, info]}
             <button class="guide-card" onclick={() => zoomedGuideCard = type}>
               <LoveLetterCard {type} {info} variant="gallery" count={info.count} />
             </button>
@@ -695,15 +732,20 @@
           </div>
         </section>
         </div>
-        <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span><button onclick={() => showCardGuide = false}>Retour à la partie</button></footer>
+        <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span></footer>
       </dialog>
       {#if zoomedGuideCard}
         {@const zoomInfo = CARD_INFO[zoomedGuideCard]}
         <div class="guide-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedGuideCard = null; }}>
-          <dialog open class="guide-zoom" aria-modal="true" aria-label="Carte {zoomInfo.name}">
+          <dialog open class="guide-zoom" aria-modal="true" aria-label="Carte {zoomInfo.name}, {guideCardPosition()} sur {guideCards.length}">
             <button class="guide-zoom-close" onclick={() => zoomedGuideCard = null} aria-label="Fermer la carte agrandie">×</button>
-            <LoveLetterCard type={zoomedGuideCard} info={zoomInfo} variant="zoom" count={zoomInfo.count} />
-            <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à l’herbier</span>
+            <div class="guide-zoom-stage" onpointerdown={handleGuidePointerDown} onpointerup={handleGuidePointerUp} onpointercancel={() => guideSwipeStart = null}>
+              <button type="button" class="guide-zoom-nav" disabled={guideCardIndex() <= 0} onclick={() => navigateGuideCard(-1)} aria-label="Carte précédente">‹</button>
+              <LoveLetterCard type={zoomedGuideCard} info={zoomInfo} variant="zoom" count={zoomInfo.count} />
+              <button type="button" class="guide-zoom-nav" disabled={guideCardIndex() >= guideCards.length - 1} onclick={() => navigateGuideCard(1)} aria-label="Carte suivante">›</button>
+            </div>
+            <span class="guide-zoom-position" aria-live="polite" aria-atomic="true">Carte {guideCardPosition()} sur {guideCards.length}</span>
+            <span class="guide-zoom-hint">Balayer horizontalement, utiliser les flèches ou les boutons pour parcourir les cartes.</span>
           </dialog>
         </div>
       {/if}
@@ -1161,6 +1203,67 @@
   .love .guide-zoom-close { border:1px solid rgba(226,199,127,.45); background:#214a36; color:#f2dfaa; }
 
   .love button:focus-visible,.love select:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
+
+  /* The herbarium is one page: the backdrop owns the vertical scroll. */
+  .love .guide-backdrop {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .love .guide-dialog {
+    width: min(100%, 900px);
+    max-height: none;
+    height: auto;
+    min-height: calc(100dvh - 24px);
+    margin: 0 auto;
+    overflow: visible;
+    border-radius: 18px;
+  }
+  .love .guide-content { min-height: 0; overflow: visible; overscroll-behavior: auto; }
+  .love .guide-header { align-items: center; }
+  .love .guide-zoom { width: min(100%, 560px); max-height: 96dvh; }
+  .love .guide-zoom-stage {
+    display: grid;
+    grid-template-columns: 42px minmax(0,1fr) 42px;
+    align-items: center;
+    gap: clamp(6px, 2vw, 14px);
+    width: min(100%, 500px);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .love .guide-zoom-nav {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid rgba(226,199,127,.55);
+    border-radius: 12px;
+    background: #214a36;
+    color: #f2dfaa;
+    font-size: 30px;
+    line-height: 1;
+  }
+  .love .guide-zoom-nav:disabled { opacity: .35; cursor: not-allowed; }
+  .love .guide-zoom-position { color: #e6c77d; font-size: 12px; font-weight: 850; letter-spacing: .06em; }
+  .love .guide-zoom-hint { max-width: 34ch; }
+  .love .brand-mark > span,
+  .love .player-avatar,
+  .love .hidden-card,
+  .love .elimination-symbol,
+  .love .guide-zoom-close {
+    display: grid;
+    place-items: center;
+    line-height: 1;
+    text-align: center;
+  }
+  @media(max-width:440px) {
+    .love .guide-zoom-stage { grid-template-columns: 36px minmax(0,1fr) 36px; gap: 5px; }
+    .love .guide-zoom-nav { width: 36px; height: 44px; }
+    .love .guide-zoom-card { min-height: min(390px, 58dvh); height: min(62dvh, 500px); padding: 18px; }
+  }
 
  
 
