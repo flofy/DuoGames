@@ -151,6 +151,9 @@
 
   function finishBotReading() {
     botReadingTimer = undefined;
+    clearTimeout(toastTimer);
+    toastTimer = undefined;
+    toast = null;
     botReading = null;
     botReadingRunning = false;
     botReadingRemaining = TURN_DURATION_MS;
@@ -176,6 +179,9 @@
   function advanceAfterBot() {
     clearTimeout(botReadingTimer);
     botReadingTimer = undefined;
+    clearTimeout(toastTimer);
+    toastTimer = undefined;
+    toast = null;
     botReading = null;
     botReadingRunning = false;
     botReadingRemaining = TURN_DURATION_MS;
