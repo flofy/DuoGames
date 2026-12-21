@@ -68,20 +68,15 @@ function finish(game) {
   const contenders = alive.length ? alive : game.players.map((_, index) => index);
   const best = Math.max(...contenders.map((index) => game.players[index].hand[0]?.value ?? 0));
   const cardTied = contenders.filter((index) => (game.players[index].hand[0]?.value ?? 0) === best);
-  const playedValue = (index) => game.events.reduce((total, event) =>
-    total + (event.actor === index && event.card ? CARD_INFO[event.card]?.value ?? 0 : 0), 0);
-  const bestPlayedValue = Math.max(...cardTied.map(playedValue));
-  // Love Letter awards a shared victory when both the final card and played-card
-  // totals are tied. Do not invent an additional tie-break.
-  const winners = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
+  // A tie on the strongest card is a shared victory: every tied player
+  // receives one token. The cards played during the round do not break ties.
+  const winners = cardTied;
   winners.forEach((index) => game.players[index].tokens++);
   const reason = alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
       ? cardTied.length > 1
-        ? winners.length > 1
-          ? 'La pioche est épuisée. Plusieurs joueurs ont la carte la plus forte (' + best + ') et totalisent la même valeur de cartes jouées : ils remportent la manche ensemble.'
-          : 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées.'
+        ? 'La pioche est épuisée. Plusieurs joueurs partagent la carte la plus forte (' + best + ') : chacun reçoit un jeton.'
         : 'La pioche est épuisée : ' + game.players[winners[0]].name + ' détient la carte la plus forte : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ').'
       : 'La manche est terminée.';
   game.result = { winners, value: best, reason };
