@@ -1337,4 +1337,26 @@
     }
   }
 
+
+  /* Improve small-screen readability without changing the game layout. */
+  .love .player-info strong { color:#fff2d5; font-size:13px; }
+  .love .player-info small { color:#d5ddc8; font-size:11px; line-height:1.35; }
+  .love .known-card { color:#e4e9d8; font-size:11px; }
+  .love .token-count { color:#f5e8c8; font-size:13px; }
+  .love .section-heading .eyebrow { color:#e4cf91; }
+  .love .hand-count { font-size:12px; }
+  .love .target-hint,.love .guess-picker { color:#f0e5c7; font-size:12px; line-height:1.4; }
+  .love .event-toast p { color:#fff4dc; font-size:14px; line-height:1.45; }
+  .love .turn-clock-heading strong { color:#fff0cc; font-size:12px; }
+  .love .turn-clock-heading small { color:#e1e6d6; font-size:11px; }
+  .love .player-entry.target-choice,
+  .love .player-entry.target-selected { border-width:2px; }
+  @media(max-width:600px) {
+    .love.targeting .player-info strong { font-size:12px; }
+    .love.targeting .player-info small { font-size:10px; }
+    .love.targeting .token-count { font-size:12px; }
+    .love .player-turn-clock .turn-clock-heading strong { font-size:11px; }
+    .love .player-turn-clock .turn-clock-heading small { font-size:10px; }
+  }
+
 </style>
