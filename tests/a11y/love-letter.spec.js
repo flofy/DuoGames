@@ -137,6 +137,7 @@ test.describe('Game accessibility and navigation', () => {
     await actionToast.evaluate(async (element) => {
       await Promise.all(element.getAnimations().map((animation) => animation.finished));
     });
+    expect(await actionToast.evaluate((element) => element.parentElement === document.body)).toBe(true);
 
     // The notification must never sit underneath the fixed burger control.
     const toastBounds = await actionToast.boundingBox();
