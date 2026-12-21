@@ -7,7 +7,8 @@ async function openCardGuide(page) {
   await page.getByRole('button', { name: /Multi/ }).click();
   await page.getByRole('button', { name: /Love Letter/ }).click();
   await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
-  await page.getByRole('button', { name: 'Aide & cartes' }).click();
+  await page.locator('body > .burger').click();
+  await page.getByRole('button', { name: 'Règles' }).click();
   await expect(page.getByRole('dialog', { name: /Les cartes & leurs secrets/ })).toBeVisible();
 }
 
@@ -231,9 +232,8 @@ test.describe('Game accessibility and navigation', () => {
   test('card guide remains accessible on a narrow mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await openCardGuide(page);
-    const guideButton = page.getByRole('button', { name: 'Aide & cartes' });
-    await expect(guideButton).toBeVisible();
-    await expect(guideButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('body > .burger')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /Les cartes & leurs secrets/ })).toBeVisible();
     await expect(page.locator('.guide-card')).toHaveCount(8);
     await page.locator('.guide-card').first().click();
     await expect(page.locator('.guide-zoom')).toBeVisible();
