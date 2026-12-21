@@ -63,7 +63,7 @@ export const autoTarget = (game, cardType, actor = game.current) => {
   const choices = legalTargets(game, actor, cardType === 'prince');
   return choices.length === 1 ? choices[0] : null;
 };
-function finish(game, reasonOverride = null) {
+function finish(game) {
   const alive = activePlayers(game);
   const contenders = alive.length ? alive : game.players.map((_, index) => index);
   const best = Math.max(...contenders.map((index) => game.players[index].hand[0]?.value ?? 0));
@@ -75,9 +75,7 @@ function finish(game, reasonOverride = null) {
   // totals are tied. Do not invent an additional tie-break.
   const winners = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
   winners.forEach((index) => game.players[index].tokens++);
-  const reason = reasonOverride
-    ? winners.length > 1 ? 'Tous les joueurs humains ont été éliminés. Les joueurs encore en lice sont ex æquo et remportent la manche ensemble.' : reasonOverride
-    : (alive.length === 1
+  const reason = alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
       ? cardTied.length > 1
@@ -85,7 +83,7 @@ function finish(game, reasonOverride = null) {
           ? 'La pioche est épuisée. Plusieurs joueurs ont la carte la plus forte (' + best + ') et totalisent la même valeur de cartes jouées : ils remportent la manche ensemble.'
           : 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées.'
         : 'La pioche est épuisée : ' + game.players[winners[0]].name + ' détient la carte la plus forte : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ').'
-      : 'La manche est résolue après l’élimination de tous les joueurs humains.');
+      : 'La manche est terminée.';
   game.result = { winners, value: best, reason };
   game.phase = 'finished';
   game.log = winners.map((index) => game.players[index].name).join(' & ') + (winners.length > 1 ? ' remportent la manche !' : ' remporte la manche !');
@@ -113,13 +111,6 @@ function eliminate(game, index, message) {
 }
 function next(game) {
   const alive = activePlayers(game);
-  const hasHumanPlayers = game.players.some((player) => player.type === 'human');
-  const humanStillInRound = alive.some((index) => game.players[index].type === 'human');
-  // In a solo game, don't make the player watch bots finish a round after their elimination.
-  if (hasHumanPlayers && !humanStillInRound) {
-    game.log = 'Tous les joueurs humains sont éliminés. La manche est résolue.';
-    return finish(game, 'Tous les joueurs humains ont été éliminés. La manche revient au meilleur joueur encore en lice selon sa carte.');
-  }
   if (alive.length <= 1 || !game.deck.length) return finish(game);
   do {
     game.current = (game.current + 1) % game.players.length;
