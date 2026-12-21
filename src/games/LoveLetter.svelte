@@ -206,6 +206,9 @@
   function restart() {
     clearTimeout(timer);
     clearTurnClock();
+    clearTimeout(botReadingTimer);
+    botReading = null;
+    botReadingRunning = false;
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
@@ -715,9 +718,9 @@
     </div>
   {/if}
   {#if zoomedPlayedCard}
-    <div class="guide-zoom-backdrop played-card-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedPlayedCard = null; }}>
+    <div class="guide-zoom-backdrop played-card-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) { zoomedPlayedCard = null; resumeBotReading(); } }}>
       <dialog open class="guide-zoom played-card-zoom" aria-modal="true" aria-label="Carte jouée par {zoomedPlayedCard.player}">
-        <button class="guide-zoom-close" onclick={() => zoomedPlayedCard = null} aria-label="Fermer la carte agrandie">×</button>
+        <button class="guide-zoom-close" onclick={() => { zoomedPlayedCard = null; resumeBotReading(); }} aria-label="Fermer la carte agrandie">×</button>
         <LoveLetterCard type={zoomedPlayedCard.type} variant="zoom" />
         <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à la partie</span>
       </dialog>
