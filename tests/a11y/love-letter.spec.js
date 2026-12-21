@@ -47,6 +47,9 @@ test.describe('Game accessibility and navigation', () => {
   });
 
   test('starts a fresh 30-second clock for the next human player', async ({ page }) => {
+    // A deterministic deal gives the first player a Priest, avoiding random
+    // eliminations that could legitimately end the round before player two.
+    await page.addInitScript(() => { Math.random = () => 0.42; });
     await page.goto('/');
     await expect(page.locator('.splash')).toBeHidden();
     await page.getByRole('button', { name: /Multi/ }).click();
