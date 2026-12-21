@@ -254,13 +254,35 @@ test.describe('Game accessibility and navigation', () => {
       element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 190, clientY: 404, button: 0 }));
     });
     await expect(zoomPosition).toHaveText('Carte 3 sur 8');
+    await zoomStage.evaluate((element) => {
+      element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: 250, clientY: 400, button: 0 }));
+      element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: 247, clientY: 320, button: 0 }));
+    });
+    await expect(zoomPosition).toHaveText('Carte 3 sur 8');
+    await zoomStage.evaluate((element) => {
+      element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: 260, clientY: 400, button: 0 }));
+      element.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: 180, clientY: 400, button: 0 }));
+    });
+    await expect(zoomPosition).toHaveText('Carte 3 sur 8');
+    await page.keyboard.press('ArrowLeft');
+    await expect(zoomPosition).toHaveText('Carte 2 sur 8');
+    await page.keyboard.press('ArrowLeft');
+    await expect(zoomPosition).toHaveText('Carte 1 sur 8');
+    await expect(previousCard).toBeDisabled();
+    for (let index = 1; index < 8; index += 1) await nextCard.click();
+    await expect(zoomPosition).toHaveText('Carte 8 sur 8');
+    await expect(nextCard).toBeDisabled();
+    await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
+    await page.locator('.guide-card').first().click();
+    await expect(zoomPosition).toHaveText('Carte 1 sur 8');
     await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
     await expect(page.locator('.guide-zoom')).toBeHidden();
     await expect(page.locator('.guide-dialog')).toBeVisible();
     await page.locator('.guide-card').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.guide-zoom')).toBeHidden();
-    await page.keyboard.press('Escape');
+    await page.locator('body > .burger').click();
+    await page.getByRole('button', { name: 'Règles' }).click();
     await expect(page.locator('.guide-dialog')).toBeHidden();
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
