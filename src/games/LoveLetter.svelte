@@ -5,7 +5,7 @@
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
   import Burger from '../lib/Burger.svelte';
-  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget } from '../lib/loveLetter.js';
+  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, activePlayers } from '../lib/loveLetter.js';
 
   let { mode = '1p', onexit = () => {} } = $props();
   let playerCount = $state(3);
@@ -432,7 +432,19 @@
           <div class="result-art"><LoveLetterArt type={winnerCard ?? 'princess'} /></div>
           <span class="eyebrow">UNE LETTRE A TROUVÉ SON DESTINATAIRE</span>
           <h2 id="round-result-title">{game.result.winners.map((index) => game.players[index].name).join(' & ')} remporte{game.result.winners.length > 1 ? 'nt' : ''} la manche</h2>
-          <p class="result-reason">{game.result.reason}</p><p>La carte la plus précieuse était le {name(winnerCard)} (valeur {game.result.value}).</p>
+          <p class="result-reason">{game.result.reason}</p>
+          <section class="final-hands" aria-label="Cartes des joueurs encore en lice">
+            <h3>Dernières cartes en main</h3>
+            <div class="final-hands-grid">
+              {#each activePlayers(game) as index}
+                <div class="final-hand" class:final-winner={game.result.winners.includes(index)}>
+                  <div class="final-hand-player"><strong>{game.players[index].name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}</div>
+                  <LoveLetterCard type={game.players[index].hand[0]?.type ?? winnerCard} variant="compact" />
+                </div>
+              {/each}
+            </div>
+          </section>
+          <p class="result-card-note">Carte la plus forte : {name(winnerCard)} · valeur {game.result.value}</p>
           <div class="scores">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</div>
           {#if matchWinner}<div class="match-winner">✿ {matchWinner.name} remporte la partie !</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
           <button class="text-button" onclick={restart}>Reconfigurer la partie</button>
@@ -1122,4 +1134,15 @@
     .love .player-card .known-card { grid-column:2/5; grid-row:2; }
   }
   @media(prefers-reduced-motion:reduce) { .love .action-spotlight,.love .spotlight-card { animation:none!important; } }
+  .love .final-hands { display:grid; gap:9px; margin:14px 0 8px; text-align:left; }
+  .love .final-hands h3 { margin:0; color:#e6c77d; font:600 15px/1.3 Georgia,serif; }
+  .love .final-hands-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:8px; }
+  .love .final-hand { min-width:0; display:grid; gap:6px; padding:8px; background:rgba(255,255,255,.045); border-bottom:1px solid rgba(226,199,127,.2); }
+  .love .final-hand.final-winner { background:rgba(226,199,127,.09); border-bottom-color:#e6c77d; }
+  .love .final-hand-player { display:grid; gap:2px; min-width:0; }
+  .love .final-hand-player strong { overflow:hidden; color:#f1e7c9; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+  .love .final-hand-player span { color:#e6c77d; font-size:9px; font-weight:800; }
+  .love .final-hand :global(.ll-card.compact) { min-height:84px; }
+  .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
+  @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
