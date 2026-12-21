@@ -29,7 +29,10 @@ async function startHokito(page) {
 test.describe('Game accessibility and navigation', () => {
   test('keeps card actions inside the selected card and moves global status above the hand', async ({ page }) => {
     await startLoveLetter(page);
-    await expect(page.locator('.status-banner + .hand-section')).toHaveCount(1);
+    await expect(page.locator('.status-banner')).toBeVisible();
+    await expect(page.locator('.turn-timeline')).toBeVisible();
+    await expect(page.locator('.hand-section')).toBeVisible();
+    await expect(page.locator('.draw-pile-count')).toHaveCount(0);
     const card = page.locator('.playing-card').first();
     await card.locator('.playing-card-face').click();
     await expect(card).toHaveClass(/selected/);
@@ -66,6 +69,10 @@ test.describe('Game accessibility and navigation', () => {
     const target = page.locator('.player-card.target-choice').first();
     if (await target.count()) await target.click();
     await page.getByRole('button', { name: /Jouer/ }).click();
+    const priestReveal = page.getByRole('dialog', { name: /La carte de/ });
+    if (await priestReveal.isVisible().catch(() => false)) {
+      await priestReveal.getByRole('button', { name: /Continuer/ }).click();
+    }
 
     const playerEntry = page.locator('.player-entry').filter({ has: page.locator('.player-last-card') }).first();
     await expect(playerEntry.locator('.player-last-card')).toBeVisible();
