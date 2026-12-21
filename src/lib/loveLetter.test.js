@@ -74,6 +74,45 @@ describe('Héritière et comportement des bots', () => {
   });
 });
 
+describe('Départage de la manche', () => {
+  it('désigne un seul gagnant en départageant les cartes de même valeur par les cartes jouées', () => {
+    const game = createGame({ playerCount: 3 }, rng);
+    game.players[0].hand = [{ id: 'king-a', type: 'king', value: 6 }];
+    game.players[1].hand = [{ id: 'king-b', type: 'king', value: 6 }];
+    game.players[2].alive = false;
+    game.events = [
+      { id: 1, kind: 'play', actor: 0, card: 'guard' },
+      { id: 2, kind: 'play', actor: 1, card: 'priest' }
+    ];
+    game.deck = [];
+    game.phase = 'draw';
+
+    drawForTurn(game);
+
+    expect(game.result.winners).toEqual([1]);
+    expect(game.players.map((player) => player.tokens)).toEqual([0, 1, 0]);
+    expect(game.result.reason).toContain('plus grande valeur de cartes jouées');
+  });
+
+  it('garde un seul gagnant lorsque le second départage est lui aussi à égalité', () => {
+    const game = createGame({ playerCount: 3 }, rng);
+    game.players[0].hand = [{ id: 'king-a', type: 'king', value: 6 }];
+    game.players[1].hand = [{ id: 'king-b', type: 'king', value: 6 }];
+    game.players[2].alive = false;
+    game.events = [
+      { id: 1, kind: 'play', actor: 0, card: 'priest' },
+      { id: 2, kind: 'play', actor: 1, card: 'priest' }
+    ];
+    game.deck = [];
+    game.phase = 'draw';
+
+    drawForTurn(game);
+
+    expect(game.result.winners).toEqual([0]);
+    expect(game.players.map((player) => player.tokens)).toEqual([1, 0, 0]);
+  });
+});
+
 describe('Explication de fin de manche', () => {
   it('explains that the last player standing wins', () => {
     const game = createGame({ playerCount: 2 }, rng);
