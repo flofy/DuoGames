@@ -241,7 +241,7 @@
         schedule();
       }, 2600);
     } else {
-      scheduleAfterAction(actorType);
+      scheduleAfterAction();
     }
   }
 
@@ -292,7 +292,7 @@
 
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
 
-  function scheduleAfterAction(actorType) {
+  function scheduleAfterAction() {
     clearTimeout(timer);
     clearTimeout(transitionTimer);
     clearTurnClock();
