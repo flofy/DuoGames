@@ -69,7 +69,9 @@ function finish(game, reasonOverride = null) {
   // totals are tied. Do not invent an additional tie-break.
   const winners = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
   winners.forEach((index) => game.players[index].tokens++);
-  const reason = reasonOverride ?? (alive.length === 1
+  const reason = reasonOverride
+    ? winners.length > 1 ? 'Tous les joueurs humains ont été éliminés. Les joueurs encore en lice sont ex æquo et remportent la manche ensemble.' : reasonOverride
+    : (alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
       ? cardTied.length > 1
@@ -80,7 +82,7 @@ function finish(game, reasonOverride = null) {
       : 'La manche est résolue après l’élimination de tous les joueurs humains.');
   game.result = { winners, value: best, reason };
   game.phase = 'finished';
-  game.log = winners.map((index) => game.players[index].name).join(' & ') + ' remporte la manche !';
+  game.log = winners.map((index) => game.players[index].name).join(' & ') + (winners.length > 1 ? ' remportent la manche !' : ' remporte la manche !');
   addEvent(game, { kind: 'victory', actor: null, target: null, card: null, message: game.log });
   return game;
 }
