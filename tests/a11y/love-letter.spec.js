@@ -22,7 +22,7 @@ async function startLoveLetter(page) {
 test.describe('Love Letter accessibility', () => {
   test('shows the complete last played card inside its player panel', async ({ page }) => {
     await startLoveLetter(page);
-    await page.locator('.playing-card').first().click();
+    await page.locator('.playing-card:not(:disabled)').first().click();
     const target = page.locator('.player-card.target-choice').first();
     if (await target.count()) await target.click();
     await page.getByRole('button', { name: /Jouer/ }).click();
