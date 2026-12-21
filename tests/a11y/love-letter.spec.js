@@ -34,14 +34,16 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.hand-section')).toBeVisible();
     await expect(page.locator('.draw-pile-count')).toHaveCount(0);
     const card = page.locator('.playing-card').first();
+    await expect(page.locator('.turn-clock')).toBeVisible();
     await card.locator('.playing-card-face').click();
     await expect(card).toHaveClass(/selected/);
+    await expect(page.locator('.turn-clock')).toHaveClass(/paused/);
     await expect(card.locator('.action-panel')).toBeVisible();
     await expect(card.getByRole('button', { name: /Jouer cette carte/ })).toBeVisible();
     await expect(page.locator('.hand-section > .action-panel')).toHaveCount(0);
   });
 
-  test('lets the next human player skip the 30-second handoff', async ({ page }) => {
+  test('starts a fresh 30-second clock for the next human player', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.splash')).toBeHidden();
     await page.getByRole('button', { name: /Multi/ }).click();
@@ -60,11 +62,8 @@ test.describe('Game accessibility and navigation', () => {
       await priestReveal.getByRole('button', { name: /Continuer/ }).click();
     }
 
-    const handoff = page.getByRole('button', { name: /Passer au tour de Joueur 2/ });
-    await expect(handoff).toBeVisible();
-    await expect(handoff.locator('.turn-progress-fill')).toBeVisible();
-    await handoff.click();
-    await expect(page.locator('.turn-transition')).toHaveCount(0);
+    await expect(page.locator('.turn-clock')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
     await expect(page.locator('.hand-section')).toBeVisible();
   });
 
