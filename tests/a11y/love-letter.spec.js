@@ -43,7 +43,6 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.splash')).toBeHidden();
     await page.getByRole('button', { name: /Multi/ }).click();
     await page.getByRole('button', { name: /Love Letter/ }).click();
-    await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
     await page.locator('.choice-row:not(.humans) button').first().click();
     await page.locator('.choice-row.humans button').nth(1).click();
     await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
