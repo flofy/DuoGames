@@ -65,9 +65,13 @@ function finish(game, reasonOverride = null) {
   const playedValue = (index) => game.events.reduce((total, event) =>
     total + (event.actor === index && event.card ? CARD_INFO[event.card]?.value ?? 0 : 0), 0);
   const bestPlayedValue = Math.max(...cardTied.map(playedValue));
+  const playedTied = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
+  const lastPlayedEvent = (index) => game.events.reduce((latest, event) =>
+    event.actor === index && event.card ? Math.max(latest, event.id) : latest, -1);
   // Love Letter breaks a hand-card tie with the total value of cards played.
-  // If that is still tied, use the fixed seat order so one round has one winner.
-  const winners = [cardTied.find((index) => playedValue(index) === bestPlayedValue)];
+  // A final last-played tie-break keeps the result unique without favoring a fixed seat.
+  const winners = [playedTied.reduce((best, index) =>
+    lastPlayedEvent(index) > lastPlayedEvent(best) ? index : best, playedTied[0])];
   winners.forEach((index) => game.players[index].tokens++);
   const reason = reasonOverride ?? (alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
