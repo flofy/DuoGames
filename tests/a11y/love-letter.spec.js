@@ -134,6 +134,9 @@ test.describe('Game accessibility and navigation', () => {
     await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
     const actionToast = page.locator('.event-toast');
     await expect(actionToast).toBeVisible();
+    await actionToast.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
+    });
 
     // The notification must never sit underneath the fixed burger control.
     const toastBounds = await actionToast.boundingBox();
