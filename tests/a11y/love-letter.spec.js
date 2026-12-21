@@ -46,8 +46,10 @@ test.describe('Love Letter accessibility', () => {
     await burger.click();
     await expect(page.getByRole('button', { name: 'Retour au menu' })).toBeVisible();
     await page.getByRole('button', { name: 'Retour au menu' }).click();
-    await expect(page.locator('.setup-shell')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Jeux à deux' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Love Letter/ })).toBeVisible();
   });
+
   test('card guide has no WCAG 2 A/AA axe violations on desktop', async ({ page }) => {
     await openCardGuide(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
