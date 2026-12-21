@@ -152,8 +152,12 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
     game.players[target].knownBy = actorIndex;
     game.log = actor.name + ' observe secrètement la main de ' + targetName + '.';
   } else if (card.type === 'baron' && target !== null) {
-    const ownValue = actor.hand[0]?.value ?? 0;
-    const targetValue = game.players[target].hand[0]?.value ?? 0;
+    const ownCard = actor.hand[0];
+    const targetCard = game.players[target].hand[0];
+    // Card identity is canonical: never let a missing/stale instance value
+    // make the Héritière lose a Baron duel.
+    const ownValue = CARD_INFO[ownCard?.type]?.value ?? ownCard?.value ?? 0;
+    const targetValue = CARD_INFO[targetCard?.type]?.value ?? targetCard?.value ?? 0;
     if (ownValue < targetValue) eliminate(game, actorIndex, (actor.name === 'Toi' ? 'Tu perds' : actor.name + ' perd') + ' le duel contre ' + targetName + (actor.name === 'Toi' ? ' et tu es éliminé.' : ' et est éliminé.'));
     else if (targetValue < ownValue) eliminate(game, target, (targetName === 'Toi' ? 'Tu perds' : targetName + ' perd') + ' le duel contre ' + actor.name + (targetName === 'Toi' ? ' et tu es éliminé.' : ' et est éliminé.'));
     else game.log = actor.name + ' et ' + targetName + ' font égalité au duel.';
