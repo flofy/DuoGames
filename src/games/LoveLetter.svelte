@@ -834,6 +834,7 @@
     color: #eee3c5;
   }
   .love .status-banner small { color: #b2bea4; }
+  .love .status-banner .draw-pile-count small { margin-left: 0; color: #315d42; }
   .love .player-card {
     border-color: rgba(218,194,133,.22);
     background: linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));
