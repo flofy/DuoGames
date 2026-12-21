@@ -4,7 +4,7 @@
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
   import Burger from '../lib/Burger.svelte';
-  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, tokensToWin, initialDrawPileSize } from '../lib/loveLetter.js';
+  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, tokensToWin, initialDrawPileSize, eliminationTitle } from '../lib/loveLetter.js';
 
   let { mode = '1p', onexit = () => {} } = $props();
   let playerCount = $state(3);
@@ -543,7 +543,7 @@
         <dialog open class="elimination-dialog" role="alertdialog" aria-modal="true" aria-labelledby="elimination-title" aria-describedby="elimination-description">
           <span class="elimination-symbol">×</span>
           <span class="eyebrow">FIN DE TON AVENTURE DANS CETTE MANCHE</span>
-          <h2 id="elimination-title">{eliminationNotice.player} est éliminé·e</h2>
+          <h2 id="elimination-title">{eliminationTitle(eliminationNotice.player)}</h2>
           <p id="elimination-description">{eliminationNotice.message}</p>
           {#if eliminationNotice.card}
             <div class="elimination-card"><LoveLetterCard type={eliminationNotice.card} variant="compact" /></div>
@@ -596,7 +596,7 @@
             <div class="final-hands-grid">
               {#each game.players as player, index}
                 <div class="final-hand" class:final-winner={game.result.winners.includes(index)}>
-                  <div class="final-hand-player"><strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else if !player.alive}<span>Éliminé·e</span>{:else}<span>En lice</span>{/if}</div>
+                  <div class="final-hand-player">{#if !player.alive}<strong>{eliminationTitle(player.name)}</strong>{:else}<strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}{/if}</div>
                   {#if player.alive && player.hand[0]}
                     <small class="final-card-label">Carte finale</small>
                     <LoveLetterCard type={player.hand[0].type} variant="compact" />
