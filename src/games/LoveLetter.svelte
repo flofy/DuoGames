@@ -1177,17 +1177,17 @@
     .love .player-card .known-card { grid-column:2/5; grid-row:2; }
   }
   .love .final-hands { display:grid; gap:9px; margin:14px 0 8px; text-align:left; }
-  .love .final-hands h3 { margin:0; color:#e6c77d; font:600 15px/1.3 Georgia,serif; }
+  .love .final-hands h3 { margin:0; color:#294c38; font:600 15px/1.3 Georgia,serif; }
   .love .final-hands-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:8px; }
   .love .final-hand { min-width:0; display:grid; gap:6px; padding:8px; background:rgba(255,255,255,.045); border-bottom:1px solid rgba(226,199,127,.2); }
   .love .final-hand.final-winner { background:rgba(226,199,127,.09); border-bottom-color:#e6c77d; }
   .love .final-hand-player { display:grid; gap:2px; min-width:0; }
-  .love .final-hand-player strong { overflow:hidden; color:#f1e7c9; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
-  .love .final-hand-player span { color:#e6c77d; font-size:9px; font-weight:800; }
+  .love .final-hand-player strong { overflow:hidden; color:#36533e; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+  .love .final-hand-player span { color:#80683b; font-size:9px; font-weight:800; }
   .love .final-hand :global(.ll-card.compact) { min-height:84px; }
   .love .final-hand-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; align-items:start; }
   .love .final-hand-card { display:grid; gap:5px; min-width:0; }
-  .love .final-hand-card>small { color:#b9c7a8; font-size:8px; font-weight:800; line-height:1.25; }
+  .love .final-hand-card>small { color:#687b68; font-size:8px; font-weight:800; line-height:1.25; }
   .love .final-hand-card :global(.ll-card.compact) { min-height:78px; }
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
   @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:1fr; } .love .final-hand-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
