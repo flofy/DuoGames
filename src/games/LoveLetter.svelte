@@ -197,15 +197,7 @@
         schedule();
       }, 2600);
     } else {
-      clearTimeout(timer);
-      clearTimeout(transitionTimer);
-      if (!game.result && !matchWinner && actorType === 'human' && game.players[game.current]?.type === 'human' && !reducedMotion) {
-        turnTransition = { player: game.players[game.current].name };
-        transitionTimer = setTimeout(schedule, TURN_HANDOFF_MS);
-      } else {
-        turnTransition = null;
-        timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
-      }
+      scheduleAfterAction(actorType);
     }
   }
 
@@ -249,10 +241,22 @@
 
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
 
+  function scheduleAfterAction(actorType) {
+    clearTimeout(timer);
+    clearTimeout(transitionTimer);
+    if (!game?.result && !matchWinner && actorType === 'human' && game.players[game.current]?.type === 'human' && !reducedMotion) {
+      turnTransition = { player: game.players[game.current].name };
+      transitionTimer = setTimeout(schedule, TURN_HANDOFF_MS);
+    } else {
+      turnTransition = null;
+      timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
+    }
+  }
+
   function closePriestReveal() {
     clearTimeout(revealTimer);
     priestReveal = null;
-    schedule();
+    scheduleAfterAction('human');
   }
 
   function handleOverlayKeydown(event) {
