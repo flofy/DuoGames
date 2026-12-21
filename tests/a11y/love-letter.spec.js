@@ -112,6 +112,7 @@ test.describe('Game accessibility and navigation', () => {
 
     await botClock.getByRole('button', { name: /Tour suivant/ }).click();
     await expect(page.locator('.bot-reading-clock')).toHaveCount(0);
+    await expect(page.locator('.event-toast')).toHaveCount(0);
   });
 
   test('shows the complete last played card inside its player panel', async ({ page }) => {
