@@ -808,6 +808,8 @@
   .player-entry.active .player-turn-order{background:#e6c77d;color:#183b2b}
   .player-entry .player-card{padding-left:28px;border:0!important;box-shadow:none!important;background:transparent!important}
   .player-entry.active .player-card{border:0!important;box-shadow:none!important;background:transparent!important}
+  .player-entry .player-card.target-choice{background:rgba(15,48,35,.96)!important}
+  .player-entry .player-card.target-selected{background:linear-gradient(145deg,#345b42,#1a3e2e)!important}
   .player-turn-clock{margin:0 7px 7px;padding:7px 2px 6px;border-bottom:0}
   .player-turn-clock .turn-clock-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
   .player-turn-clock .turn-clock-heading strong{font-size:9px}
