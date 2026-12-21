@@ -307,7 +307,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions"><button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><button class="reset-button" onclick={restart} aria-label="Retour à la configuration">↺</button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
+      <div class="top-actions"><button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
     </header>
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
@@ -344,30 +344,17 @@
           {/if}
         </button>
         {#if playerLastCards[index]}
-          <button type="button" class="player-last-card" aria-label="Voir la dernière carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
-            <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
-          </button>
+          <div class="player-last-card-wrap">
+            <span class="player-last-card-label">Dernière carte jouée</span>
+            <button type="button" class="player-last-card" aria-label="Voir la dernière carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
+              <LoveLetterCard type={playerLastCards[index].card} variant="gallery" />
+            </button>
+          </div>
         {/if}
         </div>
       {/each}
     </div>
 
-    {#if lastPlayed}
-      {#key lastPlayed.id}
-      <section class="action-spotlight" class:spotlight-danger={lastPlayed.kind === 'elimination'} class:spotlight-protection={lastPlayed.kind === 'protection'} aria-live="polite">
-        <div class="spotlight-card"><LoveLetterCard type={lastPlayed.card} variant="spotlight" /></div>
-        <div class="spotlight-copy">
-          <span class="eyebrow">DERNIÈRE ACTION · {CARD_INFO[lastPlayed.card].name.toUpperCase()}</span>
-          <h2>{game.players[lastPlayed.actor]?.name ?? 'La cour'} a joué</h2>
-          <p>{lastPlayed.message}</p>
-          {#if lastPlayed.target !== null && lastPlayed.target !== undefined}
-            <span class="spotlight-target">Cible · {game.players[lastPlayed.target]?.name}</span>
-          {/if}
-        </div>
-        <span class="spotlight-spark">✧</span>
-      </section>
-      {/key}
-    {/if}
 
 
 
@@ -631,22 +618,17 @@
   @keyframes pulse{50%{box-shadow:0 0 0 7px #d5a95e12}}@keyframes turn{to{transform:rotate(360deg)}}
   @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
   @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
-  .player-entry{display:grid;grid-template-columns:minmax(0,1fr) 56px;align-items:stretch;gap:5px;min-width:0}
-  .player-last-card{display:grid;place-items:center;min-width:0;padding:0;border:1px solid rgba(226,199,127,.38);border-radius:9px;background:#173d2e;cursor:zoom-in;transition:transform .15s,border-color .15s}
-  .player-last-card:active{transform:scale(.96)}
-  .player-last-card:focus-visible{outline:3px solid #e6c77d;outline-offset:2px}
-  .player-last-card :global(.ll-card.compact){display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;width:100%;min-height:0;height:100%;padding:3px;border:0;border-radius:8px;background:transparent;box-shadow:none}
-  .player-last-card :global(.ll-card.compact .portrait){width:100%;height:auto;min-height:0;aspect-ratio:1.15;flex:none}
-  .player-last-card :global(.ll-card.compact .name-ribbon){min-height:0;padding:3px 1px;font-size:7px;line-height:1.1;white-space:normal}
-  .love .action-spotlight{grid-template-columns:58px minmax(0,1fr);gap:10px;margin:8px 0 12px;padding:9px 12px;border-radius:14px}
-  .love .spotlight-card{min-height:0;padding:2px}
-  .love .spotlight-card :global(.ll-card){max-height:78px}
-  .love .spotlight-copy{gap:3px}
-  .love .spotlight-copy h2{font-size:15px}
-  .love .spotlight-copy p{font-size:10px;line-height:1.35}
-  .love .spotlight-spark{display:none}
+  .player-entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;min-width:0}
+  .player-last-card-wrap{display:grid;justify-items:center;gap:5px;min-width:0;padding:8px 7px;border-top:1px solid rgba(226,199,127,.2);background:rgba(255,255,255,.025)}
+  .player-last-card-label{color:#d8c58e;font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .player-last-card{display:block;width:min(100%,170px);min-width:0;padding:0;border:0;border-radius:9px;background:transparent;cursor:zoom-in;transition:transform .15s}
+  .player-last-card:active{transform:scale(.97)}
+  .player-last-card:focus-visible{outline:3px solid #e6c77d;outline-offset:3px}
+  .player-last-card :global(.ll-card.gallery){width:100%;max-height:none;aspect-ratio:.72}
+  .player-last-card :global(.ll-card.gallery .power-panel){min-height:70px}
+  .player-last-card :global(.ll-card.gallery .power-panel p){font-size:clamp(9px,1.3vw,11px);line-height:1.3}
+  .player-last-card :global(.ll-card.gallery .name-ribbon){font-size:clamp(9px,1.2vw,12px)}
   .played-card-owner{color:#f2e7c8;font:500 14px Georgia,serif;text-align:center}
-  @media(max-width:440px){.player-entry{grid-template-columns:minmax(0,1fr) 48px;gap:4px}.love .action-spotlight{grid-template-columns:50px minmax(0,1fr);gap:8px;padding:8px 10px}.love .spotlight-card :global(.ll-card){max-height:68px}}
   @media(prefers-reduced-motion:reduce){.love *{animation:none!important;transition:none!important}}
 
   /* The hand should read as a distinct set of physical cards, not more app panels. */
@@ -906,13 +888,6 @@
 
   :global(body.love-letter-active){margin:0!important;padding:0!important;overflow:hidden!important;background:#0b211a!important;color:#eee8d5}
   :global(body.love-letter-active #app){width:100%;min-height:100dvh;margin:0;padding:0;background:#0b211a}
-  :global(body.love-letter-active .burger){
-    position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;right:max(10px,env(safe-area-inset-right))!important;left:auto!important;
-    z-index:3003!important;width:44px!important;height:44px!important;padding:0!important;
-    border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
-  }
-  :global(body.love-letter-active .burger i){width:23px!important;height:3px!important;background:#f2e7c8!important;border-radius:0!important}
-  :global(body.love-letter-active .burger:focus-visible){outline:2px solid #e3c77f!important;outline-offset:4px}
   .love .top-actions{display:flex;align-items:center;gap:8px;flex:none}
   .love .guide-button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;
@@ -920,11 +895,7 @@
     color:#fff8e8;font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap
   }
   .love .guide-button span{color:#f0d58f;font-size:18px}
-  .love .guide-button:focus-visible,.love .reset-button:focus-visible{outline:2px solid #e3c77f;outline-offset:3px}
-  .love .reset-button{
-    display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-bottom:1px solid rgba(227,199,127,.45);
-    border-radius:0;background:transparent;color:#e7d49b;font-size:23px;line-height:1
-  }
+  .love .guide-button:focus-visible{outline:2px solid #e3c77f;outline-offset:3px}
   @media(max-width:440px){
     .love .topbar{gap:7px;padding-bottom:8px}
     .love .brand-mark{gap:6px;min-width:0}
@@ -934,7 +905,6 @@
     .love .round-pill{padding:4px 8px;flex:none}
     .love .guide-button{gap:5px;min-height:44px;padding:7px 6px;font-size:12px}
     .love .guide-button span{font-size:14px}
-    .love .reset-button{width:30px;height:34px}
   }
   .love{box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;min-height:100dvh;margin:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:auto;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 0%,rgba(196,160,91,.13),transparent 42%),radial-gradient(ellipse at 12% 72%,rgba(45,99,64,.16),transparent 36%),linear-gradient(160deg,#102b21 0%,#0b211a 58%,#081a15 100%);color:#eee8d5}
   .love::before,.love::after{content:none;display:none}
@@ -965,7 +935,6 @@
     .love .top-actions{flex:0 0 auto;gap:6px;margin-left:auto;margin-right:56px}
     .love .guide-button{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0}
     .love .guide-button-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    .love .reset-button{display:none}
   }
   .love .guide-button:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
   .love dialog[open]{position:relative;inset:auto;margin:0;color:inherit}.love dialog.guide-zoom[open]{border:0;padding:0;background:transparent}
