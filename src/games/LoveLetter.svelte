@@ -199,7 +199,7 @@
     } else {
       clearTimeout(timer);
       clearTimeout(transitionTimer);
-      if (actorType === 'human' && game.players[game.current]?.type === 'human' && !reducedMotion) {
+      if (!game.result && !matchWinner && actorType === 'human' && game.players[game.current]?.type === 'human' && !reducedMotion) {
         turnTransition = { player: game.players[game.current].name };
         transitionTimer = setTimeout(schedule, TURN_HANDOFF_MS);
       } else {
