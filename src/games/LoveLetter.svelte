@@ -1368,4 +1368,33 @@
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
   @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:1fr; } .love .final-hand-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media(max-width:600px){.love.targeting .player-card{padding-left:28px}}
+
+  /* Keep the action overlay anchored to the exact rendered card bounds. */
+  .love .playing-card {
+    position: relative;
+    aspect-ratio: .69;
+    min-height: 0;
+    height: auto;
+  }
+  .love .playing-card-face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+  .love .playing-card :global(.ll-card.hand) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  @media (max-width: 600px) {
+    .love.targeting .playing-card {
+      aspect-ratio: auto;
+      height: clamp(185px, 28dvh, 220px);
+    }
+  }
+
 </style>
