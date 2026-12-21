@@ -27,9 +27,9 @@ async function startHokito(page) {
 }
 
 test.describe('Game accessibility and navigation', () => {
-  test('keeps card actions inside the selected card and moves global status above the hand', async ({ page }) => {
+  test('keeps card actions inside the selected card without redundant global panels', async ({ page }) => {
     await startLoveLetter(page);
-    await expect(page.locator('.status-banner')).toBeVisible();
+    await expect(page.locator('.status-banner, .bot-thinking, .chronicle')).toHaveCount(0);
     await expect(page.locator('.player-turn-order')).toHaveCount(3);
     await expect(page.locator('.player-entry.active .turn-clock')).toBeVisible();
     await expect(page.locator('.hand-section')).toBeVisible();
@@ -99,6 +99,10 @@ test.describe('Game accessibility and navigation', () => {
     const botClock = page.locator('.bot-reading-clock').first();
     await expect(botClock).toBeVisible({ timeout: 15000 });
     await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
+    const actionToast = page.locator('.event-toast');
+    await expect(actionToast).toBeVisible();
+    await page.waitForTimeout(2800);
+    await expect(actionToast).toBeVisible();
 
     const botEntry = page.locator('.player-entry').filter({ has: botClock });
     await botEntry.locator('.player-last-card').click();
