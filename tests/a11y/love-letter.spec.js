@@ -36,6 +36,8 @@ test.describe('Game accessibility and navigation', () => {
 
     const playerEntry = page.locator('.player-entry').filter({ has: page.locator('.player-last-card') }).first();
     await expect(playerEntry.locator('.player-last-card')).toBeVisible();
+    await expect(playerEntry.locator('.player-last-card-label')).toHaveCount(0);
+    await expect(playerEntry.getByRole('button', { name: /Voir la carte jouée par/ })).toBeVisible();
     await expect(playerEntry.locator('.ll-card.gallery .portrait')).toBeVisible();
     await expect(playerEntry.locator('.ll-card.gallery .name-ribbon')).toBeVisible();
     await expect(playerEntry.locator('.ll-card.gallery .power-panel')).toBeVisible();
