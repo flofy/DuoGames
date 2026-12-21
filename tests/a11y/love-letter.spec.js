@@ -54,6 +54,28 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.hand-section > .action-panel')).toHaveCount(0);
   });
 
+  test('highlights the full player tile when choosing a target', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.42; });
+    await startLoveLetter(page);
+
+    const cards = page.locator('.playing-card-face:not(:disabled)');
+    await cards.first().click();
+    if (!(await page.locator('.player-entry.target-choice').count())) {
+      await cards.nth(1).click();
+    }
+
+    const choices = page.locator('.player-entry.target-choice');
+    await expect(choices.first()).toBeVisible();
+    await expect(choices.first()).toHaveCSS('background-image', /linear-gradient/);
+    await expect(choices.first().locator('.player-card')).toHaveCSS('background-image', 'none');
+
+    await choices.first().click();
+    const selected = page.locator('.player-entry.target-selected');
+    await expect(selected).toBeVisible();
+    await expect(selected).toHaveCSS('background-image', /linear-gradient/);
+    await expect(selected.locator('.player-card')).toHaveCSS('background-image', 'none');
+  });
+
   test('starts a fresh 30-second clock for the next human player', async ({ page }) => {
     // A deterministic deal gives the first player a Priest, avoiding random
     // eliminations that could legitimately end the round before player two.
