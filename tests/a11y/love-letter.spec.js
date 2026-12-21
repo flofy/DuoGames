@@ -11,7 +11,43 @@ async function openCardGuide(page) {
   await expect(page.getByRole('dialog', { name: /Les cartes & leurs secrets/ })).toBeVisible();
 }
 
+async function startLoveLetter(page) {
+  await page.goto('/');
+  await expect(page.locator('.splash')).toBeHidden();
+  await page.getByRole('button', { name: /Multi/ }).click();
+  await page.getByRole('button', { name: /Love Letter/ }).click();
+  await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
+}
+
 test.describe('Love Letter accessibility', () => {
+  test('shows the complete last played card inside its player panel', async ({ page }) => {
+    await startLoveLetter(page);
+    await page.locator('.playing-card').first().click();
+    const target = page.locator('.player-card.target-choice').first();
+    if (await target.count()) await target.click();
+    await page.getByRole('button', { name: /Jouer/ }).click();
+
+    const playerEntry = page.locator('.player-entry').filter({ has: page.locator('.player-last-card') }).first();
+    await expect(playerEntry.locator('.player-last-card')).toBeVisible();
+    await expect(playerEntry.locator('.ll-card.gallery .portrait')).toBeVisible();
+    await expect(playerEntry.locator('.ll-card.gallery .name-ribbon')).toBeVisible();
+    await expect(playerEntry.locator('.ll-card.gallery .power-panel')).toBeVisible();
+
+    await playerEntry.locator('.player-last-card').click();
+    await expect(page.locator('.played-card-zoom .ll-card.zoom .power-panel')).toBeVisible();
+  });
+
+  test('keeps the shared burger style and uses it to return to the game menu', async ({ page }) => {
+    await startLoveLetter(page);
+    const burger = page.locator('body > .burger');
+    await expect(burger).toBeVisible();
+    await expect(burger).toHaveCSS('border-radius', '15px');
+
+    await burger.click();
+    await expect(page.getByRole('button', { name: 'Retour au menu' })).toBeVisible();
+    await page.getByRole('button', { name: 'Retour au menu' }).click();
+    await expect(page.locator('.setup-shell')).toBeVisible();
+  });
   test('card guide has no WCAG 2 A/AA axe violations on desktop', async ({ page }) => {
     await openCardGuide(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
