@@ -26,11 +26,15 @@
   let chronicleOpen = $state(false);
   let reducedMotion = $state(false);
   let seenEventId = 0;
+  const TURN_DURATION_MS = 30_000;
   let timer;
   let toastTimer;
   let transitionTimer;
-  let turnTransition = $state(null);
-  const TURN_HANDOFF_MS = 30_000;
+  let turnClockTimer;
+  let turnClockDeadline = 0;
+  let turnClockRemaining = TURN_DURATION_MS;
+  let turnClockRunning = $state(false);
+  let turnClockExpired = $state(false);
 
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
@@ -88,10 +92,51 @@
     return () => document.body.classList.remove('love-letter-active');
   });
 
+  function clearTurnClock() {
+    clearTimeout(turnClockTimer);
+    turnClockTimer = undefined;
+    turnClockDeadline = 0;
+    turnClockRemaining = TURN_DURATION_MS;
+    turnClockRunning = false;
+    turnClockExpired = false;
+  }
+
+  function expireTurnClock() {
+    turnClockTimer = undefined;
+    turnClockRemaining = 0;
+    turnClockRunning = false;
+    turnClockExpired = true;
+  }
+
+  function startTurnClock() {
+    clearTimeout(turnClockTimer);
+    turnClockRemaining = TURN_DURATION_MS;
+    turnClockExpired = false;
+    turnClockDeadline = Date.now() + turnClockRemaining;
+    turnClockRunning = true;
+    turnClockTimer = setTimeout(expireTurnClock, turnClockRemaining);
+  }
+
+  function pauseTurnClock() {
+    if (!turnClockRunning) return;
+    turnClockRemaining = Math.max(0, turnClockDeadline - Date.now());
+    clearTimeout(turnClockTimer);
+    turnClockTimer = undefined;
+    turnClockRunning = false;
+    if (turnClockRemaining === 0) turnClockExpired = true;
+  }
+
+  function resumeTurnClock() {
+    if (!game || game.phase !== 'play' || bot || selected || turnClockRunning || turnClockExpired || turnClockRemaining <= 0) return;
+    turnClockDeadline = Date.now() + turnClockRemaining;
+    turnClockRunning = true;
+    turnClockTimer = setTimeout(expireTurnClock, turnClockRemaining);
+  }
+
   function start() {
     clearTimeout(timer);
     clearTimeout(transitionTimer);
-    turnTransition = null;
+    clearTurnClock();
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
@@ -104,13 +149,16 @@
     selected = null;
     target = null;
     if (game.players[game.current].type === 'bot') runBot();
-    else game = drawForTurn(game);
+    else {
+      game = drawForTurn(game);
+      startTurnClock();
+    }
   }
 
   function restart() {
     clearTimeout(timer);
     clearTimeout(transitionTimer);
-    turnTransition = null;
+    clearTurnClock();
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
@@ -136,7 +184,7 @@
     lastPlayed = null;
     chronicleOpen = false;
     clearTimeout(transitionTimer);
-    turnTransition = null;
+    clearTurnClock();
     toast = null;
     eliminationNotice = null;
     priestReveal = null;
@@ -150,20 +198,15 @@
 
   function schedule() {
     clearTimeout(transitionTimer);
-    turnTransition = null;
+    clearTurnClock();
     if (!game || game.result || matchWinner) return;
     if (game.players[game.current].type === 'bot') runBot();
     else {
       game = drawForTurn(game);
       selected = null;
       target = null;
+      startTurnClock();
     }
-  }
-
-  function advanceTransition() {
-    if (!turnTransition) return;
-    clearTimeout(transitionTimer);
-    schedule();
   }
 
   function apply(card, options = {}) {
@@ -187,6 +230,7 @@
     }
     selected = null;
     target = null;
+    clearTurnClock();
     sfx('tap');
     if (revealForHuman) {
       clearTimeout(timer);
@@ -235,8 +279,15 @@
 
   function choose(card) {
     if (bot || game.phase !== 'play' || (forced >= 0 && current.hand[forced].id !== card.id)) return;
+    if (selected?.id === card.id) {
+      selected = null;
+      target = null;
+      resumeTurnClock();
+      return;
+    }
     selected = card;
     target = autoTarget(game, card.type);
+    pauseTurnClock();
   }
 
   function name(type) { return CARD_INFO[type]?.name ?? 'Carte'; }
@@ -244,13 +295,8 @@
   function scheduleAfterAction(actorType) {
     clearTimeout(timer);
     clearTimeout(transitionTimer);
-    if (!game?.result && !matchWinner && actorType === 'human' && game.players[game.current]?.type === 'human' && !reducedMotion) {
-      turnTransition = { player: game.players[game.current].name };
-      transitionTimer = setTimeout(schedule, TURN_HANDOFF_MS);
-    } else {
-      turnTransition = null;
-      timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
-    }
+    clearTurnClock();
+    timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
   }
 
   function closePriestReveal() {
@@ -296,7 +342,7 @@
     }
   }
 
-  onDestroy(() => { clearTimeout(timer); clearTimeout(transitionTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
+  onDestroy(() => { clearTimeout(timer); clearTimeout(transitionTimer); clearTimeout(turnClockTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
 </script>
 
 <svelte:window onkeydown={handleOverlayKeydown} />
@@ -431,11 +477,11 @@
           <span class:current-step={index === game.current} class:inactive-step={!player.alive} aria-current={index === game.current ? 'step' : undefined}>{player.name}</span>
         {/each}
       </div>
-      {#if turnTransition}
-        <button type="button" class="turn-transition" onclick={advanceTransition} aria-label="Passer au tour de {turnTransition.player}">
-          <span class="turn-transition-heading"><strong>À {turnTransition.player} de jouer</strong><small>Passage automatique dans 30 secondes · toucher pour continuer</small></span>
+      {#if !game.result && !bot && game.phase === 'play'}
+        <div class="turn-clock" class:paused={!turnClockRunning && !turnClockExpired} class:expired={turnClockExpired} role="timer" aria-label={turnClockExpired ? 'Temps écoulé, le tour reste en cours' : selected ? 'Chronomètre en pause pendant la sélection' : 'Temps de jeu : 30 secondes'}>
+          <span class="turn-clock-heading"><strong>Temps de jeu</strong><small>{turnClockExpired ? 'Temps écoulé · à toi de jouer' : selected ? 'En pause pendant ton choix' : '30 secondes pour jouer'}</small></span>
           <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
-        </button>
+        </div>
       {/if}
     </div>
     {#if !game.result && !bot}
@@ -643,10 +689,11 @@
   .playing-card .action-panel .target-hint{margin:0;color:#7a866f;font-size:9px;line-height:1.3}
   .turn-timeline{display:grid;gap:6px;margin:0 0 10px}
   .turn-order{display:flex;flex-wrap:wrap;gap:5px}.turn-order span{padding:3px 6px;border-bottom:1px solid rgba(226,199,127,.2);color:#b9c7aa;font-size:8px}.turn-order .current-step{border-color:#e6c77d;color:#f0d58f;font-weight:900}.turn-order .inactive-step{opacity:.35;text-decoration:line-through}
-  .turn-transition{display:grid;width:100%;gap:8px;margin:0;padding:8px 2px;border:0;border-bottom:1px solid rgba(226,199,127,.3);background:transparent;color:#e9e3c9;text-align:left;cursor:pointer}
-  .turn-transition-heading{display:grid;gap:3px}.turn-transition-heading strong{color:#f0d58f;font-size:12px}.turn-transition-heading small{color:#b9c7aa;font-size:9px}
-  .turn-progress-track{display:block;height:5px;overflow:hidden;border-radius:8px;background:#294b39}.turn-progress-fill{display:block;width:100%;height:100%;transform-origin:left;background:#e6c77d;animation:turn-handoff 30s linear forwards}
-  @keyframes turn-handoff{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  .turn-clock{display:grid;gap:8px;margin:0;padding:8px 2px;border-bottom:1px solid rgba(226,199,127,.3);color:#e9e3c9}
+  .turn-clock-heading{display:grid;gap:3px}.turn-clock-heading strong{color:#f0d58f;font-size:12px}.turn-clock-heading small{color:#b9c7aa;font-size:9px}
+  .turn-progress-track{display:block;height:5px;overflow:hidden;border-radius:8px;background:#294b39}.turn-progress-fill{display:block;width:100%;height:100%;transform-origin:left;background:#e6c77d;animation:turn-countdown 30s linear forwards}
+  .turn-clock.paused .turn-progress-fill{animation-play-state:paused}.turn-clock.expired .turn-progress-fill{animation:none;transform:scaleX(0)}
+  @keyframes turn-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}.text-button{padding:8px;background:none;color:#84907d;font-size:10px;font-weight:800}.bot-thinking{display:flex;align-items:center;justify-content:center;gap:11px;margin:12px 0;padding:20px 12px;border:1px solid #d4ddc8;border-radius:15px;background:#f8f7ed;color:#7a8a70}.bot-thinking>span{color:#b79c5c;font-size:24px;animation:turn 3s linear infinite}.bot-thinking div{display:grid;gap:3px}.bot-thinking strong{color:#49664a;font-family:Georgia,serif;font-size:14px;font-weight:600}.bot-thinking small{color:#87927f;font-size:9px}
   .elimination-backdrop{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:18px;background:#14291fba;animation:fade-in .2s ease-out}
   .elimination-dialog{display:grid;justify-items:center;gap:11px;width:min(100%,390px);padding:25px 22px;border:1px solid #d5c99f;border-radius:22px;background:linear-gradient(155deg,#fffdf4,#edf0df);box-shadow:0 24px 80px #10271d70;text-align:center;animation:spotlight-arrive .2s ease-out}
@@ -662,7 +709,7 @@
   .round-result{display:grid;justify-items:center;gap:10px;width:min(100%,420px);max-height:min(90dvh,760px);overflow-y:auto;padding:22px;border:1px solid #d5ddc8;border-radius:22px;background:linear-gradient(155deg,#fffdf4,#edf0df);box-shadow:0 24px 80px #10271d70;text-align:center;animation:spotlight-arrive .2s cubic-bezier(.2,.8,.2,1) both}
   .result-art{width:min(100%,180px)}.round-result h2{max-width:360px;color:#294c38;font-family:Georgia,serif;font-size:24px;font-weight:500}.round-result>p{color:#778574;font-size:11px}
   .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:5px 0}.scores div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;background:#edf0e3;color:#526b4d;font-size:10px}.scores strong{color:#a18145}.match-winner{padding:9px;color:#9b7a3f;font-family:Georgia,serif;font-size:15px}
-  @media(prefers-reduced-motion:reduce){.round-result-backdrop,.round-result{animation:none!important}.turn-progress-fill{animation:none;transform:scaleX(0)}}
+  @media(prefers-reduced-motion:reduce){.round-result-backdrop,.round-result{animation:none!important}.turn-progress-fill{animation:none;transform:scaleX(1)}.turn-clock.expired .turn-progress-fill{transform:scaleX(0)}}
 
   .guide-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:12px;background:#14291fba;backdrop-filter:blur(7px)}
   .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid rgba(226,199,127,.5);border-radius:22px;background:linear-gradient(155deg,#173d2e,#0b241b);box-shadow:0 24px 80px #020e0a99}
