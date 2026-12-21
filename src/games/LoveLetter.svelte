@@ -29,7 +29,6 @@
   const TURN_DURATION_MS = 30_000;
   let timer;
   let toastTimer;
-  let transitionTimer;
   let turnClockTimer;
   let turnClockDeadline = 0;
   let turnClockRemaining = TURN_DURATION_MS;
@@ -135,7 +134,6 @@
 
   function start() {
     clearTimeout(timer);
-    clearTimeout(transitionTimer);
     clearTurnClock();
     clearTimeout(toastTimer);
     toast = null;
@@ -157,7 +155,6 @@
 
   function restart() {
     clearTimeout(timer);
-    clearTimeout(transitionTimer);
     clearTurnClock();
     clearTimeout(toastTimer);
     toast = null;
@@ -183,7 +180,6 @@
     seenEventId = 0;
     lastPlayed = null;
     chronicleOpen = false;
-    clearTimeout(transitionTimer);
     clearTurnClock();
     toast = null;
     eliminationNotice = null;
@@ -197,7 +193,6 @@
   }
 
   function schedule() {
-    clearTimeout(transitionTimer);
     clearTurnClock();
     if (!game || game.result || matchWinner) return;
     if (game.players[game.current].type === 'bot') runBot();
@@ -293,7 +288,6 @@
 
   function scheduleAfterAction() {
     clearTimeout(timer);
-    clearTimeout(transitionTimer);
     clearTurnClock();
     timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
   }
