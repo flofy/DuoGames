@@ -33,6 +33,13 @@ describe('Solarpunk card catalogue and actions', () => {
     playCard(game, 'prince', { target: 1 });
     expect(game.players[1].hand).toEqual([{ id: 'drawn', type: 'guard', value: 1 }]);
   });
+  it('allows the Messagère to target its own player, as in the official rules', () => {
+    const game = setup([{ id: 'prince', type: 'prince', value: 5 }, { id: 'heir', type: 'princess', value: 8 }], [{ id: 'baron', type: 'baron', value: 3 }]);
+    expect(legalTargets(game, 0, true)).toContain(0);
+    playCard(game, 'prince', { target: 0 });
+    expect(game.players[0].alive).toBe(true);
+    expect(game.players[0].hand).toEqual([{ id: 'drawn', type: 'guard', value: 1 }]);
+  });
   it('exchanges hands with the Régent', () => {
     const game = setup([{ id: 'king', type: 'king', value: 6 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'priest', type: 'priest', value: 2 }]);
     playCard(game, 'king', { target: 1 });
@@ -94,7 +101,7 @@ describe('Départage de la manche', () => {
     expect(game.result.reason).toContain('plus grande valeur de cartes jouées');
   });
 
-  it('garde un seul gagnant lorsque le second départage est lui aussi à égalité', () => {
+  it('attribue la victoire aux deux joueurs si les deux départages sont à égalité', () => {
     const game = createGame({ playerCount: 3 }, rng);
     game.players[0].hand = [{ id: 'king-a', type: 'king', value: 6 }];
     game.players[1].hand = [{ id: 'king-b', type: 'king', value: 6 }];
@@ -108,9 +115,9 @@ describe('Départage de la manche', () => {
 
     drawForTurn(game);
 
-    expect(game.result.winners).toEqual([1]);
-    expect(game.players.map((player) => player.tokens)).toEqual([0, 1, 0]);
-    expect(game.result.reason).toContain('dernière carte jouée');
+    expect(game.result.winners).toEqual([0, 1]);
+    expect(game.players.map((player) => player.tokens)).toEqual([1, 1, 0]);
+    expect(game.result.reason).toContain('remportent la manche ensemble');
   });
 });
 
