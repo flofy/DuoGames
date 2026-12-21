@@ -470,7 +470,7 @@
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
       {#each game.players as player, index}
-        <div class="player-entry" class:active={index === game.current} class:out={!player.alive} class:target-choice={Boolean(needsTarget && targets.length > 1 && targets.includes(index))} class:target-selected={Boolean(needsTarget && targets.length > 1 && target === index)}>
+        <div class="player-entry" class:active={index === game.current} class:out={!player.alive} class:target-choice={Boolean(needsTarget && targets.length > 1 && targets.includes(index))} class:target-selected={Boolean(needsTarget && targets.length > 1 && target === index)} onpointerup={(event) => { if (event.target instanceof HTMLElement && event.target.closest(".player-last-card, .next-turn-button")) return; if (needsTarget && targets.length > 1 && targets.includes(index)) target = index; }}>
         <button
           type="button"
           class="player-card"
@@ -1291,6 +1291,7 @@
   @media(max-width:600px){.love.targeting .player-card{padding-left:28px}}
   /* The target state belongs to the whole player tile, not only its inner button. */
   .love .player-entry.target-choice {
+    cursor: pointer;
     border-color: rgba(230,199,125,.65);
     background: linear-gradient(145deg,rgba(35,76,53,.98),rgba(17,48,35,.98));
   }
