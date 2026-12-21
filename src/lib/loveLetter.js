@@ -65,20 +65,16 @@ function finish(game, reasonOverride = null) {
   const playedValue = (index) => game.events.reduce((total, event) =>
     total + (event.actor === index && event.card ? CARD_INFO[event.card]?.value ?? 0 : 0), 0);
   const bestPlayedValue = Math.max(...cardTied.map(playedValue));
-  const playedTied = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
-  const lastPlayedEvent = (index) => game.events.reduce((latest, event) =>
-    event.actor === index && event.card ? Math.max(latest, event.id) : latest, -1);
-  // Love Letter breaks a hand-card tie with the total value of cards played.
-  // A final last-played tie-break keeps the result unique without favoring a fixed seat.
-  const winners = [playedTied.reduce((best, index) =>
-    lastPlayedEvent(index) > lastPlayedEvent(best) ? index : best, playedTied[0])];
+  // Love Letter awards a shared victory when both the final card and played-card
+  // totals are tied. Do not invent an additional tie-break.
+  const winners = cardTied.filter((index) => playedValue(index) === bestPlayedValue);
   winners.forEach((index) => game.players[index].tokens++);
   const reason = reasonOverride ?? (alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
       ? cardTied.length > 1
-        ? cardTied.filter((index) => playedValue(index) === bestPlayedValue).length > 1
-          ? 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Les valeurs de cartes jouées sont également à égalité : l’ordre de jeu départage la manche en faveur de ' + game.players[winners[0]].name + '.'
+        ? winners.length > 1
+          ? 'La pioche est épuisée. Plusieurs joueurs ont la carte la plus forte (' + best + ') et totalisent la même valeur de cartes jouées : ils remportent la manche ensemble.'
           : 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées.'
         : 'La pioche est épuisée : ' + game.players[winners[0]].name + ' détient la carte la plus forte : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ').'
       : 'La manche est résolue après l’élimination de tous les joueurs humains.');
