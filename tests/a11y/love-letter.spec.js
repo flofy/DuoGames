@@ -41,6 +41,13 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.turn-clock')).toHaveClass(/paused/);
     await expect(card.locator('.action-panel')).toBeVisible();
     await expect(card.getByRole('button', { name: /Jouer cette carte/ })).toBeVisible();
+    const cardBounds = await card.locator('.ll-card.hand').boundingBox();
+    const actionBounds = await card.locator('.action-panel').boundingBox();
+    expect(cardBounds).not.toBeNull();
+    expect(actionBounds).not.toBeNull();
+    expect(actionBounds.y).toBeGreaterThan(cardBounds.y + cardBounds.height * 0.55);
+    expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(cardBounds.y + cardBounds.height + 1);
+    await expect(page.locator('.player-entry.active .player-card')).toHaveCSS('border-top-width', '0px');
     await card.locator('.playing-card-face').click();
     await expect(card).not.toHaveClass(/selected/);
     await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
@@ -72,6 +79,35 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.turn-clock')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
     await expect(page.locator('.hand-section')).toBeVisible();
+  });
+
+  test('gives bot cards a readable 30-second pause with a manual next-turn action', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.42; });
+    await startLoveLetter(page);
+
+    if (await page.locator('.hand-section').count()) {
+      await page.locator('.playing-card-face:not(:disabled)').first().click();
+      const target = page.locator('.player-card.target-choice').first();
+      if (await target.count()) await target.click();
+      await page.getByRole('button', { name: /Jouer cette carte/ }).click();
+      const reveal = page.getByRole('dialog', { name: /La carte de/ });
+      if (await reveal.isVisible().catch(() => false)) {
+        await reveal.getByRole('button', { name: /Continuer/ }).click();
+      }
+    }
+
+    const botClock = page.locator('.bot-reading-clock').first();
+    await expect(botClock).toBeVisible({ timeout: 15000 });
+    await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
+
+    const botEntry = page.locator('.player-entry').filter({ has: botClock });
+    await botEntry.locator('.player-last-card').click();
+    await expect(botClock).toHaveClass(/paused/);
+    await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
+    await expect(botClock).not.toHaveClass(/paused/);
+
+    await botClock.getByRole('button', { name: /Tour suivant/ }).click();
+    await expect(page.locator('.bot-reading-clock')).toHaveCount(0);
   });
 
   test('shows the complete last played card inside its player panel', async ({ page }) => {
