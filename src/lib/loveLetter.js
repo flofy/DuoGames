@@ -33,6 +33,7 @@ function addEvent(game, event) {
   game.events ??= [];
   game.events.push({ id: game.events.length + 1, ...event });
 }
+export const eliminationTitle = (playerName) => playerName === 'Toi' ? 'Tu es éliminé' : `${playerName} est éliminé`;
 export function createGame({ playerCount = 3, humanCount = 1, difficulty = 'normal' } = {}, rng = Math.random) {
   const count = Math.max(2, Math.min(4, +playerCount || 3));
   const humans = Math.max(1, Math.min(count, +humanCount || 1));
@@ -136,13 +137,13 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
   const previousLog = game.log;
   const targetName = target === null ? null : game.players[target]?.name ?? null;
   if (card.type === 'princess') {
-    eliminate(game, actorIndex, actor.name + ' défausse l’Héritière et est éliminé·e.');
+    eliminate(game, actorIndex, actor.name === 'Toi' ? 'Tu défausses l’Héritière et tu es éliminé.' : actor.name + ' défausse l’Héritière et est éliminé.');
     addEvent(game, { kind: 'elimination', actor: actorIndex, target: actorIndex, card: card.type, message: game.log });
     return next(game);
   }
   if (card.type === 'guard' && target !== null) {
     if (game.players[target].hand[0]?.type === guess) {
-      eliminate(game, target, actor.name + ' devine juste : ' + targetName + ' est éliminé.');
+      eliminate(game, target, (actor.name === 'Toi' ? 'Tu devines juste : ' : actor.name + ' devine juste : ') + (targetName === 'Toi' ? 'tu es éliminé.' : targetName + ' est éliminé.'));
     } else {
       game.log = actor.name + ' accuse ' + targetName + ' de détenir le ' + CARD_INFO[guess].name + ' : erreur.';
     }
@@ -153,8 +154,8 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
   } else if (card.type === 'baron' && target !== null) {
     const ownValue = actor.hand[0]?.value ?? 0;
     const targetValue = game.players[target].hand[0]?.value ?? 0;
-    if (ownValue < targetValue) eliminate(game, actorIndex, actor.name + ' perd le duel contre ' + targetName + ' et est éliminé.');
-    else if (targetValue < ownValue) eliminate(game, target, targetName + ' perd le duel contre ' + actor.name + ' et est éliminé.');
+    if (ownValue < targetValue) eliminate(game, actorIndex, (actor.name === 'Toi' ? 'Tu perds' : actor.name + ' perd') + ' le duel contre ' + targetName + (actor.name === 'Toi' ? ' et tu es éliminé.' : ' et est éliminé.'));
+    else if (targetValue < ownValue) eliminate(game, target, (targetName === 'Toi' ? 'Tu perds' : targetName + ' perd') + ' le duel contre ' + actor.name + (targetName === 'Toi' ? ' et tu es éliminé.' : ' et est éliminé.'));
     else game.log = actor.name + ' et ' + targetName + ' font égalité au duel.';
   } else if (card.type === 'handmaid') {
     actor.protected = true;
@@ -163,7 +164,7 @@ export function playCard(game, id, { target = null, guess = null } = {}) {
     const victim = game.players[target];
     const discarded = victim.hand.pop();
     if (discarded.type === 'princess') {
-      eliminate(game, target, targetName + ' défausse l’Héritière et est éliminé·e.');
+      eliminate(game, target, targetName === 'Toi' ? 'Tu défausses l’Héritière et tu es éliminé.' : targetName + ' défausse l’Héritière et est éliminé.');
     } else {
       victim.hand = [game.deck.length ? game.deck.pop() : game.reserve];
       victim.knownCard = null;
