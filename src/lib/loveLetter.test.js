@@ -34,7 +34,7 @@ describe('Solarpunk card catalogue and actions', () => {
     expect(game.players[1].hand).toEqual([{ id: 'drawn', type: 'guard', value: 1 }]);
   });
   it('allows the Messagère to target its own player, as in the official rules', () => {
-    const game = setup([{ id: 'prince', type: 'prince', value: 5 }, { id: 'heir', type: 'princess', value: 8 }], [{ id: 'baron', type: 'baron', value: 3 }]);
+    const game = setup([{ id: 'prince', type: 'prince', value: 5 }, { id: 'guard-own', type: 'guard', value: 1 }], [{ id: 'baron', type: 'baron', value: 3 }]);
     expect(legalTargets(game, 0, true)).toContain(0);
     playCard(game, 'prince', { target: 0 });
     expect(game.players[0].alive).toBe(true);
