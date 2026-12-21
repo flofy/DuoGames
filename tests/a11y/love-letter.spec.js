@@ -114,6 +114,7 @@ test.describe('Game accessibility and navigation', () => {
   });
 
   test('gives bot cards a readable 30-second pause with a manual next-turn action', async ({ page }) => {
+    if (page.viewportSize().width < 600) await page.setViewportSize({ width: 360, height: 800 });
     await page.addInitScript(() => { Math.random = () => 0.42; });
     await startLoveLetter(page);
     await expect(page.locator('.spectator-fast-forward')).toHaveCount(0);
