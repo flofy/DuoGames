@@ -531,7 +531,7 @@
               <ul>
                 <li>Si tu es le dernier joueur encore en lice, tu remportes la manche.</li>
                 <li>Si la pioche est épuisée, les joueurs encore actifs révèlent leur dernière carte. La carte de plus forte valeur l’emporte.</li>
-                <li>En cas d’égalité, comparez la somme des valeurs des cartes jouées pendant la manche. Si elle est encore égale, les joueurs partagent la victoire.</li>
+                <li>En cas d’égalité sur la carte la plus forte, les joueurs concernés partagent la victoire et reçoivent chacun un jeton.</li>
               </ul>
             </article>
             <article class="guide-rule">
