@@ -9,6 +9,12 @@ export const CARD_INFO = {
   princess: { name: 'Héritière', value: 8, count: 1, description: 'Si tu la défausses, tu es éliminé·e.' }
 };
 export const CARD_TYPES = Object.keys(CARD_INFO);
+
+export const tokensToWin = (playerCount) => ({ 2: 7, 3: 5, 4: 4 }[Math.max(2, Math.min(4, Number(playerCount) || 3))]);
+export const initialDrawPileSize = (playerCount) => {
+  const count = Math.max(2, Math.min(4, Number(playerCount) || 3));
+  return 16 - count - 1 - (count === 2 ? 3 : 0);
+};
 export const TARGET_CARDS = CARD_TYPES.filter((type) => type !== 'guard');
 const shuffle = (items, rng) => {
   const result = [...items];
