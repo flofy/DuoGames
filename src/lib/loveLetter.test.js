@@ -23,6 +23,15 @@ describe('Solarpunk card catalogue and actions', () => {
     expect(game.players[0].alive).toBe(false);
     expect(game.players[1].alive).toBe(true);
   });
+  it('keeps the player holding the Héritière in the duel when another bot remains', () => {
+    const game = setup([{ id: 'baron', type: 'baron', value: 3 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'heir', type: 'princess', value: 8 }]);
+    game.players[2].type = 'bot';
+    playCard(game, 'baron', { target: 1 });
+    expect(game.players[0].alive).toBe(false);
+    expect(game.players[1].alive).toBe(true);
+    expect(game.players[2].alive).toBe(true);
+    expect(game.result).toBeNull();
+  });
   it('protects the player with the Gardienne until their next turn', () => {
     const game = setup([{ id: 'handmaid', type: 'handmaid', value: 4 }, { id: 'guard', type: 'guard', value: 1 }], [{ id: 'king', type: 'king', value: 6 }]);
     playCard(game, 'handmaid');
