@@ -1466,7 +1466,12 @@
   .love .player-entry.out .eliminated-mark { color: #e1a08b; font-weight: 900; }
   .love .final-hand.out { filter: grayscale(1); opacity: .68; }\n  .love .final-hand.out .final-hand-player strong { color: #aeb5a7; text-decoration: line-through; text-decoration-color: #c58f7c; text-decoration-thickness: 1.5px; }
   @media (max-width: 600px) {
-    .love .event-toast { top: max(8px, env(safe-area-inset-top)); width: calc(100vw - 20px); }
+    /* The shared burger is fixed at the top-right of the viewport.
+       Keep the toast on its own row below the burger hit area on phones. */
+    .love .event-toast {
+      top: max(66px, calc(env(safe-area-inset-top) + 54px));
+      width: calc(100vw - 24px);
+    }
     .love .event-toast p { font-size: 12px; }
   }
 
