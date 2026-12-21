@@ -519,10 +519,11 @@
 
 
 
-    {#if toast && !selected}
-      <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status">
-        <span>{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
+    {#if toast}
+      <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status" aria-live="polite">
+        <span aria-hidden="true">{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
         <p>{toast.message}</p>
+        <button type="button" class="toast-dismiss" aria-label="Fermer la notification" onclick={() => toast = null}>×</button>
       </div>
     {/if}
 
@@ -1009,9 +1010,6 @@
   .love .player-info small,.love .known-card { color: #bdc4a8; }
   .love .player-avatar { background: #315a3e; color: #e3c87e; }
   .love .player-avatar.bot-avatar { background: #54482d; color: #ead29a; }
-  .love .story-panel { border: 1px solid rgba(221,194,129,.18); background: rgba(25,65,46,.86); color: #d8d8b8; }
-  .love .story-panel p { color: #d8d8b8; }
-  .love 
   .love .event-toast { border-color: rgba(221,194,129,.28); background: #183e2d; color: #f1e6c8; }
   .love .event-toast p { color: #f1e6c8; }
   .love .section-heading h2,.love .hand-section h2 { color: #f1e7cb; }
@@ -1357,6 +1355,44 @@
     .love.targeting .token-count { font-size:12px; }
     .love .player-turn-clock .turn-clock-heading strong { font-size:11px; }
     .love .player-turn-clock .turn-clock-heading small { font-size:10px; }
+  }
+
+
+  /* Notifications remain visible above the play area, even while a card is selected. */
+  .love .event-toast {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 90;
+    width: min(520px, calc(100vw - 28px));
+    max-width: 520px;
+    min-height: 54px;
+    margin: 0;
+    padding: 11px 12px;
+    transform: translateX(-50%);
+    border-color: rgba(230,199,125,.65);
+    background: #102f23;
+    box-shadow: 0 12px 32px rgba(0,0,0,.38), 0 0 0 1px rgba(230,199,125,.12);
+    color: #fff4d8;
+    pointer-events: auto;
+  }
+  .love .event-toast p { flex: 1; min-width: 0; margin: 0; color: #fff4d8; font-size: 13px; font-weight: 650; line-height: 1.45; }
+  .love .event-toast.toast-danger { border-color: #d79a87; background: #492d2a; color: #fff0e7; }
+  .love .event-toast.toast-danger p { color: #fff0e7; }
+  .love .event-toast.toast-success { border-color: #e4ce8d; background: #3d452b; color: #fff5d8; }
+  .love .event-toast.toast-success p { color: #fff5d8; }
+  .love .toast-dismiss { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid rgba(255,244,216,.3); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff4d8; font-size: 20px; line-height: 1; }
+  .love .toast-dismiss:focus-visible { outline: 2px solid #f0d58f; outline-offset: 2px; }
+  .love .player-entry.out { opacity: .76; filter: grayscale(1); }
+  .love .player-entry.out .player-info strong { color: #c1c5b7; text-decoration: line-through; text-decoration-color: #d49b83; text-decoration-thickness: 1.5px; }
+  .love .player-entry.out .player-info small,
+  .love .player-entry.out .token-count { color: #aeb5a7; }
+  .love .player-entry.out .player-avatar { background: #555d50; color: #d0d2c7; }
+  .love .player-entry.out .eliminated-mark { color: #e1a08b; font-weight: 900; }
+  .love .final-hand:has(.final-hand-player strong:first-child) { transition: filter .2s, opacity .2s; }
+  @media (max-width: 600px) {
+    .love .event-toast { top: max(8px, env(safe-area-inset-top)); width: calc(100vw - 20px); }
+    .love .event-toast p { font-size: 12px; }
   }
 
 </style>
