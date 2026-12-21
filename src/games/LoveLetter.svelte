@@ -34,6 +34,11 @@
   let turnClockRemaining = TURN_DURATION_MS;
   let turnClockRunning = $state(false);
   let turnClockExpired = $state(false);
+  let botReading = $state(null);
+  let botReadingTimer;
+  let botReadingDeadline = 0;
+  let botReadingRemaining = TURN_DURATION_MS;
+  let botReadingRunning = $state(false);
 
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
@@ -132,9 +137,54 @@
     turnClockTimer = setTimeout(expireTurnClock, turnClockRemaining);
   }
 
+  function startBotReading(playerIndex) {
+    clearTimeout(botReadingTimer);
+    botReading = { playerIndex };
+    botReadingRemaining = TURN_DURATION_MS;
+    botReadingDeadline = Date.now() + botReadingRemaining;
+    botReadingRunning = true;
+    botReadingTimer = setTimeout(finishBotReading, botReadingRemaining);
+  }
+
+  function finishBotReading() {
+    botReadingTimer = undefined;
+    botReading = null;
+    botReadingRunning = false;
+    botReadingRemaining = TURN_DURATION_MS;
+    schedule();
+  }
+
+  function pauseBotReading() {
+    if (!botReading || !botReadingRunning) return;
+    botReadingRemaining = Math.max(0, botReadingDeadline - Date.now());
+    clearTimeout(botReadingTimer);
+    botReadingTimer = undefined;
+    botReadingRunning = false;
+  }
+
+  function resumeBotReading() {
+    if (!botReading || botReadingRunning || zoomedPlayedCard) return;
+    if (botReadingRemaining <= 0) { finishBotReading(); return; }
+    botReadingDeadline = Date.now() + botReadingRemaining;
+    botReadingRunning = true;
+    botReadingTimer = setTimeout(finishBotReading, botReadingRemaining);
+  }
+
+  function advanceAfterBot() {
+    clearTimeout(botReadingTimer);
+    botReadingTimer = undefined;
+    botReading = null;
+    botReadingRunning = false;
+    botReadingRemaining = TURN_DURATION_MS;
+    schedule();
+  }
+
   function start() {
     clearTimeout(timer);
     clearTurnClock();
+    clearTimeout(botReadingTimer);
+    botReading = null;
+    botReadingRunning = false;
     clearTimeout(toastTimer);
     toast = null;
     eliminationNotice = null;
@@ -181,6 +231,9 @@
     lastPlayed = null;
     chronicleOpen = false;
     clearTurnClock();
+    clearTimeout(botReadingTimer);
+    botReading = null;
+    botReadingRunning = false;
     toast = null;
     eliminationNotice = null;
     priestReveal = null;
@@ -196,6 +249,9 @@
   }
 
   function schedule() {
+    clearTimeout(botReadingTimer);
+    botReading = null;
+    botReadingRunning = false;
     clearTurnClock();
     if (!game || game.result || matchWinner) return;
     if (game.players[game.current].type === 'bot') runBot();
@@ -209,6 +265,8 @@
 
   function apply(card, options = {}) {
     if (!card || !game || game.phase !== 'play') return;
+    const actingPlayerIndex = game.current;
+    const actingPlayerType = current?.type;
     const previousEventCount = game.events?.length ?? 0;
     const revealedType = card.type === 'priest' && options.target !== null && options.target !== undefined
       ? game.players[options.target]?.hand[0]?.type ?? null : null;
@@ -237,6 +295,8 @@
         priestReveal = null;
         schedule();
       }, 2600);
+    } else if (actingPlayerType === 'bot' && !game.result && !matchWinner) {
+      startBotReading(actingPlayerIndex);
     } else {
       scheduleAfterAction();
     }
@@ -291,6 +351,9 @@
 
   function scheduleAfterAction() {
     clearTimeout(timer);
+    clearTimeout(botReadingTimer);
+    botReading = null;
+    botReadingRunning = false;
     clearTurnClock();
     timer = setTimeout(schedule, reducedMotion ? 0 : 1400);
   }
@@ -315,7 +378,8 @@
               : null;
 
     if (event.key === 'Escape') {
-      if (zoomedGuideCard) zoomedGuideCard = null;
+      if (zoomedPlayedCard) { zoomedPlayedCard = null; resumeBotReading(); }
+      else if (zoomedGuideCard) zoomedGuideCard = null;
       else if (showCardGuide) showCardGuide = false;
       else if (priestReveal) closePriestReveal();
       else if (eliminationNotice) eliminationNotice = null;
@@ -338,7 +402,7 @@
     }
   }
 
-  onDestroy(() => { clearTimeout(timer); clearTimeout(transitionTimer); clearTimeout(turnClockTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
+  onDestroy(() => { clearTimeout(timer); clearTimeout(transitionTimer); clearTimeout(turnClockTimer); clearTimeout(botReadingTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
 </script>
 
 <svelte:window onkeydown={handleOverlayKeydown} />
@@ -421,9 +485,16 @@
             <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
           </div>
         {/if}
+        {#if botReading?.playerIndex === index}
+          <div class="turn-clock player-turn-clock bot-reading-clock" class:paused={!botReadingRunning} role="timer" aria-label="Lecture de la carte : 30 secondes">
+            <span class="turn-clock-heading"><strong>Carte jouée</strong><small>Lecture de la carte · {Math.ceil(botReadingRemaining / 1000)} s</small></span>
+            <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill" style:animation-play-state={botReadingRunning ? 'running' : 'paused'}></span></span>
+            <button type="button" class="next-turn-button" onclick={advanceAfterBot}>Tour suivant <span aria-hidden="true">→</span></button>
+          </div>
+        {/if}
         {#if playerLastCards[index]}
           <div class="player-last-card-wrap">
-            <button type="button" class="player-last-card" aria-label="Voir la carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
+            <button type="button" class="player-last-card" aria-label="Voir la carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => { zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }; pauseBotReading(); }}>
               <LoveLetterCard type={playerLastCards[index].card} variant="gallery" />
             </button>
           </div>
@@ -472,7 +543,7 @@
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
       <span class="status-orb"></span>
-      <span class="status-message">{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
+      <span class="status-message">{game.result ? 'La manche est terminée' : botReading ? `Lecture de la carte de ${game.players[botReading.playerIndex].name}` : bot ? `Au tour de ${current.name}` : 'À ton tour'}</span>
     </div>
 
     {#if !game.result && !bot}
@@ -671,7 +742,9 @@
   .chronicle{display:grid;gap:8px;margin:0 0 16px;padding:12px 13px;border:1px solid #dce3d3;border-radius:14px;background:rgba(255,253,245,.72)}.chronicle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.chronicle-heading small{color:#929b88;font-size:9px}.chronicle ol{display:grid;gap:7px;margin:0;padding:0;list-style:none}.chronicle li{display:flex;align-items:flex-start;gap:9px;color:#62735e;font-size:10px;line-height:1.45;animation:event-in .24s ease-out both}.event-mark{flex:none;display:grid;place-items:center;width:19px;height:19px;border-radius:7px;background:#e8eedf;color:#6b8a63;font-size:12px;font-weight:900}.chronicle li.elimination .event-mark{background:#f2e3dc;color:#ad6d60}.chronicle li.protection .event-mark{background:#e5eddb;color:#62875d}.chronicle li.victory .event-mark{background:#f2ead4;color:#a18448}.event-toast{position:sticky;z-index:15;top:8px;display:flex;align-items:center;gap:10px;width:fit-content;max-width:min(100%,520px);margin:0 auto 12px;padding:10px 14px;border:1px solid #cbd9c3;border-radius:13px;background:#fffdf2;box-shadow:0 10px 28px #263e2b25;color:#45634a;animation:toast-in .2s cubic-bezier(.2,.8,.2,1) both}.event-toast>span{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#e6eddd;color:#66845c}.event-toast p{font-size:11px;line-height:1.4}.event-toast.toast-danger{border-color:#e2c7bd;color:#885c52}.event-toast.toast-danger>span{background:#f2e3dc;color:#a66a60}.event-toast.toast-success{border-color:#dfd1a9;color:#846b3d}.event-toast.toast-success>span{background:#f2ead4;color:#a18448}@keyframes event-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes toast-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .action-spotlight{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:14px;margin:14px 0;padding:14px 17px;overflow:hidden;border:1px solid #b8c9ae;border-radius:19px;background:linear-gradient(120deg,#1d4938 0%,#2c6047 62%,#476f50 100%);box-shadow:0 12px 26px #1d493822;color:#f8f2dc;animation:spotlight-arrive .24s cubic-bezier(.2,.8,.2,1) both}.action-spotlight:before{position:absolute;inset:0;background:radial-gradient(circle at 90% 15%,#e6c77d33,transparent 36%);content:'';pointer-events:none}.spotlight-card{position:relative;z-index:1;display:grid;place-items:center;min-height:112px;padding:5px;border:1px solid #e6d39a66;border-radius:13px;background:linear-gradient(145deg,#fff9e8,#e6ebd9);box-shadow:0 8px 18px #102b1d55;animation:card-reveal .24s cubic-bezier(.2,.8,.2,1) both}.spotlight-card :global(img){width:100%;max-height:105px;filter:drop-shadow(0 4px 5px #1b392833)}.spotlight-value{position:absolute;z-index:2;top:5px;left:8px;color:#98783f;font-family:Georgia,serif;font-weight:900}.spotlight-copy{position:relative;z-index:1;display:grid;gap:6px;min-width:0}.spotlight-copy .eyebrow{color:#d9d7a9;font-size:8px}.spotlight-copy h2{color:#fff8e7;font-family:Georgia,serif;font-size:clamp(18px,4vw,24px);font-weight:500}.spotlight-copy p{color:#e3ead9;font-size:11px;line-height:1.5}.spotlight-target{width:fit-content;padding:4px 8px;border:1px solid #d6dca766;border-radius:7px;color:#f2dda7;font-size:9px;font-weight:800}.spotlight-spark{position:absolute;right:13px;top:9px;color:#e8d69c;font-size:18px;animation:sparkle 2s ease-in-out infinite}.spotlight-danger{border-color:#b98378;background:linear-gradient(120deg,#573b38,#805148)}.spotlight-protection{border-color:#b9c99a;background:linear-gradient(120deg,#284b3a,#55764c)}.player-card{transition:transform .15s,box-shadow .15s,border-color .15s}.player-card.acting{z-index:2;transform:translateY(-3px);box-shadow:0 0 0 2px #d4b86c,0 12px 24px #23432b25;animation:actor-pulse .25s ease-out}.player-card.targeted{border-color:#c49b58;box-shadow:0 0 0 2px #c49b5844}.chronicle{display:grid;gap:11px;margin:0 0 17px;padding:15px 16px;border:1px solid #cbd6c0;border-radius:17px;background:linear-gradient(145deg,#fffdf5,#f1f3e7);box-shadow:0 8px 20px #2c49330b}.chronicle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.chronicle-heading>div{display:grid;gap:3px}.chronicle-heading h2{color:#294c38;font-family:Georgia,serif;font-size:19px;font-weight:500}.chronicle-heading small{color:#929b88;font-size:9px}.chronicle ol{display:grid;gap:0;margin:0;padding:0;list-style:none}.chronicle li{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #e4e8db;color:#566c53;font-size:10px;line-height:1.45;animation:event-in .28s ease-out both}.event-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#e6eddd;color:#64845e;font-size:13px;font-weight:900}.chronicle li>small{padding:4px 6px;border-radius:6px;background:#edf0e3;color:#819073;font-size:8px;font-weight:900}.chronicle li.elimination .event-mark{background:#f2e3dc;color:#ad6d60}.chronicle li.protection .event-mark{background:#e5eddb;color:#62875d}.chronicle li.victory .event-mark{background:#f2ead4;color:#a18448}.chronicle li.turn-event{color:#82917a}.chronicle li.turn-event .event-mark{background:#f0f0e5;color:#8e9b7d}.chronicle-empty{color:#87927f;font-family:Georgia,serif;font-size:12px}.event-toast{position:sticky;z-index:15;top:8px;display:flex;align-items:center;gap:10px;width:fit-content;max-width:min(100%,520px);margin:0 auto 12px;padding:10px 14px;border:1px solid #cbd9c3;border-radius:13px;background:#fffdf2;box-shadow:0 10px 28px #263e2b25;color:#45634a;animation:toast-in .2s cubic-bezier(.2,.8,.2,1) both}.event-toast>span{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:9px;background:#e6eddd;color:#66845c}.event-toast p{font-size:11px;line-height:1.4}.event-toast.toast-danger{border-color:#e2c7bd;color:#885c52}.event-toast.toast-danger>span{background:#f2e3dc;color:#a66a60}.event-toast.toast-success{border-color:#dfd1a9;color:#846b3d}.event-toast.toast-success>span{background:#f2ead4;color:#a18448}@keyframes event-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@keyframes toast-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes spotlight-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes card-reveal{from{opacity:0;transform:rotateY(70deg) scale(.85)}to{opacity:1;transform:rotateY(0) scale(1)}}@keyframes actor-pulse{50%{box-shadow:0 0 0 5px #d4b86c55,0 12px 24px #23432b25}}@keyframes sparkle{50%{transform:scale(1.25) rotate(25deg);opacity:.65}}
   .hand-section{padding:0 1px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:9px}.section-heading h2{margin:3px 0 0;color:#284a38;font-family:Georgia,serif;font-size:22px;font-weight:500}.hand-count{padding:5px 8px;border-radius:8px;background:#e3ead9;color:#72866c;font-size:9px;font-weight:850}.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.playing-card{position:relative;display:grid;grid-template-rows:auto auto;align-content:start;justify-items:center;gap:4px;min-width:0;min-height:206px;padding:8px 7px 9px;overflow:hidden;border:1px solid #c9d2bc;border-radius:15px;background:linear-gradient(145deg,#fffef8 0%,#f8f5e8 52%,#e9eedf 100%);box-shadow:0 7px 16px #344c3518,inset 0 0 0 3px #fffdf5,inset 0 0 0 4px #dce3d1;color:#34513b;text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s}.playing-card-face{position:relative;z-index:1;display:grid;width:100%;grid-template-rows:auto minmax(92px,auto) auto auto auto;align-content:start;justify-items:center;gap:4px;min-width:0;min-height:188px;padding:2px 2px 5px;border:0;background:transparent;color:inherit;font:inherit;text-align:center;cursor:pointer}.playing-card-face:focus-visible{outline:2px solid #4d8056;outline-offset:-3px;border-radius:10px}.playing-card:before{position:absolute;inset:7px;border:1px solid #d4ddc9;border-radius:9px;content:'';pointer-events:none}.playing-card:after{position:absolute;top:11px;right:13px;width:15px;height:15px;border:1px solid #d2b979;border-radius:50%;content:'✧';color:#b18d4e;font-size:10px;line-height:13px}.playing-card .card-art{filter:drop-shadow(0 5px 4px #314d3020)}.playing-card.selected{border-color:#719873;box-shadow:0 0 0 2px #71987355,0 9px 20px #344c3520;transform:translateY(-3px)}.playing-card.locked{opacity:.4;filter:grayscale(.65)}.card-value{position:absolute;top:11px;left:14px;z-index:1;color:#a18145;font-family:Georgia,serif;font-size:13px;font-weight:700}.card-art{width:100%;max-width:170px;align-self:center;padding:0 4px}.playing-card strong{color:#294c38;font-family:Georgia,serif;font-size:15px;font-weight:600}.card-description{max-width:180px;color:#798573;font-size:9px;line-height:1.35}.card-select{margin-top:3px;color:#9a9e85;font-size:7px;font-weight:950;letter-spacing:.12em}.playing-card.selected .card-select{color:#4d8056}
-  .playing-card .action-panel{position:relative;z-index:2;display:grid;width:100%;gap:7px;margin:0;padding:7px 2px 0;border:0;border-top:1px solid #d5ddc8;border-radius:0;background:transparent}
+  .playing-card .action-panel{position:absolute;z-index:4;right:7px;bottom:7px;left:7px;display:grid;width:auto;gap:7px;margin:0;padding:8px 7px 6px;border:0;border-top:1px solid rgba(230,199,125,.45);border-radius:0 0 10px 10px;background:linear-gradient(180deg,rgba(9,39,31,.96),#08271ffb)}
+  .playing-card.selected .ll-card.hand .power-panel{visibility:hidden}
+  .playing-card.selected .ll-card.hand{padding-bottom:92px}
   .playing-card .action-panel .play-button{min-height:38px;padding:8px 7px;border-radius:8px;font-size:10px}
   .playing-card .action-panel .auto-target{gap:5px;padding:5px 6px}
   .playing-card .action-panel .auto-target strong{font-size:10px}
@@ -726,16 +799,19 @@
   @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
   @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
   .player-entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:0;min-width:0;overflow:hidden;border:1px solid rgba(218,194,133,.22);border-radius:13px;background:linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));transition:border-color .15s,background .15s,opacity .15s}
-  .player-entry.active{border-color:#d4b56d;background:linear-gradient(145deg,#315a3d,#1b4933);box-shadow:inset 0 0 0 1px #d4b56d33}
+  .player-entry.active{border-color:rgba(218,194,133,.22);background:linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));box-shadow:none}
   .player-entry.out{opacity:.42;filter:grayscale(.8)}
   .player-turn-order{position:absolute;top:5px;left:5px;z-index:2;display:grid;width:17px;height:17px;place-items:center;border:1px solid rgba(230,199,125,.45);border-radius:50%;background:#102d22;color:#e6c77d;font-size:8px;font-weight:900;line-height:1}
   .player-entry.active .player-turn-order{background:#e6c77d;color:#183b2b}
-  .player-entry .player-card{padding-left:28px}
+  .player-entry .player-card{padding-left:28px;border:0!important;box-shadow:none!important;background:transparent!important}
+  .player-entry.active .player-card{border:0!important;box-shadow:none!important;background:transparent!important}
   .player-turn-clock{margin:0 7px 7px;padding:7px 2px 6px;border-bottom:0}
   .player-turn-clock .turn-clock-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
   .player-turn-clock .turn-clock-heading strong{font-size:9px}
   .player-turn-clock .turn-clock-heading small{font-size:8px;text-align:right}
   .player-turn-clock .turn-progress-track{height:4px}
+  .next-turn-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 10px;border:0;border-bottom:1px solid rgba(230,199,125,.65);border-radius:0;background:rgba(230,199,125,.12);color:#f3dfaa;font-size:10px;font-weight:850}
+  .next-turn-button span{font-size:14px}
   .player-last-card-wrap{display:grid;justify-items:center;min-width:0;padding:0 7px 8px;background:transparent}
   .player-last-card{display:block;width:min(100%,170px);min-width:0;padding:0;border:0;border-radius:9px;background:transparent;cursor:zoom-in;transition:transform .15s}
   .player-last-card:active{transform:scale(.97)}
@@ -1178,7 +1254,7 @@
     .love.targeting .section-heading h2 { font-size: 17px; }
     .love.targeting .hand { gap: 6px; }
     .love.targeting .playing-card :global(.ll-card.hand) {
-      height: clamp(145px,22dvh,180px);
+      height: clamp(185px,28dvh,220px);
       aspect-ratio: auto;
       grid-template-rows: minmax(0,1fr) auto auto;
       padding: 5px;
@@ -1189,6 +1265,8 @@
       padding: 3px 4px;
       font-size: 9px;
     }
+    .love.targeting .playing-card.selected :global(.ll-card.hand .power-panel) { visibility:hidden; }
+    .love.targeting .playing-card.selected :global(.ll-card.hand) { padding-bottom: 82px; }
     .love.targeting .playing-card :global(.ll-card.hand .power-panel) {
       min-height: 42px;
       gap: 2px;
@@ -1209,11 +1287,11 @@
       grid-template-columns: minmax(0,1fr) auto;
       align-items: center;
       gap: 6px;
-      margin-top: 6px;
-      padding: 7px 0;
+      margin: 0;
+      padding: 7px;
       border: 0;
-      border-radius: 0;
-      background: transparent;
+      border-radius: 0 0 10px 10px;
+      background: linear-gradient(180deg,rgba(9,39,31,.96),#08271ffb);
     }
     .love.targeting .target-hint { grid-column: 1/-1; font-size: 9px; }
     .love.targeting .guess-picker { min-width: 0; gap: 3px; font-size: 9px; }
