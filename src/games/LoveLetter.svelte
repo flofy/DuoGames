@@ -855,7 +855,8 @@
   .love .section-heading .eyebrow { color: #d5bd80; }
   .love .hand-count { background: #234a36; color: #f1e7cb; }
   .love .action-panel { border-color: rgba(221,194,129,.28); background: rgba(19,54,38,.95); }
-  .love .target-hint,.love .rule-hint,.love .guess-picker { color: #e3d8b6; }
+  .love .target-hint,.love .guess-picker { color: #e3d8b6; }
+  .love .rule-hint { color: #315d42; }
   .love .bot-thinking { border-color: rgba(221,194,129,.25); background: rgba(22,59,42,.9); color: #f1e7c9; }
   .love .top-actions { align-items: center; }
   .love .top-actions :global(.burger) { flex: none; }
