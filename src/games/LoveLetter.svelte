@@ -17,6 +17,7 @@
   let guess = $state('princess');
   let showCardGuide = $state(false);
   let zoomedGuideCard = $state(null);
+  let zoomedPlayedCard = $state(null);
   let toast = $state(null);
   let eliminationNotice = $state(null);
   let priestReveal = $state(null);
@@ -35,6 +36,7 @@
   const needsTarget = $derived(Boolean(selected && ['guard', 'priest', 'baron', 'prince', 'king'].includes(selected.type) && targets.length));
   const matchWinner = $derived(game?.players.find((player) => player.tokens >= tokensToWin(game.players.length)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
+  const playerLastCards = $derived(game?.players.map((_, index) => game.events.slice().reverse().find((event) => event.actor === index && event.card)) ?? []);
 
   $effect(() => {
     const latest = game?.events?.[game.events.length - 1];
@@ -50,7 +52,9 @@
   $effect(() => {
     const selector = zoomedGuideCard
       ? '.guide-zoom'
-      : showCardGuide
+      : zoomedPlayedCard
+        ? '.played-card-zoom'
+        : showCardGuide
         ? '.guide-dialog'
         : eliminationNotice
           ? '.elimination-dialog'
@@ -316,6 +320,7 @@
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
       {#each game.players as player, index}
+        <div class="player-entry">
         <button
           type="button"
           class="player-card"
@@ -338,6 +343,12 @@
             <small class="known-card">Révélée : {name(player.knownCard)}</small>
           {/if}
         </button>
+        {#if playerLastCards[index]}
+          <button type="button" class="player-last-card" aria-label="Voir la dernière carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
+            <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
+          </button>
+        {/if}
+        </div>
       {/each}
     </div>
 
@@ -549,6 +560,16 @@
       {/if}
     </div>
   {/if}
+  {#if zoomedPlayedCard}
+    <div class="guide-zoom-backdrop played-card-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedPlayedCard = null; }}>
+      <dialog open class="guide-zoom played-card-zoom" aria-modal="true" aria-label="Carte jouée par {zoomedPlayedCard.player}">
+        <button class="guide-zoom-close" onclick={() => zoomedPlayedCard = null} aria-label="Fermer la carte agrandie">×</button>
+        <p class="played-card-owner">Dernière carte jouée par {zoomedPlayedCard.player}</p>
+        <LoveLetterCard type={zoomedPlayedCard.type} variant="zoom" />
+        <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à la partie</span>
+      </dialog>
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -610,6 +631,22 @@
   @keyframes pulse{50%{box-shadow:0 0 0 7px #d5a95e12}}@keyframes turn{to{transform:rotate(360deg)}}
   @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
   @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
+  .player-entry{display:grid;grid-template-columns:minmax(0,1fr) 56px;align-items:stretch;gap:5px;min-width:0}
+  .player-last-card{display:grid;place-items:center;min-width:0;padding:0;border:1px solid rgba(226,199,127,.38);border-radius:9px;background:#173d2e;cursor:zoom-in;transition:transform .15s,border-color .15s}
+  .player-last-card:active{transform:scale(.96)}
+  .player-last-card:focus-visible{outline:3px solid #e6c77d;outline-offset:2px}
+  .player-last-card :global(.ll-card.compact){display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;width:100%;min-height:0;height:100%;padding:3px;border:0;border-radius:8px;background:transparent;box-shadow:none}
+  .player-last-card :global(.ll-card.compact .portrait){width:100%;height:auto;min-height:0;aspect-ratio:1.15;flex:none}
+  .player-last-card :global(.ll-card.compact .name-ribbon){min-height:0;padding:3px 1px;font-size:7px;line-height:1.1;white-space:normal}
+  .love .action-spotlight{grid-template-columns:58px minmax(0,1fr);gap:10px;margin:8px 0 12px;padding:9px 12px;border-radius:14px}
+  .love .spotlight-card{min-height:0;padding:2px}
+  .love .spotlight-card :global(.ll-card){max-height:78px}
+  .love .spotlight-copy{gap:3px}
+  .love .spotlight-copy h2{font-size:15px}
+  .love .spotlight-copy p{font-size:10px;line-height:1.35}
+  .love .spotlight-spark{display:none}
+  .played-card-owner{color:#f2e7c8;font:500 14px Georgia,serif;text-align:center}
+  @media(max-width:440px){.player-entry{grid-template-columns:minmax(0,1fr) 48px;gap:4px}.love .action-spotlight{grid-template-columns:50px minmax(0,1fr);gap:8px;padding:8px 10px}.love .spotlight-card :global(.ll-card){max-height:68px}}
   @media(prefers-reduced-motion:reduce){.love *{animation:none!important;transition:none!important}}
 
   /* The hand should read as a distinct set of physical cards, not more app panels. */
