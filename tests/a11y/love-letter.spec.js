@@ -19,6 +19,13 @@ async function startLoveLetter(page) {
   await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
 }
 
+async function startHokito(page) {
+  await page.goto('/');
+  await expect(page.locator('.splash')).toBeHidden();
+  await page.getByRole('button', { name: /Hokito/ }).click();
+  await page.getByRole('button', { name: /Commencer la partie/ }).click();
+}
+
 test.describe('Love Letter accessibility', () => {
   test('shows the complete last played card inside its player panel', async ({ page }) => {
     await startLoveLetter(page);
@@ -50,6 +57,19 @@ test.describe('Love Letter accessibility', () => {
     await page.getByRole('button', { name: 'Retour au menu' }).click();
     await expect(page.getByRole('heading', { name: 'Jeux à deux' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Love Letter/ })).toBeVisible();
+  });
+
+  test('uses the shared burger as the only Hokito exit navigation', async ({ page }) => {
+    await startHokito(page);
+    await expect(page.locator('.hokito .nav')).toHaveCount(0);
+    const burger = page.locator('body > .burger');
+    await expect(burger).toBeVisible();
+    await burger.click();
+    const menuAction = page.getByRole('button', { name: 'Retour au menu' });
+    await expect(menuAction).toBeVisible();
+    await expect(menuAction).toHaveCSS('color', 'rgb(31, 26, 46)');
+    await menuAction.click();
+    await expect(page.getByRole('heading', { name: 'Jeux à deux' })).toBeVisible();
   });
 
   test('card guide has no WCAG 2 A/AA axe violations on desktop', async ({ page }) => {
