@@ -479,7 +479,7 @@
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
       <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
-      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" aria-label="Accélérer jusqu’à la fin de la partie" disabled={fastForwardBots} onclick={fastForwardToEnd}>{fastForwardBots ? 'Accélération…' : 'Passer à la fin'} <span aria-hidden="true">»</span></button>{/if}<button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
+      <div class="top-actions">{#if spectatingBots}<button type="button" class="spectator-fast-forward" aria-label="Accélérer jusqu’à la fin de la partie" disabled={fastForwardBots} onclick={fastForwardToEnd}>{#if fastForwardBots}Accélération…{:else}<span class="fast-forward-label">Passer à la fin</span><span class="fast-forward-short">Fin</span>{/if} <span aria-hidden="true">»</span></button>{/if}<button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button><Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} /></div>
     </header>
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
@@ -1049,6 +1049,7 @@
   .love .spectator-fast-forward:disabled{opacity:.72;cursor:progress}
   .love .spectator-fast-forward:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
   .love .spectator-fast-forward span{font-size:17px;color:#f0d58f}
+  .love .spectator-fast-forward .fast-forward-short{display:none}
   .love .spectator-fast-forward:disabled span{display:none}
   .love .guide-button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;
@@ -1066,6 +1067,8 @@
     .love .round-pill{padding:4px 8px;flex:none}
     .love .spectator-fast-forward{min-height:38px;padding:6px 7px;font-size:10px}
     .love .spectator-fast-forward span{font-size:14px}
+    .love .spectator-fast-forward .fast-forward-label{display:none}
+    .love .spectator-fast-forward .fast-forward-short{display:inline}
     .love .guide-button{gap:5px;min-height:44px;padding:7px 6px;font-size:12px}
     .love .guide-button span{font-size:14px}
   }
