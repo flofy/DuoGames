@@ -134,6 +134,20 @@ test.describe('Game accessibility and navigation', () => {
     await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
     const actionToast = page.locator('.event-toast');
     await expect(actionToast).toBeVisible();
+
+    // The notification must never sit underneath the fixed burger control.
+    const toastBounds = await actionToast.boundingBox();
+    const burgerBounds = await page.locator('body > .burger').boundingBox();
+    expect(toastBounds).not.toBeNull();
+    expect(burgerBounds).not.toBeNull();
+    const overlapsBurger = toastBounds.x < burgerBounds.x + burgerBounds.width
+      && toastBounds.x + toastBounds.width > burgerBounds.x
+      && toastBounds.y < burgerBounds.y + burgerBounds.height
+      && toastBounds.y + toastBounds.height > burgerBounds.y;
+    expect(overlapsBurger).toBe(false);
+    expect(toastBounds.x).toBeGreaterThanOrEqual(0);
+    expect(toastBounds.x + toastBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+
     await page.waitForTimeout(2800);
     await expect(actionToast).toBeVisible();
 
