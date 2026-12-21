@@ -330,12 +330,10 @@
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
       {#each game.players as player, index}
-        <div class="player-entry">
+        <div class="player-entry" class:active={index === game.current} class:out={!player.alive}>
         <button
           type="button"
           class="player-card"
-          class:active={index === game.current}
-          class:out={!player.alive}
           class:protected={player.protected}
           class:acting={lastPlayed?.actor === index}
           class:targeted={lastPlayed?.target === index}
@@ -355,8 +353,7 @@
         </button>
         {#if playerLastCards[index]}
           <div class="player-last-card-wrap">
-            <span class="player-last-card-label">Dernière carte jouée</span>
-            <button type="button" class="player-last-card" aria-label="Voir la dernière carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
+            <button type="button" class="player-last-card" aria-label="Voir la carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
               <LoveLetterCard type={playerLastCards[index].card} variant="gallery" />
             </button>
           </div>
@@ -452,7 +449,6 @@
                   <div class="final-hand-cards">
                     {#if playerLastCards[index]}
                       <div class="final-hand-card">
-                        <small>Dernière carte jouée</small>
                         <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
                       </div>
                     {/if}
@@ -574,7 +570,6 @@
     <div class="guide-zoom-backdrop played-card-zoom-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) zoomedPlayedCard = null; }}>
       <dialog open class="guide-zoom played-card-zoom" aria-modal="true" aria-label="Carte jouée par {zoomedPlayedCard.player}">
         <button class="guide-zoom-close" onclick={() => zoomedPlayedCard = null} aria-label="Fermer la carte agrandie">×</button>
-        <p class="played-card-owner">Dernière carte jouée par {zoomedPlayedCard.player}</p>
         <LoveLetterCard type={zoomedPlayedCard.type} variant="zoom" />
         <span class="guide-zoom-hint">Toucher en dehors de la carte pour revenir à la partie</span>
       </dialog>
@@ -641,9 +636,10 @@
   @keyframes pulse{50%{box-shadow:0 0 0 7px #d5a95e12}}@keyframes turn{to{transform:rotate(360deg)}}
   @media(min-width:560px){.setup-shell{grid-template-columns:1fr 1fr;align-items:center;max-width:650px;gap:8px 20px}.setup-copy{grid-column:1/-1}.hero-art{grid-column:1;grid-row:2;width:100%;margin:0}.setup-panel{grid-column:2;grid-row:2}.player-garden{grid-template-columns:repeat(4,minmax(0,1fr))}.player-garden:not(.four-players){grid-template-columns:repeat(3,minmax(0,1fr))}.playing-card{min-height:226px}.card-art{max-width:185px}}
   @media(max-width:360px){.love{padding:10px}.playing-card{min-height:190px;padding:8px 6px}.card-description{font-size:8px}.player-card{grid-template-columns:29px minmax(0,1fr) auto;padding:7px}.player-avatar{width:28px;height:28px}}
-  .player-entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;min-width:0}
-  .player-last-card-wrap{display:grid;justify-items:center;gap:5px;min-width:0;padding:8px 7px;border-top:1px solid rgba(226,199,127,.2);background:rgba(255,255,255,.025)}
-  .player-last-card-label{color:#d8c58e;font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .player-entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:0;min-width:0;overflow:hidden;border:1px solid rgba(218,194,133,.22);border-radius:13px;background:linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));transition:border-color .15s,background .15s,opacity .15s}
+  .player-entry.active{border-color:#d4b56d;background:linear-gradient(145deg,#315a3d,#1b4933);box-shadow:inset 0 0 0 1px #d4b56d33}
+  .player-entry.out{opacity:.42;filter:grayscale(.8)}
+  .player-last-card-wrap{display:grid;justify-items:center;min-width:0;padding:0 7px 8px;background:transparent}
   .player-last-card{display:block;width:min(100%,170px);min-width:0;padding:0;border:0;border-radius:9px;background:transparent;cursor:zoom-in;transition:transform .15s}
   .player-last-card:active{transform:scale(.97)}
   .player-last-card:focus-visible{outline:3px solid #e6c77d;outline-offset:3px}
@@ -877,11 +873,8 @@
   }
   .love .status-banner small { color: #b2bea4; }
   .love .status-banner .draw-pile-count small { margin-left: 0; color: #315d42; }
-  .love .player-card {
-    border-color: rgba(218,194,133,.22);
-    background: linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));
-  }
-  .love .player-card.active { border-color: #d4b56d; background: linear-gradient(145deg,#315a3d,#1b4933); }
+  .love .player-card { border:0; border-radius:0; background:transparent; box-shadow:none; }
+  .love .player-card.active { border:0; background:transparent; box-shadow:none; }
   .love .player-info strong { color: #f0e5c7; }
   .love .player-info small,.love .known-card { color: #bdc4a8; }
   .love .player-avatar { background: #315a3e; color: #e3c87e; }
@@ -1158,6 +1151,9 @@
   @media(max-width:440px) { .love .chronicle-content li { grid-template-columns:20px minmax(0,1fr) 92px; gap:6px; } .love .chronicle-event-copy p { font-size:10px; } .love .chronicle-event-card :global(.ll-card.compact .portrait) { flex-basis:26px; width:26px; height:36px; } .love .chronicle-event-card :global(.ll-card.compact .name-ribbon) { font-size:8px; } }
   @media(prefers-reduced-motion:reduce) { .love .chronicle-toggle { transition:none; } }
   .love .player-card { grid-template-columns:34px minmax(0,1fr) auto 22px; min-width:0; }
+  .love .player-card.target-choice,.love .player-card.target-selected { border:1px solid rgba(230,199,125,.65); border-radius:9px; }
+  .love .player-card.target-choice { background:rgba(15,48,35,.96); }
+  .love .player-card.target-selected { background:linear-gradient(145deg,#345b42,#1a3e2e); }
   .love .player-card .player-info { grid-column:2; grid-row:1; }
   .love .player-card .token-count { grid-column:3; grid-row:1; }
   .love .player-card .hidden-card,.love .player-card .eliminated-mark { position:relative; inset:auto; grid-column:4; grid-row:1; justify-self:end; }
