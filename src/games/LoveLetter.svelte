@@ -233,7 +233,6 @@
     next.round = previous.round + 1;
     seenEventId = 0;
     lastPlayed = null;
-    chronicleOpen = false;
     clearTurnClock();
     clearTimeout(botReadingTimer);
     botReading = null;
