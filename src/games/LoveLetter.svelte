@@ -516,18 +516,18 @@
               <h4>Fin de la partie</h4>
               <p>Le premier joueur à atteindre le nombre de jetons requis remporte la partie :</p>
               <div class="token-thresholds">
-                <span><strong>2 joueurs</strong><b>7 jetons</b></span>
-                <span><strong>3 joueurs</strong><b>5 jetons</b></span>
-                <span><strong>4 joueurs</strong><b>4 jetons</b></span>
+                <span><strong>2 joueurs</strong><b>{tokensToWin(2)} jetons</b></span>
+                <span><strong>3 joueurs</strong><b>{tokensToWin(3)} jetons</b></span>
+                <span><strong>4 joueurs</strong><b>{tokensToWin(4)} jetons</b></span>
               </div>
             </article>
             <article class="guide-rule guide-rule-pile">
               <h4>La pioche</h4>
               <p>Le compteur <strong>Pioche</strong> en haut de l’écran indique les cartes encore disponibles. Au départ, elle contient :</p>
               <div class="pile-counts">
-                <span>2 joueurs <strong>9 cartes</strong></span>
-                <span>3 joueurs <strong>12 cartes</strong></span>
-                <span>4 joueurs <strong>11 cartes</strong></span>
+                <span>2 joueurs <strong>{initialDrawPileSize(2)} cartes</strong></span>
+                <span>3 joueurs <strong>{initialDrawPileSize(3)} cartes</strong></span>
+                <span>4 joueurs <strong>{initialDrawPileSize(4)} cartes</strong></span>
               </div>
               <p class="guide-rule-note">Une carte est mise de côté face cachée ; à 2 joueurs, trois cartes supplémentaires sont également retirées de la manche.</p>
             </article>
