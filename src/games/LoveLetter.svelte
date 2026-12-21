@@ -1060,35 +1060,6 @@
       width: 13px;
       height: 17px;
     }
-    .love.targeting .action-spotlight {
-      grid-template-columns: 54px minmax(0,1fr);
-      gap: 8px;
-      margin: 6px 0;
-      padding: 6px 8px;
-      border-radius: 12px;
-    }
-    .love.targeting .spotlight-card { min-height: 66px; padding: 2px; border-radius: 8px; }
-    .love.targeting .spotlight-card :global(.ll-card.spotlight) {
-      height: 62px;
-      aspect-ratio: auto;
-      padding: 3px;
-    }
-    .love.targeting .spotlight-card :global(.ll-card.spotlight .portrait) { min-height: 0; }
-    .love.targeting .spotlight-card :global(.ll-card.spotlight .name-ribbon) { min-height: 16px; font-size: 7px; }
-    .love.targeting .spotlight-card :global(.ll-card.spotlight .power-panel) { display: none; }
-    .love.targeting .spotlight-copy { gap: 2px; }
-    .love.targeting .spotlight-copy .eyebrow { font-size: 7px; }
-    .love.targeting .spotlight-copy h2 { font-size: 13px; }
-    .love.targeting .spotlight-copy p {
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      font-size: 9px;
-      line-height: 1.25;
-    }
-    .love.targeting .spotlight-target,
-    .love.targeting .spotlight-spark { display: none; }
     .love.targeting .hand-section { margin-top: 5px; }
     .love.targeting .section-heading { margin-bottom: 5px; }
     .love.targeting .section-heading h2 { font-size: 17px; }
@@ -1171,8 +1142,6 @@
   .love .player-card .eliminated-mark { font-size:18px; }
   .love .player-card.protected:after { content:none; }
   .love .player-card .known-card { grid-column:2/5; grid-row:2; min-width:0; }
-  .love .action-spotlight { animation-duration:.5s; }
-  .love .spotlight-card { animation-duration:.55s; }
   .love .guide-interaction-hint { color:#e3c77f!important; }
   .love .guide-footer button { background:#315d42; color:#fff3d4; }
   @media(max-width:600px) {
@@ -1184,7 +1153,6 @@
     .love .player-card .hidden-card { width:13px; height:18px; }
     .love .player-card .known-card { grid-column:2/5; grid-row:2; }
   }
-  @media(prefers-reduced-motion:reduce) { .love .action-spotlight,.love .spotlight-card { animation:none!important; } }
   .love .final-hands { display:grid; gap:9px; margin:14px 0 8px; text-align:left; }
   .love .final-hands h3 { margin:0; color:#e6c77d; font:600 15px/1.3 Georgia,serif; }
   .love .final-hands-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:8px; }
