@@ -596,7 +596,7 @@
           <section class="final-hands" aria-label="Une carte par joueur">
             <div class="final-hands-grid">
               {#each game.players as player, index}
-                <div class="final-hand" class:final-winner={game.result.winners.includes(index)}>
+                <div class="final-hand" class:final-winner={game.result.winners.includes(index)} class:out={!player.alive}>
                   <div class="final-hand-player">{#if !player.alive}<strong>{eliminationTitle(player.name)}</strong>{:else}<strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}{/if}</div>
                   {#if player.alive && player.hand[0]}
                     <small class="final-card-label">Carte finale</small>
@@ -1389,7 +1389,7 @@
   .love .player-entry.out .token-count { color: #aeb5a7; }
   .love .player-entry.out .player-avatar { background: #555d50; color: #d0d2c7; }
   .love .player-entry.out .eliminated-mark { color: #e1a08b; font-weight: 900; }
-  .love .final-hand:has(.final-hand-player strong:first-child) { transition: filter .2s, opacity .2s; }
+  .love .final-hand.out { filter: grayscale(1); opacity: .68; }\n  .love .final-hand.out .final-hand-player strong { color: #aeb5a7; text-decoration: line-through; text-decoration-color: #c58f7c; text-decoration-thickness: 1.5px; }
   @media (max-width: 600px) {
     .love .event-toast { top: max(8px, env(safe-area-inset-top)); width: calc(100vw - 20px); }
     .love .event-toast p { font-size: 12px; }
