@@ -28,13 +28,17 @@ async function startHokito(page) {
 
 test.describe('Game accessibility and navigation', () => {
   test('keeps card actions inside the selected card without redundant global panels', async ({ page }) => {
+    // Keep the deal reproducible across desktop and mobile browser contexts.
+    await page.addInitScript(() => { Math.random = () => 0.42; });
     await startLoveLetter(page);
     await expect(page.locator('.status-banner, .bot-thinking, .chronicle')).toHaveCount(0);
     await expect(page.locator('.player-turn-order')).toHaveCount(3);
     await expect(page.locator('.player-entry.active .turn-clock')).toBeVisible();
     await expect(page.locator('.hand-section')).toBeVisible();
     await expect(page.locator('.draw-pile-count')).toHaveCount(0);
-    const card = page.locator('.playing-card').first();
+    // The forced-card rule can lock the first card depending on the deal.
+    // Select the first playable card instead of waiting forever on a disabled button.
+    const card = page.locator('.playing-card').filter({ has: page.locator('.playing-card-face:not(:disabled)') }).first();
     await expect(page.locator('.turn-clock')).toBeVisible();
     await card.locator('.playing-card-face').click();
     await expect(card).toHaveClass(/selected/);
