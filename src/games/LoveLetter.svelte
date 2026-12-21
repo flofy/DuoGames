@@ -87,7 +87,7 @@
           : priestReveal
             ? '.priest-reveal-dialog'
             : game?.result
-              ? '.round-result'
+              ? '.round-result-page'
               : null;
     if (!selector) return;
     tick().then(() => {
@@ -405,9 +405,7 @@
           ? document.querySelector('.elimination-dialog')
           : priestReveal
             ? document.querySelector('.priest-reveal-dialog')
-            : game?.result
-              ? document.querySelector('.round-result')
-              : null;
+            : null;
 
     if (event.key === 'Escape') {
       if (zoomedPlayedCard) { zoomedPlayedCard = null; resumeBotReading(); }
@@ -480,6 +478,41 @@
         <p class="rules-note">2 à 4 joueurs · 10 à 20 minutes · Bluff & déduction</p>
       </div>
     </div>
+  {:else if game.result}
+    <main class="round-result-page" aria-labelledby="round-result-title">
+      <header class="topbar">
+        <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
+        <div class="round-pill"><small>MANCHE</small><strong>{game.round}</strong></div>
+        <div class="top-actions">
+          <button class="guide-button" aria-label="Aide & cartes" aria-controls="love-letter-card-guide" aria-expanded={showCardGuide} onclick={() => { zoomedGuideCard = null; showCardGuide = true; }}><span aria-hidden="true">✧</span><span class="guide-button-label">Aide & cartes</span></button>
+          <Burger ingame side="right" onmenu={onexit} onrestart={restart} onhelp={() => { zoomedGuideCard = null; showCardGuide = true; }} />
+        </div>
+      </header>
+      <div class="round-result-content">
+        <span class="eyebrow">{matchWinner ? 'LA COUR A RENDU SON VERDICT' : 'FIN DE LA MANCHE'}</span>
+        <h1 id="round-result-title">{roundWinnerTitle}</h1>
+        <p class="result-reason">{game.result.reason}</p>
+        <section class="final-hands" aria-label="Une carte par joueur">
+          <div class="final-hands-grid">
+            {#each game.players as player, index}
+              <div class="final-hand" class:final-winner={game.result.winners.includes(index)} class:out={!player.alive}>
+                <div class="final-hand-player">{#if !player.alive}<strong>{eliminationTitle(player.name)}</strong>{:else}<strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}{/if}</div>
+                {#if player.alive && player.hand[0]}
+                  <small class="final-card-label">Carte finale</small>
+                  <LoveLetterCard type={player.hand[0].type} variant="compact" />
+                {:else if playerLastCards[index]}
+                  <small class="final-card-label">Dernière carte jouée</small>
+                  <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </section>
+        <p class="result-card-note">Carte la plus forte : {name(winnerCard)} · valeur {game.result.value}</p>
+        <section class="scores" aria-label="Scores de la partie">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</section>
+        {#if matchWinner}<div class="match-winner">✿ {matchWinnerTitle}</div>{:else}<button class="play-button result-next-round" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
+      </div>
+    </main>
   {:else}
     <header class="topbar">
       <div class="brand-mark"><span>✿</span><div><strong>Love Letter</strong><small>Le jardin des promesses</small></div></div>
@@ -607,33 +640,6 @@
       </section>
     {/if}
 
-    {#if game.result}
-      <div class="round-result-backdrop" role="presentation">
-        <dialog open class="round-result" aria-modal="true" aria-labelledby="round-result-title">
-          <h2 id="round-result-title">{roundWinnerTitle}</h2>
-          <p class="result-reason">{game.result.reason}</p>
-          <section class="final-hands" aria-label="Une carte par joueur">
-            <div class="final-hands-grid">
-              {#each game.players as player, index}
-                <div class="final-hand" class:final-winner={game.result.winners.includes(index)} class:out={!player.alive}>
-                  <div class="final-hand-player">{#if !player.alive}<strong>{eliminationTitle(player.name)}</strong>{:else}<strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else}<span>En lice</span>{/if}{/if}</div>
-                  {#if player.alive && player.hand[0]}
-                    <small class="final-card-label">Carte finale</small>
-                    <LoveLetterCard type={player.hand[0].type} variant="compact" />
-                  {:else if playerLastCards[index]}
-                    <small class="final-card-label">Dernière carte jouée</small>
-                    <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </section>
-          <p class="result-card-note">Carte la plus forte : {name(winnerCard)} · valeur {game.result.value}</p>
-          <div class="scores">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</div>
-          {#if matchWinner}<div class="match-winner">✿ {matchWinnerTitle}</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
-        </dialog>
-      </div>
-    {/if}
   {/if}
   {#if showCardGuide}
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
@@ -750,11 +756,30 @@
   .elimination-card strong{font-family:Georgia,serif;font-size:13px}
   .elimination-dialog .elimination-next{padding-top:4px;color:#87927f;font-style:italic}
   .elimination-dialog .play-button{width:100%;margin-top:3px}
-  .round-result-backdrop{position:fixed;z-index:80;inset:0;display:grid;place-items:center;padding:18px;background:#14291fba;animation:fade-in .2s ease-out}
-  .round-result{display:grid;justify-items:center;gap:10px;width:min(100%,420px);max-height:min(90dvh,760px);overflow-y:auto;padding:22px;border:1px solid #d5ddc8;border-radius:22px;background:linear-gradient(155deg,#fffdf4,#edf0df);box-shadow:0 24px 80px #10271d70;text-align:center;animation:spotlight-arrive .2s cubic-bezier(.2,.8,.2,1) both}
-  .round-result h2{max-width:360px;color:#294c38;font-family:Georgia,serif;font-size:24px;font-weight:500}.round-result>p{color:#778574;font-size:11px}
+  .round-result-page{display:flex;flex:1;flex-direction:column;min-height:0;width:100%;overflow:auto;overscroll-behavior:contain;animation:fade-in .2s ease-out}
+  .round-result-content{display:grid;justify-items:center;align-content:center;gap:clamp(10px,2vh,18px);width:min(100%,1040px);min-height:0;margin:auto;padding:clamp(18px,4vh,42px) 0;text-align:center}
+  .round-result-content>.eyebrow{color:#e6c77d}
+  .round-result-content h1{max-width:900px;margin:0;color:#f2e7c8;font-size:clamp(30px,5vw,52px);line-height:1.08}
+  .round-result-content .result-reason{max-width:680px;margin:0;color:#c2cbb2;font-size:clamp(13px,1.5vw,16px);line-height:1.55}
+  .round-result-content .final-hands{width:100%;margin:4px 0}
+  .round-result-content .final-hands-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:clamp(10px,2vw,18px)}
+  .round-result-content .final-hand{justify-items:center;gap:9px;padding:14px;border:1px solid rgba(226,199,127,.2);border-radius:14px;background:rgba(255,255,255,.035)}
+  .round-result-content .final-hand.final-winner{border-color:rgba(230,199,125,.8);background:rgba(226,199,125,.09)}
+  .round-result-content .final-hand-player{justify-items:center;gap:5px}
+  .round-result-content .final-hand-player strong{color:#f2e7c8;font-size:clamp(13px,1.5vw,17px)}
+  .round-result-content .final-hand-player span{color:#e6c77d;font-size:11px}
+  .round-result-content .final-card-label{color:#b9c7aa;font-size:9px}
+  .round-result-content .final-hand :global(.ll-card.compact){width:min(100%,190px);min-height:clamp(140px,25vh,220px)}
+  .round-result-content .result-card-note{margin:0;color:#c2cbb2;font-size:12px}
+  .round-result-content .scores{width:min(100%,620px);grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+  .round-result-content .scores div{padding:10px 12px;border:1px solid rgba(226,199,125,.16);background:#234a36;color:#f1e7c9;font-size:12px}
+  .round-result-content .scores strong{color:#e6c77d}
+  .round-result-content .match-winner{color:#e6c77d;font-size:clamp(17px,2vw,22px)}
+  .round-result-content .result-next-round{width:min(100%,360px);margin-top:4px}
+  @media(max-width:600px){.round-result-content{align-content:start;padding:22px 0}.round-result-content .final-hands-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.round-result-content .final-hand{padding:9px}.round-result-content .final-hand :global(.ll-card.compact){min-height:120px}}
+  @media(prefers-reduced-motion:reduce){.round-result-page{animation:none!important}}
   .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:5px 0}.scores div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;background:#edf0e3;color:#526b4d;font-size:10px}.scores strong{color:#a18145}.match-winner{padding:9px;color:#9b7a3f;font-family:Georgia,serif;font-size:15px}
-  @media(prefers-reduced-motion:reduce){.round-result-backdrop,.round-result{animation:none!important}.turn-progress-fill{animation:none;transform:scaleX(1)}.turn-clock.expired .turn-progress-fill{transform:scaleX(0)}}
+  @media(prefers-reduced-motion:reduce){.turn-progress-fill{animation:none;transform:scaleX(1)}.turn-clock.expired .turn-progress-fill{transform:scaleX(0)}}
 
   .guide-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:12px;background:#14291fba;backdrop-filter:blur(7px)}
   .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid rgba(226,199,127,.5);border-radius:22px;background:linear-gradient(155deg,#173d2e,#0b241b);box-shadow:0 24px 80px #020e0a99}
@@ -1111,17 +1136,14 @@
   .love dialog[open]{position:relative;inset:auto;margin:0;color:inherit}.love dialog.guide-zoom[open]{border:0;padding:0;background:transparent}
   /* Every modal uses the same deep greenhouse palette; avoid browser-white dialog surfaces. */
   .love .priest-reveal-dialog,
-  .love .elimination-dialog,
-  .love .round-result {
+  .love .elimination-dialog {
     border:1px solid rgba(226,199,127,.48);
     background:linear-gradient(155deg,#173d2e,#0b241b);
     color:#f1e7c9;
     box-shadow:0 24px 80px #020e0acc;
   }
-  .love .priest-reveal-dialog h2,
-  .love .round-result h2 { color:#f2e7c8; }
-  .love .priest-reveal-caption,
-  .love .round-result>p { color:#c2cbb2; }
+  .love .priest-reveal-dialog h2 { color:#f2e7c8; }
+  .love .priest-reveal-caption { color:#c2cbb2; }
   .love .elimination-dialog h2 { color:#f0c2a9; }
   .love .elimination-dialog>p { color:#d5ddc8; }
   .love .elimination-symbol { border-color:#a96d61; background:#573b38; color:#f0c2a9; }
