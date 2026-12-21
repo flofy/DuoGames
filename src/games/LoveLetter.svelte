@@ -5,7 +5,7 @@
   import LoveLetterArt from './LoveLetterArt.svelte';
   import LoveLetterCard from './LoveLetterCard.svelte';
   import Burger from '../lib/Burger.svelte';
-  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, activePlayers } from '../lib/loveLetter.js';
+  import { CARD_INFO, TARGET_CARDS, createGame, drawForTurn, playCard, chooseBotAction, forcedCard, legalTargets, autoTarget, activePlayers, tokensToWin, initialDrawPileSize } from '../lib/loveLetter.js';
 
   let { mode = '1p', onexit = () => {} } = $props();
   let playerCount = $state(3);
@@ -33,7 +33,7 @@
   const forced = $derived(current ? forcedCard(current.hand) : -1);
   const targets = $derived(game && selected ? legalTargets(game, game.current, selected.type === 'prince') : []);
   const needsTarget = $derived(Boolean(selected && ['guard', 'priest', 'baron', 'prince', 'king'].includes(selected.type) && targets.length));
-  const matchWinner = $derived(game?.players.find((player) => player.tokens >= (game.players.length === 2 ? 7 : game.players.length === 3 ? 5 : 4)));
+  const matchWinner = $derived(game?.players.find((player) => player.tokens >= tokensToWin(game.players.length)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
 
   $effect(() => {
@@ -308,8 +308,10 @@
 
     <div class="status-banner" class:bot-turn={bot} class:finished={game.result}>
       <span class="status-orb"></span>
-      <span>{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
-      <small>{game.deck.length} cartes dans la pioche</small>
+      <span class="status-message">{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
+      <span class="draw-pile-count" aria-label={`${game.deck.length} cartes restantes dans la pioche`}>
+        <small>PIOCHE</small><strong>{game.deck.length}</strong>
+      </span>
     </div>
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
@@ -496,6 +498,41 @@
             </button>
           {/each}
         </div>
+        <section class="guide-rules" aria-labelledby="guide-rules-title">
+          <div class="guide-rules-heading">
+            <span class="eyebrow">LES RÈGLES DU JARDIN</span>
+            <h3 id="guide-rules-title">Comment gagner ?</h3>
+          </div>
+          <div class="guide-rules-grid">
+            <article class="guide-rule">
+              <h4>Fin d’une manche</h4>
+              <ul>
+                <li>Si tu es le dernier joueur encore en lice, tu remportes la manche.</li>
+                <li>Si la pioche est épuisée, les joueurs encore actifs révèlent leur dernière carte. La carte de plus forte valeur l’emporte.</li>
+                <li>En cas d’égalité, comparez la somme des valeurs des cartes jouées pendant la manche. Si elle est encore égale, les joueurs partagent la victoire.</li>
+              </ul>
+            </article>
+            <article class="guide-rule">
+              <h4>Fin de la partie</h4>
+              <p>Le premier joueur à atteindre le nombre de jetons requis remporte la partie :</p>
+              <div class="token-thresholds">
+                <span><strong>2 joueurs</strong><b>7 jetons</b></span>
+                <span><strong>3 joueurs</strong><b>5 jetons</b></span>
+                <span><strong>4 joueurs</strong><b>4 jetons</b></span>
+              </div>
+            </article>
+            <article class="guide-rule guide-rule-pile">
+              <h4>La pioche</h4>
+              <p>Le compteur <strong>Pioche</strong> en haut de l’écran indique les cartes encore disponibles. Au départ, elle contient :</p>
+              <div class="pile-counts">
+                <span>2 joueurs <strong>9 cartes</strong></span>
+                <span>3 joueurs <strong>12 cartes</strong></span>
+                <span>4 joueurs <strong>11 cartes</strong></span>
+              </div>
+              <p class="guide-rule-note">Une carte est mise de côté face cachée ; à 2 joueurs, trois cartes supplémentaires sont également retirées de la manche.</p>
+            </article>
+          </div>
+        </section>
         <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span><button onclick={() => showCardGuide = false}>Retour à la partie</button></footer>
       </dialog>
       {#if zoomedGuideCard}
@@ -550,6 +587,9 @@
   .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid rgba(226,199,127,.5);border-radius:22px;background:linear-gradient(155deg,#173d2e,#0b241b);box-shadow:0 24px 80px #020e0a99}
   .guide-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:19px 20px 14px;border-bottom:1px solid rgba(226,199,127,.2)}.guide-header h2{margin:4px 0;color:#f2e7c8;font-family:Georgia,serif;font-size:clamp(22px,5vw,30px);font-weight:500}.guide-header p{color:#bdc9b0;font-family:Georgia,serif;font-size:12px}.guide-close{flex:none;width:34px;height:34px;border:1px solid rgba(226,199,127,.4);border-radius:50%;background:#214a36;color:#f2dfaa;font-size:25px;line-height:1}
   .guide-interaction-hint{margin-top:7px;color:#b38a3f!important;font-size:11px;font-weight:800;letter-spacing:.02em}
+  .draw-pile-count{display:flex;align-items:center;gap:7px;margin-left:auto;padding:5px 9px;border-radius:9px;background:#e6eddb;color:#315d42}.draw-pile-count small{color:#71866a;font-size:8px;font-weight:900;letter-spacing:.1em}.draw-pile-count strong{font-family:Georgia,serif;font-size:17px;font-weight:700;line-height:1}
+  .guide-rules{display:grid;gap:12px;padding:4px 16px 16px;color:#e8e7ce}.guide-rules-heading h3{margin:3px 0 0;color:#f2e7c8;font:500 23px/1.2 Georgia,serif}.guide-rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.guide-rule{min-width:0;padding:12px 13px;background:rgba(255,255,255,.045);border-left:2px solid rgba(226,199,127,.55)}.guide-rule h4{margin:0 0 7px;color:#e6c77d;font:600 15px/1.25 Georgia,serif}.guide-rule p,.guide-rule li{color:#d2dbc8;font-size:11px;line-height:1.5}.guide-rule p{margin:0 0 7px}.guide-rule ul{display:grid;gap:6px;margin:0;padding-left:16px}.guide-rule li::marker{color:#e6c77d}.token-thresholds,.pile-counts{display:grid;gap:5px;margin-top:8px}.token-thresholds span,.pile-counts span{display:flex;justify-content:space-between;gap:8px;color:#d2dbc8;font-size:10px}.token-thresholds b,.pile-counts strong{color:#f0d48b;font-size:10px}.guide-rule-note{margin-top:8px!important;color:#aebda8!important;font-size:9px!important}.guide-rule-pile{grid-column:1/-1}
+  @media(max-width:520px){.guide-rules-grid{grid-template-columns:1fr}.guide-rule-pile{grid-column:auto}.guide-rules{padding-inline:12px}.draw-pile-count{gap:5px;padding:5px 7px}}
   .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:auto;padding:14px}.guide-card{position:relative;display:grid;grid-template-rows:minmax(110px,1fr) auto auto;align-content:stretch;justify-items:center;gap:7px;min-width:0;min-height:190px;padding:12px 10px 10px;border:1px solid rgba(226,199,127,.32);border-radius:15px;background:linear-gradient(155deg,rgba(35,76,54,.92),rgba(12,39,29,.96));box-shadow:inset 0 1px rgba(255,244,204,.05),0 8px 18px rgba(0,0,0,.2);color:#f1e7c9;cursor:zoom-in;text-align:center;transition:transform .15s,box-shadow .2s}.guide-card:active{transform:scale(.98)}.guide-card.guide-rare{background:linear-gradient(145deg,rgba(65,75,43,.96),rgba(22,51,36,.98));border-color:rgba(232,198,111,.65)}.guide-card :global(img){width:100%;height:100%;max-height:128px;filter:drop-shadow(0 5px 5px #314d3020)}.guide-value{position:absolute;z-index:2;top:12px;left:15px;color:#98783f;font-family:Georgia,serif;font-size:16px;font-weight:900}.guide-card-title{display:flex;align-items:center;justify-content:center;gap:8px} .guide-card-title strong{color:#f2e7c8;font-family:Georgia,serif;font-size:15px;font-weight:650} .guide-card-title small{padding:3px 6px;border-radius:6px;background:#294d37;color:#e3c77f;font-size:9px;font-weight:900} .guide-card-hint{color:#b6c4a0;font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase} .guide-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid rgba(226,199,127,.2);color:#bdc9b0;font-size:9px}.guide-footer button{padding:9px 12px;border-radius:9px;background:#386849;color:#fff9e9;font-size:10px;font-weight:850;white-space:nowrap}
   .guide-zoom-backdrop{position:fixed;z-index:70;inset:0;display:grid;place-items:center;padding:18px;background:#10271dd9;animation:fade-in .2s ease-out}
   .guide-zoom{display:grid;justify-items:center;gap:12px;width:min(100%,430px);max-height:94dvh}
