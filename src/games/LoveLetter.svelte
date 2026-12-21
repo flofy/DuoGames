@@ -875,6 +875,29 @@
   }
   .love .guide-button:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
   .love dialog[open]{position:relative;inset:auto;margin:0;color:inherit}.love dialog.guide-zoom[open]{border:0;padding:0;background:transparent}
+  /* Every modal uses the same deep greenhouse palette; avoid browser-white dialog surfaces. */
+  .love .priest-reveal-dialog,
+  .love .elimination-dialog,
+  .love .round-result {
+    border:1px solid rgba(226,199,127,.48);
+    background:linear-gradient(155deg,#173d2e,#0b241b);
+    color:#f1e7c9;
+    box-shadow:0 24px 80px #020e0acc;
+  }
+  .love .priest-reveal-dialog h2,
+  .love .round-result h2 { color:#f2e7c8; }
+  .love .priest-reveal-caption,
+  .love .round-result>p { color:#c2cbb2; }
+  .love .elimination-dialog h2 { color:#f0c2a9; }
+  .love .elimination-dialog>p { color:#d5ddc8; }
+  .love .elimination-symbol { border-color:#a96d61; background:#573b38; color:#f0c2a9; }
+  .love .elimination-card { border-color:rgba(226,199,127,.28); background:#102f23; color:#f1e7c9; }
+  .love .elimination-dialog .elimination-next { color:#b9c7aa; }
+  .love .scores div { background:#234a36; color:#f1e7c9; }
+  .love .scores strong,.love .match-winner { color:#e6c77d; }
+  .love .text-button { color:#c2cbb2; }
+  .love .guide-zoom-close { border:1px solid rgba(226,199,127,.45); background:#214a36; color:#f2dfaa; }
+
   .love button:focus-visible,.love select:focus-visible{outline:2px solid #f1d27b;outline-offset:3px}
 
  
