@@ -249,8 +249,10 @@ test.describe('Game accessibility and navigation', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(zoomPosition).toHaveText('Carte 2 sur 8');
     const zoomStage = page.locator('.guide-zoom-stage');
-    await zoomStage.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 280, clientY: 400, button: 0 });
-    await zoomStage.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 190, clientY: 404, button: 0 });
+    await zoomStage.evaluate((element) => {
+      element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 280, clientY: 400, button: 0 }));
+      element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 190, clientY: 404, button: 0 }));
+    });
     await expect(zoomPosition).toHaveText('Carte 3 sur 8');
     await page.getByRole('button', { name: 'Fermer la carte agrandie' }).click();
     await expect(page.locator('.guide-zoom')).toBeHidden();
