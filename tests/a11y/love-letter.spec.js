@@ -44,7 +44,9 @@ test.describe('Love Letter accessibility', () => {
     await expect(burger).toHaveCSS('border-radius', '15px');
 
     await burger.click();
-    await expect(page.getByRole('button', { name: 'Retour au menu' })).toBeVisible();
+    const menuAction = page.getByRole('button', { name: 'Retour au menu' });
+    await expect(menuAction).toBeVisible();
+    await expect(menuAction).toHaveCSS('color', 'rgb(31, 26, 46)');
     await page.getByRole('button', { name: 'Retour au menu' }).click();
     await expect(page.getByRole('heading', { name: 'Jeux à deux' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Love Letter/ })).toBeVisible();
