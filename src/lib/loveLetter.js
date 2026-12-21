@@ -73,7 +73,9 @@ function finish(game, reasonOverride = null) {
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
       ? cardTied.length > 1
-        ? 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées' + (cardTied.filter((index) => playedValue(index) === bestPlayedValue).length > 1 ? ' ; l’ordre de jeu départage la dernière égalité' : '') + '.'
+        ? cardTied.filter((index) => playedValue(index) === bestPlayedValue).length > 1
+          ? 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Les valeurs de cartes jouées sont également à égalité : l’ordre de jeu départage la manche en faveur de ' + game.players[winners[0]].name + '.'
+          : 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées.'
         : 'La pioche est épuisée : ' + game.players[winners[0]].name + ' détient la carte la plus forte : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ').'
       : 'La manche est résolue après l’élimination de tous les joueurs humains.');
   game.result = { winners, value: best, reason };
