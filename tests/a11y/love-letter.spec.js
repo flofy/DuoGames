@@ -55,6 +55,11 @@ test.describe('Game accessibility and navigation', () => {
     if (await target.count()) await target.click();
     await page.getByRole('button', { name: /Jouer cette carte/ }).click();
 
+    const priestReveal = page.getByRole('dialog', { name: /La carte de/ });
+    if (await priestReveal.isVisible().catch(() => false)) {
+      await priestReveal.getByRole('button', { name: /Continuer/ }).click();
+    }
+
     const handoff = page.getByRole('button', { name: /Passer au tour de Joueur 2/ });
     await expect(handoff).toBeVisible();
     await expect(handoff.locator('.turn-progress-fill')).toBeVisible();
