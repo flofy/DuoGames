@@ -30,7 +30,8 @@ test.describe('Game accessibility and navigation', () => {
   test('keeps card actions inside the selected card and moves global status above the hand', async ({ page }) => {
     await startLoveLetter(page);
     await expect(page.locator('.status-banner')).toBeVisible();
-    await expect(page.locator('.turn-timeline')).toBeVisible();
+    await expect(page.locator('.player-turn-order')).toHaveCount(3);
+    await expect(page.locator('.player-entry.active .turn-clock')).toBeVisible();
     await expect(page.locator('.hand-section')).toBeVisible();
     await expect(page.locator('.draw-pile-count')).toHaveCount(0);
     const card = page.locator('.playing-card').first();
