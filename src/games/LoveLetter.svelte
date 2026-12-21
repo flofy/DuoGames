@@ -1284,4 +1284,5 @@
   .love .final-hand-card :global(.ll-card.compact) { min-height:78px; }
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
   @media(max-width:440px) { .love .final-hands-grid { grid-template-columns:1fr; } .love .final-hand-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:600px){.love.targeting .player-card{padding-left:28px}}
 </style>
