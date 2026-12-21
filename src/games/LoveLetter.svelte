@@ -211,7 +211,6 @@
 
   function apply(card, options = {}) {
     if (!card || !game || game.phase !== 'play') return;
-    const actorType = current?.type;
     const previousEventCount = game.events?.length ?? 0;
     const revealedType = card.type === 'priest' && options.target !== null && options.target !== undefined
       ? game.players[options.target]?.hand[0]?.type ?? null : null;
