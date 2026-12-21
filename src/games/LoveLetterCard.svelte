@@ -252,4 +252,22 @@
     .ll-card.gallery .power-panel p { font-size: 9px; line-height: 1.35; }
   }
   @media (prefers-reduced-motion: reduce) { .ll-card { transition: none; } }
+
+  /* Keep card copy readable in hand and gallery variants on small screens. */
+  .ll-card.hand .power-label { font-size:9px; letter-spacing:.08em; }
+  .ll-card.hand .power-panel p { color:#fff8e9; font-size:11px; line-height:1.4; }
+  .ll-card.hand .name-ribbon { font-size:12px; }
+  .ll-card.hand .card-hint { color:#f0e5c7; font-size:10px; }
+  .ll-card.gallery .power-label { font-size:9px; }
+  .ll-card.gallery .power-panel p { color:#fff8e9; font-size:12px; line-height:1.4; }
+  .ll-card.gallery .name-ribbon { font-size:13px; }
+  .ll-card.zoom .power-label { font-size:11px; }
+  .ll-card.zoom .power-panel p { color:#fff8e9; font-size:15px; line-height:1.5; }
+  @media(max-width:600px) {
+    .ll-card.hand .power-panel p { font-size:10px; }
+    .ll-card.hand .power-label { font-size:8px; }
+    .ll-card.hand .name-ribbon { font-size:11px; }
+    .ll-card.gallery .power-panel p { font-size:11px; }
+  }
+
 </style>
