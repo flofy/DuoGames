@@ -470,7 +470,7 @@
 
     <div class="player-garden" class:four-players={game.players.length === 4}>
       {#each game.players as player, index}
-        <div class="player-entry" class:active={index === game.current} class:out={!player.alive}>
+        <div class="player-entry" class:active={index === game.current} class:out={!player.alive} class:target-choice={Boolean(needsTarget && targets.length > 1 && targets.includes(index))} class:target-selected={Boolean(needsTarget && targets.length > 1 && target === index)}>
         <button
           type="button"
           class="player-card"
@@ -1291,6 +1291,23 @@
   .love .final-hand :global(.ll-card.compact) { min-height:84px; }
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
   @media(max-width:600px){.love.targeting .player-card{padding-left:28px}}
+  /* The target state belongs to the whole player tile, not only its inner button. */
+  .love .player-entry.target-choice {
+    border-color: rgba(230,199,125,.65);
+    background: linear-gradient(145deg,rgba(35,76,53,.98),rgba(17,48,35,.98));
+  }
+  .love .player-entry.target-selected {
+    border-color: #e6c77d;
+    background: linear-gradient(145deg,#456b4b,#284d39);
+    box-shadow: inset 0 0 0 1px rgba(230,199,125,.45), 0 5px 14px rgba(0,0,0,.16);
+  }
+  .love .player-entry.target-choice .player-card,
+  .love .player-entry.target-selected .player-card {
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
 
   /* Keep the action overlay anchored to the exact rendered card bounds. */
   .love .playing-card {
