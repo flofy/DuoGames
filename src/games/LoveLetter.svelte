@@ -491,6 +491,7 @@
     <div class="guide-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) showCardGuide = false; }}>
       <dialog open id="love-letter-card-guide" class="guide-dialog" aria-modal="true" aria-labelledby="guide-title">
         <header class="guide-header"><div><span class="eyebrow">HERBIER DE LA COUR</span><h2 id="guide-title">Les cartes & leurs secrets</h2><p>Les huit personnages, leurs pouvoirs et leur place dans le paquet.</p><p class="guide-interaction-hint">Toucher une carte pour l’agrandir.</p></div><button class="guide-close" onclick={() => showCardGuide = false} aria-label="Fermer l’aide">×</button></header>
+        <div class="guide-content">
         <div class="guide-grid">
           {#each Object.entries(CARD_INFO).sort((a, b) => a[1].value - b[1].value) as [type, info]}
             <button class="guide-card" onclick={() => zoomedGuideCard = type}>
@@ -533,6 +534,7 @@
             </article>
           </div>
         </section>
+        </div>
         <footer class="guide-footer"><span>16 cartes · 8 personnages · 1 lettre à transmettre</span><button onclick={() => showCardGuide = false}>Retour à la partie</button></footer>
       </dialog>
       {#if zoomedGuideCard}
@@ -585,6 +587,7 @@
 
   .guide-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:12px;background:#14291fba;backdrop-filter:blur(7px)}
   .guide-dialog{display:flex;flex-direction:column;width:min(100%,720px);max-height:min(92dvh,900px);overflow:hidden;border:1px solid rgba(226,199,127,.5);border-radius:22px;background:linear-gradient(155deg,#173d2e,#0b241b);box-shadow:0 24px 80px #020e0a99}
+  .guide-content{min-height:0;overflow-y:auto;overscroll-behavior:contain}.guide-content .guide-grid{overflow:visible}
   .guide-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:19px 20px 14px;border-bottom:1px solid rgba(226,199,127,.2)}.guide-header h2{margin:4px 0;color:#f2e7c8;font-family:Georgia,serif;font-size:clamp(22px,5vw,30px);font-weight:500}.guide-header p{color:#bdc9b0;font-family:Georgia,serif;font-size:12px}.guide-close{flex:none;width:34px;height:34px;border:1px solid rgba(226,199,127,.4);border-radius:50%;background:#214a36;color:#f2dfaa;font-size:25px;line-height:1}
   .guide-interaction-hint{margin-top:7px;color:#b38a3f!important;font-size:11px;font-weight:800;letter-spacing:.02em}
   .draw-pile-count{display:flex;align-items:center;gap:7px;margin-left:auto;padding:5px 9px;border-radius:9px;background:#e6eddb;color:#315d42}.draw-pile-count small{color:#71866a;font-size:8px;font-weight:900;letter-spacing:.1em}.draw-pile-count strong{font-family:Georgia,serif;font-size:17px;font-weight:700;line-height:1}
