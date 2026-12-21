@@ -888,7 +888,7 @@
 
   :global(body.love-letter-active){margin:0!important;padding:0!important;overflow:hidden!important;background:#0b211a!important;color:#eee8d5}
   :global(body.love-letter-active #app){width:100%;min-height:100dvh;margin:0;padding:0;background:#0b211a}
-  .love .top-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .love .top-actions{display:flex;align-items:center;gap:8px;flex:none;margin-right:56px}
   .love .guide-button{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;
     border:0;border-bottom:1px solid rgba(227,199,127,.65);border-radius:0;background:transparent;box-shadow:none;
