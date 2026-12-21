@@ -111,6 +111,7 @@ test.describe('Game accessibility and navigation', () => {
   });
 
   test('shows the complete last played card inside its player panel', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.42; });
     await startLoveLetter(page);
     await page.locator('.playing-card-face:not(:disabled)').first().click();
     const target = page.locator('.player-card.target-choice').first();
