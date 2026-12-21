@@ -406,6 +406,7 @@
           aria-pressed={needsTarget && targets.length > 1 && targets.includes(index) ? target === index : undefined}
           onclick={() => { if (needsTarget && targets.length > 1 && targets.includes(index)) target = index; }}
         >
+          <span class="player-turn-order" aria-label="Ordre de passage {index + 1}">{index + 1}</span>
           <div class="player-avatar" class:bot-avatar={player.type === 'bot'}>{player.type === 'bot' ? '✺' : '✿'}</div>
           <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? 'À la cour' : 'Prétendant·e'}</small></div>
           <div class="token-count"><span>✧</span>{player.tokens}</div>
@@ -414,6 +415,12 @@
             <small class="known-card">Révélée : {name(player.knownCard)}</small>
           {/if}
         </button>
+        {#if !game.result && index === game.current && !bot && game.phase === 'play'}
+          <div class="turn-clock player-turn-clock" class:paused={!turnClockRunning && !turnClockExpired} class:expired={turnClockExpired} role="timer" aria-label={turnClockExpired ? 'Temps écoulé, le tour reste en cours' : selected ? 'Chronomètre en pause pendant la sélection' : 'Temps de jeu : 30 secondes'}>
+            <span class="turn-clock-heading"><strong>Tour en cours</strong><small>{turnClockExpired ? 'Temps écoulé · à toi de jouer' : selected ? 'En pause pendant ton choix' : '30 secondes pour jouer'}</small></span>
+            <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
+          </div>
+        {/if}
         {#if playerLastCards[index]}
           <div class="player-last-card-wrap">
             <button type="button" class="player-last-card" aria-label="Voir la carte jouée par {player.name} : {CARD_INFO[playerLastCards[index].card].name}" title="Voir la carte jouée" onclick={() => zoomedPlayedCard = { type: playerLastCards[index].card, player: player.name }}>
@@ -467,19 +474,7 @@
       <span class="status-orb"></span>
       <span class="status-message">{game.result ? 'La manche est terminée' : bot ? 'Les bots complotent…' : `À ton tour !`}</span>
     </div>
-    <div class="turn-timeline" aria-label="Ordre des joueurs">
-      <div class="turn-order">
-        {#each game.players as player, index}
-          <span class:current-step={index === game.current} class:inactive-step={!player.alive} aria-current={index === game.current ? 'step' : undefined}>{player.name}</span>
-        {/each}
-      </div>
-      {#if !game.result && !bot && game.phase === 'play'}
-        <div class="turn-clock" class:paused={!turnClockRunning && !turnClockExpired} class:expired={turnClockExpired} role="timer" aria-label={turnClockExpired ? 'Temps écoulé, le tour reste en cours' : selected ? 'Chronomètre en pause pendant la sélection' : 'Temps de jeu : 30 secondes'}>
-          <span class="turn-clock-heading"><strong>Temps de jeu</strong><small>{turnClockExpired ? 'Temps écoulé · à toi de jouer' : selected ? 'En pause pendant ton choix' : '30 secondes pour jouer'}</small></span>
-          <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
-        </div>
-      {/if}
-    </div>
+
     {#if !game.result && !bot}
       <section class="hand-section">
         <div class="section-heading"><div><span class="eyebrow">TES SECRETS</span><h2>Choisis ta carte</h2></div><span class="hand-count">2 cartes</span></div>
@@ -683,8 +678,6 @@
   .playing-card .action-panel .guess-picker{gap:4px;font-size:9px}
   .playing-card .action-panel .guess-picker select{padding:7px 6px;border-radius:7px;font-size:10px}
   .playing-card .action-panel .target-hint{margin:0;color:#7a866f;font-size:9px;line-height:1.3}
-  .turn-timeline{display:grid;gap:6px;margin:0 0 10px}
-  .turn-order{display:flex;flex-wrap:wrap;gap:5px}.turn-order span{padding:3px 6px;border-bottom:1px solid rgba(226,199,127,.2);color:#b9c7aa;font-size:8px}.turn-order .current-step{border-color:#e6c77d;color:#f0d58f;font-weight:900}.turn-order .inactive-step{opacity:.35;text-decoration:line-through}
   .turn-clock{display:grid;gap:8px;margin:0;padding:8px 2px;border-bottom:1px solid rgba(226,199,127,.3);color:#e9e3c9}
   .turn-clock-heading{display:grid;gap:3px}.turn-clock-heading strong{color:#f0d58f;font-size:12px}.turn-clock-heading small{color:#b9c7aa;font-size:9px}
   .turn-progress-track{display:block;height:5px;overflow:hidden;border-radius:8px;background:#294b39}.turn-progress-fill{display:block;width:100%;height:100%;transform-origin:left;background:#e6c77d;animation:turn-countdown 30s linear forwards}
@@ -735,6 +728,14 @@
   .player-entry{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:0;min-width:0;overflow:hidden;border:1px solid rgba(218,194,133,.22);border-radius:13px;background:linear-gradient(145deg,rgba(26,65,46,.9),rgba(13,42,31,.92));transition:border-color .15s,background .15s,opacity .15s}
   .player-entry.active{border-color:#d4b56d;background:linear-gradient(145deg,#315a3d,#1b4933);box-shadow:inset 0 0 0 1px #d4b56d33}
   .player-entry.out{opacity:.42;filter:grayscale(.8)}
+  .player-turn-order{position:absolute;top:5px;left:5px;z-index:2;display:grid;width:17px;height:17px;place-items:center;border:1px solid rgba(230,199,125,.45);border-radius:50%;background:#102d22;color:#e6c77d;font-size:8px;font-weight:900;line-height:1}
+  .player-entry.active .player-turn-order{background:#e6c77d;color:#183b2b}
+  .player-entry .player-card{padding-left:28px}
+  .player-turn-clock{margin:0 7px 7px;padding:7px 2px 6px;border-bottom:0}
+  .player-turn-clock .turn-clock-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .player-turn-clock .turn-clock-heading strong{font-size:9px}
+  .player-turn-clock .turn-clock-heading small{font-size:8px;text-align:right}
+  .player-turn-clock .turn-progress-track{height:4px}
   .player-last-card-wrap{display:grid;justify-items:center;min-width:0;padding:0 7px 8px;background:transparent}
   .player-last-card{display:block;width:min(100%,170px);min-width:0;padding:0;border:0;border-radius:9px;background:transparent;cursor:zoom-in;transition:transform .15s}
   .player-last-card:active{transform:scale(.97)}
