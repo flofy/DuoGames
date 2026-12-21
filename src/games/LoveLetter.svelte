@@ -475,7 +475,7 @@
         >
           <span class="player-turn-order" aria-label="Ordre de passage {index + 1}">{index + 1}</span>
           <div class="player-avatar" class:bot-avatar={player.type === 'bot'}>{player.type === 'bot' ? '✺' : '✿'}</div>
-          <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? 'À la cour' : 'Prétendant·e'}</small></div>
+          <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? (player.type === 'human' ? 'À ton tour' : 'À son tour') : 'En attente'}</small></div>
           <div class="token-count"><span>✧</span>{player.tokens}</div>
           {#if player.alive}<div class="hidden-card"><span>✿</span></div>{:else}<div class="eliminated-mark">×</div>{/if}
           {#if player.knownCard && player.knownBy === game.current && current?.type === 'human' && index !== game.current && player.alive}
