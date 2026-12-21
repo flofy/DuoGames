@@ -248,6 +248,7 @@ test.describe('Game accessibility and navigation', () => {
     await expect(zoomPosition).toHaveText('Carte 3 sur 8');
     await page.keyboard.press('ArrowLeft');
     await expect(zoomPosition).toHaveText('Carte 2 sur 8');
+    // Exercise the same Pointer Events path used by touch browsers.
     const zoomStage = page.locator('.guide-zoom-stage');
     await zoomStage.evaluate((element) => {
       element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: 280, clientY: 400, button: 0 }));
