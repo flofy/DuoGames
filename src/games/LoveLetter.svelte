@@ -424,17 +424,19 @@
         <small>PIOCHE</small><strong>{game.deck.length}</strong>
       </span>
     </div>
-    {#if turnTransition}
-      <button type="button" class="turn-transition" onclick={advanceTransition} aria-label="Passer au tour de {turnTransition.player}">
-        <span class="turn-transition-heading"><strong>À {turnTransition.player} de jouer</strong><small>Passage automatique dans 30 secondes · toucher pour continuer</small></span>
-        <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
-        <span class="turn-order" aria-hidden="true">
-          {#each game.players as player, index}
-            <span class:current-step={index === game.current} class:inactive-step={!player.alive}>{player.name}</span>
-          {/each}
-        </span>
-      </button>
-    {/if}
+    <div class="turn-timeline" aria-label="Ordre des joueurs">
+      <div class="turn-order">
+        {#each game.players as player, index}
+          <span class:current-step={index === game.current} class:inactive-step={!player.alive} aria-current={index === game.current ? 'step' : undefined}>{player.name}</span>
+        {/each}
+      </div>
+      {#if turnTransition}
+        <button type="button" class="turn-transition" onclick={advanceTransition} aria-label="Passer au tour de {turnTransition.player}">
+          <span class="turn-transition-heading"><strong>À {turnTransition.player} de jouer</strong><small>Passage automatique dans 30 secondes · toucher pour continuer</small></span>
+          <span class="turn-progress-track" aria-hidden="true"><span class="turn-progress-fill"></span></span>
+        </button>
+      {/if}
+    </div>
     {#if !game.result && !bot}
       <section class="hand-section">
         <div class="section-heading"><div><span class="eyebrow">TES SECRETS</span><h2>Choisis ta carte</h2></div><span class="hand-count">2 cartes</span></div>
@@ -638,10 +640,11 @@
   .playing-card .action-panel .guess-picker{gap:4px;font-size:9px}
   .playing-card .action-panel .guess-picker select{padding:7px 6px;border-radius:7px;font-size:10px}
   .playing-card .action-panel .target-hint{margin:0;color:#7a866f;font-size:9px;line-height:1.3}
-  .turn-transition{display:grid;width:100%;gap:8px;margin:0 0 10px;padding:10px 2px;border:0;border-bottom:1px solid rgba(226,199,127,.3);background:transparent;color:#e9e3c9;text-align:left;cursor:pointer}
+  .turn-timeline{display:grid;gap:6px;margin:0 0 10px}
+  .turn-order{display:flex;flex-wrap:wrap;gap:5px}.turn-order span{padding:3px 6px;border-bottom:1px solid rgba(226,199,127,.2);color:#b9c7aa;font-size:8px}.turn-order .current-step{border-color:#e6c77d;color:#f0d58f;font-weight:900}.turn-order .inactive-step{opacity:.35;text-decoration:line-through}
+  .turn-transition{display:grid;width:100%;gap:8px;margin:0;padding:8px 2px;border:0;border-bottom:1px solid rgba(226,199,127,.3);background:transparent;color:#e9e3c9;text-align:left;cursor:pointer}
   .turn-transition-heading{display:grid;gap:3px}.turn-transition-heading strong{color:#f0d58f;font-size:12px}.turn-transition-heading small{color:#b9c7aa;font-size:9px}
   .turn-progress-track{display:block;height:5px;overflow:hidden;border-radius:8px;background:#294b39}.turn-progress-fill{display:block;width:100%;height:100%;transform-origin:left;background:#e6c77d;animation:turn-handoff 30s linear forwards}
-  .turn-order{display:flex;flex-wrap:wrap;gap:5px}.turn-order span{padding:3px 6px;border-bottom:1px solid rgba(226,199,127,.2);color:#b9c7aa;font-size:8px}.turn-order .current-step{border-color:#e6c77d;color:#f0d58f;font-weight:900}.turn-order .inactive-step{opacity:.35;text-decoration:line-through}
   @keyframes turn-handoff{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   .rule-hint{margin:9px 0;padding:9px 11px;border-left:2px solid #c7a55d;background:#f1eddb;color:#8a7445;font-size:10px}.action-panel{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #d8e0d0;border-radius:15px;background:#f8f8ed}.auto-target{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#e6eddd}.auto-target>span:first-child{color:#c49c50;font-size:20px}.auto-target div{display:grid;gap:2px}.auto-target small{color:#829078;font-size:8px;font-weight:900;letter-spacing:.12em}.auto-target strong{color:#345b41;font-size:12px}.auto-target .check{margin-left:auto;color:#5f8c5c;font-size:18px}.target-picker{display:grid;gap:7px}.target-options{display:flex;flex-wrap:wrap;gap:6px}.target-options button{padding:8px 11px;border:1px solid #d2ddca;border-radius:9px;background:#fffdf4;color:#4b6c4d;font-size:11px;font-weight:800}.target-options button.chosen{border-color:#648d67;background:#e1ecd9}.guess-picker{display:grid;gap:6px;color:#5c7459;font-size:10px;font-weight:850}.play-button:disabled{opacity:.42;box-shadow:none}.text-button{padding:8px;background:none;color:#84907d;font-size:10px;font-weight:800}.bot-thinking{display:flex;align-items:center;justify-content:center;gap:11px;margin:12px 0;padding:20px 12px;border:1px solid #d4ddc8;border-radius:15px;background:#f8f7ed;color:#7a8a70}.bot-thinking>span{color:#b79c5c;font-size:24px;animation:turn 3s linear infinite}.bot-thinking div{display:grid;gap:3px}.bot-thinking strong{color:#49664a;font-family:Georgia,serif;font-size:14px;font-weight:600}.bot-thinking small{color:#87927f;font-size:9px}
   .elimination-backdrop{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:18px;background:#14291fba;animation:fade-in .2s ease-out}
