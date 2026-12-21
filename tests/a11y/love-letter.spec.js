@@ -145,8 +145,11 @@ test.describe('Game accessibility and navigation', () => {
       && toastBounds.y < burgerBounds.y + burgerBounds.height
       && toastBounds.y + toastBounds.height > burgerBounds.y;
     expect(overlapsBurger).toBe(false);
+    const viewport = page.viewportSize();
     expect(toastBounds.x).toBeGreaterThanOrEqual(0);
-    expect(toastBounds.x + toastBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(toastBounds.x + toastBounds.width).toBeLessThanOrEqual(viewport.width);
+    expect(Math.abs(toastBounds.x + toastBounds.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(toastBounds.y + toastBounds.height / 2 - viewport.height / 2)).toBeLessThanOrEqual(1);
 
     await page.waitForTimeout(2800);
     await expect(actionToast).toBeVisible();

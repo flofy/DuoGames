@@ -39,6 +39,12 @@
   let botReadingRunning = $state(false);
   let fastForwardBots = $state(false);
 
+  // Keep viewport notifications outside the standalone game's overflow container.
+  function portal(node) {
+    document.body.appendChild(node);
+    return { destroy() { node.remove(); } };
+  }
+
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
   const forced = $derived(current ? forcedCard(current.hand) : -1);
@@ -572,7 +578,7 @@
 
 
     {#if toast}
-      <div class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status" aria-live="polite">
+      <div use:portal class="event-toast" class:toast-danger={toast.kind === 'elimination'} class:toast-success={toast.kind === 'victory'} role="status" aria-live="polite">
         <span aria-hidden="true">{toast.kind === 'elimination' ? '×' : toast.kind === 'victory' ? '✧' : '✿'}</span>
         <p>{toast.message}</p>
         <button type="button" class="toast-dismiss" aria-label="Fermer la notification" onclick={() => toast = null}>×</button>
@@ -1411,31 +1417,39 @@
   }
 
 
-  /* Notifications remain visible above the play area, even while a card is selected. */
-  .love .event-toast {
+  /* Notifications are portaled to body, then centered against the actual viewport. */
+  .event-toast {
     position: fixed;
-    top: max(12px, env(safe-area-inset-top));
+    top: 50%;
     left: 50%;
+    right: auto;
+    bottom: auto;
     z-index: 90;
-    width: min(520px, calc(100vw - 28px));
-    max-width: 520px;
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
     min-height: 54px;
     margin: 0;
     padding: 11px 12px;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
     border-color: rgba(230,199,125,.65);
     background: #102f23;
     box-shadow: 0 12px 32px rgba(0,0,0,.38), 0 0 0 1px rgba(230,199,125,.12);
     color: #fff4d8;
     pointer-events: auto;
+    animation: toast-center-in .2s cubic-bezier(.2,.8,.2,1) both;
   }
-  .love .event-toast p { flex: 1; min-width: 0; margin: 0; color: #fff4d8; font-size: 13px; font-weight: 650; line-height: 1.45; }
-  .love .event-toast.toast-danger { border-color: #d79a87; background: #492d2a; color: #fff0e7; }
-  .love .event-toast.toast-danger p { color: #fff0e7; }
-  .love .event-toast.toast-success { border-color: #e4ce8d; background: #3d452b; color: #fff5d8; }
-  .love .event-toast.toast-success p { color: #fff5d8; }
-  .love .toast-dismiss { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid rgba(255,244,216,.3); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff4d8; font-size: 20px; line-height: 1; }
-  .love .toast-dismiss:focus-visible { outline: 2px solid #f0d58f; outline-offset: 2px; }
+  .event-toast p { flex: 1; min-width: 0; margin: 0; color: #fff4d8; font-size: 13px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+  .event-toast.toast-danger { border-color: #d79a87; background: #492d2a; color: #fff0e7; }
+  .event-toast.toast-danger p { color: #fff0e7; }
+  .event-toast.toast-success { border-color: #e4ce8d; background: #3d452b; color: #fff5d8; }
+  .event-toast.toast-success p { color: #fff5d8; }
+  .toast-dismiss { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid rgba(255,244,216,.3); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff4d8; font-size: 20px; line-height: 1; }
+  .toast-dismiss:focus-visible { outline: 2px solid #f0d58f; outline-offset: 2px; }
+  @keyframes toast-center-in {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(.98); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
   .love .player-entry.out { position: relative; isolation: isolate; opacity: .76; filter: grayscale(1); }
   .love .player-entry.out::after {
     content: 'ÉCARTÉ';
@@ -1467,15 +1481,8 @@
   .love .final-hand.out { filter: grayscale(1); opacity: .68; }
   .love .final-hand.out .final-hand-player strong { color: #aeb5a7; text-decoration: line-through; text-decoration-color: #c58f7c; text-decoration-thickness: 1.5px; }
   @media (max-width: 600px) {
-    /* The shared burger is fixed at the top-right of the viewport.
-       Keep the toast on its own row below the burger hit area on phones. */
-    .love .event-toast {
-      top: max(66px, calc(env(safe-area-inset-top) + 54px));
-      box-sizing: border-box;
-      width: min(520px, calc(100vw - 24px));
-      max-width: calc(100vw - 24px);
-    }
-    .love .event-toast p { font-size: 12px; }
+    .event-toast { width: min(520px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
+    .event-toast p { font-size: 12px; }
   }
 
 </style>
