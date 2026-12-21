@@ -590,8 +590,6 @@
     {#if game.result}
       <div class="round-result-backdrop" role="presentation">
         <dialog open class="round-result" aria-modal="true" aria-labelledby="round-result-title">
-          <div class="result-art"><LoveLetterArt type={winnerCard ?? 'princess'} /></div>
-          <span class="eyebrow">UNE LETTRE A TROUVÉ SON DESTINATAIRE</span>
           <h2 id="round-result-title">{roundWinnerTitle}</h2>
           <p class="result-reason">{game.result.reason}</p>
           <section class="final-hands" aria-label="Une carte par joueur">
@@ -599,10 +597,12 @@
               {#each game.players as player, index}
                 <div class="final-hand" class:final-winner={game.result.winners.includes(index)}>
                   <div class="final-hand-player"><strong>{player.name}</strong>{#if game.result.winners.includes(index)}<span>✧ Vainqueur{game.result.winners.length > 1 ? ' ex æquo' : ''}</span>{:else if !player.alive}<span>Éliminé·e</span>{:else}<span>En lice</span>{/if}</div>
-                  {#if playerLastCards[index]}
-                    <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
-                  {:else if player.alive && player.hand[0]}
+                  {#if player.alive && player.hand[0]}
+                    <small class="final-card-label">Carte finale</small>
                     <LoveLetterCard type={player.hand[0].type} variant="compact" />
+                  {:else if playerLastCards[index]}
+                    <small class="final-card-label">Dernière carte jouée</small>
+                    <LoveLetterCard type={playerLastCards[index].card} variant="compact" />
                   {/if}
                 </div>
               {/each}
@@ -1288,6 +1288,7 @@
   .love .final-hand-player { display:grid; gap:2px; min-width:0; }
   .love .final-hand-player strong { overflow:hidden; color:#36533e; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
   .love .final-hand-player span { color:#80683b; font-size:9px; font-weight:800; }
+  .love .final-card-label { color:#b9c7aa; font-size:8px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
   .love .final-hand :global(.ll-card.compact) { min-height:84px; }
   .love .result-card-note { margin:8px 0; color:#c2cbb2; font-size:11px; }
   @media(max-width:600px){.love.targeting .player-card{padding-left:28px}}
