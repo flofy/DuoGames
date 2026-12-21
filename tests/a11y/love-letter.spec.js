@@ -40,6 +40,9 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.locator('.turn-clock')).toHaveClass(/paused/);
     await expect(card.locator('.action-panel')).toBeVisible();
     await expect(card.getByRole('button', { name: /Jouer cette carte/ })).toBeVisible();
+    await card.locator('.playing-card-face').click();
+    await expect(card).not.toHaveClass(/selected/);
+    await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
     await expect(page.locator('.hand-section > .action-panel')).toHaveCount(0);
   });
 
