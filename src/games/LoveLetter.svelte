@@ -37,6 +37,7 @@
   const matchWinner = $derived(game?.players.find((player) => player.tokens >= tokensToWin(game.players.length)));
   const winnerCard = $derived(game?.result ? Object.keys(CARD_INFO).find((type) => CARD_INFO[type].value === game.result.value) : null);
   const playerLastCards = $derived(game?.players.map((_, index) => game.events.slice().reverse().find((event) => event.actor === index && event.card)) ?? []);
+  const matchWinnerTitle = $derived(matchWinner ? (matchWinner.type === 'human' ? 'Tu remportes la partie !' : `${matchWinner.name} remporte la partie !`) : '');
   const roundWinnerTitle = $derived(game?.result ? (() => {
     const winners = game.result.winners.map((index) => game.players[index]);
     if (winners.length === 1 && winners[0].type === 'human') return 'Tu remportes la manche';
@@ -468,7 +469,7 @@
           </section>
           <p class="result-card-note">Carte la plus forte : {name(winnerCard)} · valeur {game.result.value}</p>
           <div class="scores">{#each game.players as player}<div><span>{player.name}</span><strong>✧ {player.tokens}</strong></div>{/each}</div>
-          {#if matchWinner}<div class="match-winner">✿ {matchWinner.name} remporte la partie !</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
+          {#if matchWinner}<div class="match-winner">✿ {matchWinnerTitle}</div>{:else}<button class="play-button" onclick={nextRound}>Nouvelle manche <span>→</span></button>{/if}
           <button class="text-button" onclick={restart}>Reconfigurer la partie</button>
         </dialog>
       </div>
