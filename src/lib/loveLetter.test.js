@@ -81,34 +81,15 @@ describe('Héritière et comportement des bots', () => {
   });
 });
 
-describe('Départage de la manche', () => {
-  it('désigne un seul gagnant en départageant les cartes de même valeur par les cartes jouées', () => {
+describe('Égalité en fin de manche', () => {
+  it('distribue un jeton à chaque joueur à égalité sur la carte la plus forte, sans comparer les cartes jouées', () => {
     const game = createGame({ playerCount: 3 }, rng);
     game.players[0].hand = [{ id: 'king-a', type: 'king', value: 6 }];
     game.players[1].hand = [{ id: 'king-b', type: 'king', value: 6 }];
     game.players[2].alive = false;
     game.events = [
       { id: 1, kind: 'play', actor: 0, card: 'guard' },
-      { id: 2, kind: 'play', actor: 1, card: 'priest' }
-    ];
-    game.deck = [];
-    game.phase = 'draw';
-
-    drawForTurn(game);
-
-    expect(game.result.winners).toEqual([1]);
-    expect(game.players.map((player) => player.tokens)).toEqual([0, 1, 0]);
-    expect(game.result.reason).toContain('plus grande valeur de cartes jouées');
-  });
-
-  it('attribue la victoire aux deux joueurs si les deux départages sont à égalité', () => {
-    const game = createGame({ playerCount: 3 }, rng);
-    game.players[0].hand = [{ id: 'king-a', type: 'king', value: 6 }];
-    game.players[1].hand = [{ id: 'king-b', type: 'king', value: 6 }];
-    game.players[2].alive = false;
-    game.events = [
-      { id: 1, kind: 'play', actor: 0, card: 'priest' },
-      { id: 2, kind: 'play', actor: 1, card: 'priest' }
+      { id: 2, kind: 'play', actor: 1, card: 'princess' }
     ];
     game.deck = [];
     game.phase = 'draw';
@@ -117,7 +98,8 @@ describe('Départage de la manche', () => {
 
     expect(game.result.winners).toEqual([0, 1]);
     expect(game.players.map((player) => player.tokens)).toEqual([1, 1, 0]);
-    expect(game.result.reason).toContain('remportent la manche ensemble');
+    expect(game.result.reason).toContain('chacun reçoit un jeton');
+    expect(game.result.reason).not.toContain('cartes jouées');
   });
 });
 
