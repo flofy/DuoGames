@@ -61,12 +61,20 @@ function finish(game, reasonOverride = null) {
   const alive = activePlayers(game);
   const contenders = alive.length ? alive : game.players.map((_, index) => index);
   const best = Math.max(...contenders.map((index) => game.players[index].hand[0]?.value ?? 0));
-  const winners = contenders.filter((index) => (game.players[index].hand[0]?.value ?? 0) === best);
+  const cardTied = contenders.filter((index) => (game.players[index].hand[0]?.value ?? 0) === best);
+  const playedValue = (index) => game.events.reduce((total, event) =>
+    total + (event.actor === index && event.card ? CARD_INFO[event.card]?.value ?? 0 : 0), 0);
+  const bestPlayedValue = Math.max(...cardTied.map(playedValue));
+  // Love Letter breaks a hand-card tie with the total value of cards played.
+  // If that is still tied, use the fixed seat order so one round has one winner.
+  const winners = [cardTied.find((index) => playedValue(index) === bestPlayedValue)];
   winners.forEach((index) => game.players[index].tokens++);
   const reason = reasonOverride ?? (alive.length === 1
     ? game.players[alive[0]].name + ' est le dernier joueur encore en lice.'
     : !game.deck.length
-      ? 'La pioche est épuisée : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ') est la carte la plus forte ; elle est détenue par ' + winners.map((index) => game.players[index].name).join(' & ') + '.'
+      ? cardTied.length > 1
+        ? 'La pioche est épuisée et plusieurs joueurs ont la carte la plus forte (' + best + '). Le départage revient à ' + game.players[winners[0]].name + ', qui totalise la plus grande valeur de cartes jouées' + (cardTied.filter((index) => playedValue(index) === bestPlayedValue).length > 1 ? ' ; l’ordre de jeu départage la dernière égalité' : '') + '.'
+        : game.players[winners[0]].name + ' détient la carte la plus forte : ' + CARD_INFO[CARD_TYPES.find((type) => CARD_INFO[type].value === best)].name + ' (valeur ' + best + ').'
       : 'La manche est résolue après l’élimination de tous les joueurs humains.');
   game.result = { winners, value: best, reason };
   game.phase = 'finished';
