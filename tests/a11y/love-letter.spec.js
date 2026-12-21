@@ -69,7 +69,7 @@ test.describe('Game accessibility and navigation', () => {
     await expect(choices.first()).toHaveCSS('background-image', /linear-gradient/);
     await expect(choices.first().locator('.player-card')).toHaveCSS('background-image', 'none');
 
-    await choices.first().click();
+    await choices.first().locator('.player-card').click();
     const selected = page.locator('.player-entry.target-selected');
     await expect(selected).toBeVisible();
     await expect(selected).toHaveCSS('background-image', /linear-gradient/);
