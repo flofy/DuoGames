@@ -289,6 +289,7 @@
       } else {
         toastTimer = undefined;
       }
+    }
     selected = null;
     target = null;
     clearTurnClock();
