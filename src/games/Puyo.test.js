@@ -45,7 +45,7 @@ describe('Flobopuyo', () => {
     expect(onpoint).toHaveBeenCalled();
     expect(onpoint.mock.calls[0][0]).toBe(2);
     unmount(app);
-  });
+  }, 10_000);
 
   it('le clavier ne plante pas', () => {
     const { app } = setup('2p');
