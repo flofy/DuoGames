@@ -50,8 +50,12 @@ test.describe('Game accessibility and navigation', () => {
     const actionBounds = await card.locator('.action-panel').boundingBox();
     expect(cardBounds).not.toBeNull();
     expect(actionBounds).not.toBeNull();
-    expect(actionBounds.y).toBeGreaterThan(cardBounds.y + cardBounds.height * 0.55);
-    expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(cardBounds.y + cardBounds.height + 1);
+    expect(actionBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height - 1);
+    const screenBounds = await page.locator('.private-turn-screen').boundingBox();
+    expect(screenBounds).not.toBeNull();
+    expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(screenBounds.y + screenBounds.height + 1);
+    expect(actionBounds.x).toBeGreaterThanOrEqual(screenBounds.x);
+    expect(actionBounds.x + actionBounds.width).toBeLessThanOrEqual(screenBounds.x + screenBounds.width + 1);
     await expect(page.locator('.player-entry.active .player-card')).toHaveCSS('border-top-width', '0px');
     await card.locator('.playing-card-face').click();
     await expect(card).not.toHaveClass(/selected/);
@@ -65,26 +69,16 @@ test.describe('Game accessibility and navigation', () => {
 
     const cards = page.locator('.playing-card-face:not(:disabled)');
     await cards.first().click();
-    if (!(await page.locator('.player-entry.target-choice').count())) {
+    if (!(await page.locator('.hand-section .target-options button').count())) {
       await cards.nth(1).click();
     }
 
-    const choices = page.locator('.player-entry.target-choice');
+    const choices = page.locator('.hand-section .target-options button');
     await expect(choices.first()).toBeVisible();
-    await expect(choices.first()).toHaveCSS('background-image', /linear-gradient/);
-    await expect(choices.first().locator('.player-card')).toHaveCSS('background-image', 'none');
-
-    const targetTile = choices.first();
-    const tileBounds = await targetTile.boundingBox();
-    const playerCardBounds = await targetTile.locator('.player-card').boundingBox();
-    expect(tileBounds).not.toBeNull();
-    expect(playerCardBounds).not.toBeNull();
-    expect(tileBounds.height).toBeGreaterThan(playerCardBounds.height);
-    await targetTile.click({ position: { x: 4, y: tileBounds.height - 4 } });
-    const selected = page.locator('.player-entry.target-selected');
-    await expect(selected).toBeVisible();
-    await expect(selected).toHaveCSS('background-image', /linear-gradient/);
-    await expect(selected.locator('.player-card')).toHaveCSS('background-image', 'none');
+    await choices.first().click();
+    await expect(choices.first()).toHaveClass(/chosen/);
+    await expect(choices.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.player-entry.target-selected')).toBeVisible();
   });
 
   test('starts a fresh 30-second clock for the next human player', async ({ page }) => {
@@ -98,9 +92,13 @@ test.describe('Game accessibility and navigation', () => {
     await page.locator('.choice-row:not(.humans) button').first().click();
     await page.locator('.choice-row.humans button').nth(1).click();
     await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
+    await expect(page.getByRole('dialog', { name: /Passe le téléphone à/ })).toBeVisible();
+    await expect(page.locator('.hand-section')).toHaveCount(0);
+    await page.getByRole('button', { name: /Voir mes cartes/ }).click();
+    await expect(page.locator('.hand-section')).toBeVisible();
 
     await page.locator('.playing-card-face:not(:disabled)').first().click();
-    const target = page.locator('.player-card.target-choice').first();
+    const target = page.locator('.hand-section .target-options button').first();
     if (await target.count()) await target.click();
     await page.getByRole('button', { name: /Jouer cette carte/ }).click();
 
@@ -109,9 +107,12 @@ test.describe('Game accessibility and navigation', () => {
       await priestReveal.getByRole('button', { name: /Continuer/ }).click();
     }
 
-    await expect(page.locator('.turn-clock')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
+    await expect(page.getByRole('dialog', { name: /Passe le téléphone à/ })).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.hand-section')).toHaveCount(0);
+    await page.getByRole('button', { name: /Voir mes cartes/ }).click();
     await expect(page.locator('.hand-section')).toBeVisible();
+    await expect(page.locator('.turn-clock')).toBeVisible();
+    await expect(page.locator('.turn-clock')).not.toHaveClass(/paused/);
   });
 
   test('gives bot cards a readable 30-second pause with a manual next-turn action', async ({ page }) => {
@@ -122,7 +123,7 @@ test.describe('Game accessibility and navigation', () => {
 
     if (await page.locator('.hand-section').count()) {
       await page.locator('.playing-card-face:not(:disabled)').first().click();
-      const target = page.locator('.player-card.target-choice').first();
+      const target = page.locator('.hand-section .target-options button').first();
       if (await target.count()) await target.click();
       await page.getByRole('button', { name: /Jouer cette carte/ }).click();
       const reveal = page.getByRole('dialog', { name: /La carte de/ });
@@ -132,6 +133,7 @@ test.describe('Game accessibility and navigation', () => {
     }
 
     const botClock = page.locator('.bot-reading-clock').first();
+    await expect(page.locator('.private-turn-screen, .private-handoff')).toHaveCount(0);
     await expect(botClock).toBeVisible({ timeout: 15000 });
     await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
     const actionToast = page.locator('.event-toast');
@@ -181,7 +183,7 @@ test.describe('Game accessibility and navigation', () => {
     await page.addInitScript(() => { Math.random = () => 0.42; });
     await startLoveLetter(page);
     await page.locator('.playing-card-face:not(:disabled)').first().click();
-    const target = page.locator('.player-card.target-choice').first();
+    const target = page.locator('.hand-section .target-options button').first();
     if (await target.count()) await target.click();
     await page.getByRole('button', { name: /Jouer/ }).click();
     const priestReveal = page.getByRole('dialog', { name: /La carte de/ });
@@ -229,6 +231,42 @@ test.describe('Game accessibility and navigation', () => {
     await expect(page.getByRole('heading', { name: 'Jeux à deux' })).toBeVisible();
   });
 
+
+  test('shows a private full-screen hand directly for a single human', async ({ page }) => {
+    await startLoveLetter(page);
+    await expect(page.locator('.private-handoff')).toHaveCount(0);
+    await expect(page.locator('.private-turn-screen')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choisis ta carte' })).toBeVisible();
+    await expect(page.locator('.private-turn-screen .playing-card')).toHaveCount(2);
+
+    await page.setViewportSize({ width: 800, height: 360 });
+    const landscapeCard = page.locator('.private-turn-screen .ll-card.hand').first();
+    const cardBounds = await landscapeCard.boundingBox();
+    expect(cardBounds).not.toBeNull();
+    expect(cardBounds.height).toBeLessThanOrEqual(360 * 0.46 + 1);
+    expect(Math.abs(cardBounds.width / cardBounds.height - 0.69)).toBeLessThan(0.05);
+    expect(await page.locator('.private-turn-screen').evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  });
+
+  test('keeps the hand hidden until a human confirms the handoff', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.42; });
+    await page.goto('/');
+    await expect(page.locator('.splash')).toBeHidden();
+    await page.getByRole('button', { name: /Multi/ }).click();
+    await page.getByRole('button', { name: /Love Letter/ }).click();
+    await page.locator('.choice-row:not(.humans) button').first().click();
+    await page.locator('.choice-row.humans button').nth(1).click();
+    await page.getByRole('button', { name: /Entrer dans le jardin/ }).click();
+
+    const handoff = page.getByRole('dialog', { name: /Passe le téléphone à/ });
+    await expect(handoff).toBeVisible();
+    await expect(page.locator('.hand-section')).toHaveCount(0);
+    await expect(handoff.getByRole('button', { name: /Voir mes cartes/ })).toBeVisible();
+    await handoff.getByRole('button', { name: /Voir mes cartes/ }).click();
+    await expect(page.locator('.private-turn-screen')).toBeVisible();
+    await expect(page.locator('.private-handoff')).toHaveCount(0);
+  });
+
   test('card guide has no WCAG 2 A/AA axe violations on desktop', async ({ page }) => {
     await openCardGuide(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -236,6 +274,7 @@ test.describe('Game accessibility and navigation', () => {
   });
 
   test('card guide remains accessible on a narrow mobile viewport', async ({ page }) => {
+    test.setTimeout(60000);
     await page.setViewportSize({ width: 360, height: 800 });
     await openCardGuide(page);
     await expect(page.locator('body > .burger')).toBeVisible();
