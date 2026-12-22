@@ -161,6 +161,11 @@ test.describe('Game accessibility and navigation', () => {
     await page.waitForTimeout(2800);
     await expect(actionToast).toBeVisible();
 
+    // The centered notification intentionally captures pointer events until
+    // dismissed; close it before interacting with the card underneath.
+    await actionToast.getByRole('button', { name: 'Fermer la notification' }).click();
+    await expect(actionToast).toHaveCount(0);
+
     const botEntry = page.locator('.player-entry').filter({ has: botClock });
     await botEntry.locator('.player-last-card').click();
     await expect(botClock).toHaveClass(/paused/);
