@@ -136,9 +136,10 @@ test.describe('Game accessibility and navigation', () => {
     await expect(botClock.getByRole('button', { name: /Tour suivant/ })).toBeVisible();
     const actionToast = page.locator('.event-toast');
     await expect(actionToast).toBeVisible();
-    await actionToast.evaluate(async (element) => {
-      await Promise.all(element.getAnimations().map((animation) => animation.finished));
-    });
+    // Wait for the toast entrance transition through Playwright's retryable
+    // assertion instead of awaiting every Web Animation (which can remain
+    // pending in headless desktop Chromium).
+    await expect(actionToast).toHaveCSS('opacity', '1');
     expect(await actionToast.evaluate((element) => element.parentElement === document.body)).toBe(true);
 
     // The notification must never sit underneath the fixed burger control.
