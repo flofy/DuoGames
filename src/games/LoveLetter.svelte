@@ -1824,7 +1824,24 @@
     }
     .love .private-turn-screen .playing-card-face {
       flex: none;
-      height: clamp(185px, 28dvh, 220px);
+      height: clamp(225px, 32dvh, 255px);
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand) {
+      aspect-ratio: .60;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .name-ribbon) {
+      min-height: 27px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .power-panel) {
+      min-height: 48px;
+      gap: 3px;
+      padding: 5px 5px 3px;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .power-panel p) {
+      font-size: 9px;
+      line-height: 1.25;
     }
     .love .private-turn-screen .playing-card.selected .ll-card.hand {
       padding-bottom: 0 !important;
