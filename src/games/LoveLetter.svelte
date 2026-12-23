@@ -1745,22 +1745,27 @@
     margin: 0 auto;
     aspect-ratio: .68;
   }
+  /* Desktop keeps the action attached to the selected card; mobile moves it below. */
   .love .private-turn-screen .playing-card.selected .ll-card.hand {
-    padding-bottom: 0 !important;
+    padding-bottom: 92px !important;
   }
   .love .private-turn-screen .playing-card.selected .ll-card.hand .power-panel {
-    visibility: visible !important;
+    visibility: hidden !important;
   }
   .love .private-turn-screen .playing-card .action-panel {
-    position: relative !important;
-    z-index: 2;
-    width: 100%;
-    max-width: 320px;
-    margin: 10px auto 0;
-    padding: 0;
+    position: absolute !important;
+    z-index: 4;
+    right: 7px;
+    bottom: 7px;
+    left: 7px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 8px 7px 6px;
     border: 0;
-    border-radius: 0;
-    background: transparent;
+    border-top: 1px solid rgba(230,199,125,.45);
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg,rgba(9,39,31,.96),#08271ffb);
     gap: 10px;
   }
   .love .private-turn-screen .playing-card .action-panel .play-button {
@@ -1812,6 +1817,33 @@
   .love .private-turn-screen button:focus-visible {
     outline: 3px solid #f1d27b;
     outline-offset: 4px;
+  }
+  @media (max-width: 600px) {
+    .love .private-turn-screen .playing-card {
+      height: auto;
+    }
+    .love .private-turn-screen .playing-card-face {
+      flex: none;
+      height: clamp(185px, 28dvh, 220px);
+    }
+    .love .private-turn-screen .playing-card.selected .ll-card.hand {
+      padding-bottom: 0 !important;
+    }
+    .love .private-turn-screen .playing-card.selected .ll-card.hand .power-panel {
+      visibility: visible !important;
+    }
+    .love .private-turn-screen .playing-card .action-panel {
+      position: relative !important;
+      inset: auto;
+      z-index: 2;
+      width: 100%;
+      max-width: 320px;
+      margin: 10px auto 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
   }
   @media (max-height: 650px) {
     .love .private-turn-screen {

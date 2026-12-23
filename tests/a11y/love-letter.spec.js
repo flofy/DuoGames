@@ -50,7 +50,12 @@ test.describe('Game accessibility and navigation', () => {
     const actionBounds = await card.locator('.action-panel').boundingBox();
     expect(cardBounds).not.toBeNull();
     expect(actionBounds).not.toBeNull();
-    expect(actionBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height - 1);
+    if (page.viewportSize().width <= 600) {
+      expect(actionBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height - 1);
+    } else {
+      expect(actionBounds.y).toBeGreaterThanOrEqual(cardBounds.y);
+      expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(cardBounds.y + cardBounds.height + 1);
+    }
     const screenBounds = await page.locator('.private-turn-screen').boundingBox();
     expect(screenBounds).not.toBeNull();
     expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(screenBounds.y + screenBounds.height + 1);
