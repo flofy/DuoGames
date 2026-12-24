@@ -12,6 +12,7 @@
   let difficulty = $state('normal');
   let game = $state(null);
   let selected = $state(null);
+  let privateReady = $state(false);
   let target = $state(null);
   let guess = $state('princess');
   let showCardGuide = $state(false);
@@ -49,6 +50,7 @@
 
   const current = $derived(game?.players[game.current]);
   const bot = $derived(current?.type === 'bot');
+  const multipleHumans = $derived((game?.players.filter((player) => player.type === 'human' && player.alive).length ?? 0) > 1);
   const forced = $derived(current ? forcedCard(current.hand) : -1);
   const targets = $derived(game && selected ? legalTargets(game, game.current, selected.type === 'prince') : []);
   const needsTarget = $derived(Boolean(selected && ['guard', 'priest', 'baron', 'prince', 'king'].includes(selected.type) && targets.length));
@@ -94,9 +96,11 @@
           ? '.elimination-dialog'
           : priestReveal
             ? '.priest-reveal-dialog'
-            : game?.result
-              ? '.round-result-page'
-              : null;
+            : game && !game.result && !bot && game.phase === 'play'
+              ? privateReady ? '.private-turn-screen' : multipleHumans ? '.private-handoff' : null
+              : game?.result
+                ? '.round-result-page'
+                : null;
     if (!selector) return;
     tick().then(() => {
       document.querySelector(`${selector} button:not(:disabled), ${selector} select:not(:disabled)`)?.focus();
@@ -227,13 +231,15 @@
     lastPlayed = null;
     seenEventId = 0;
     fastForwardBots = false;
+    privateReady = false;
     game = createGame({ playerCount, humanCount, difficulty });
     selected = null;
     target = null;
     if (game.players[game.current].type === 'bot') runBot();
     else {
       game = drawForTurn(game);
-      startTurnClock();
+      privateReady = game.players.filter((player) => player.type === 'human' && player.alive).length <= 1;
+      if (privateReady) startTurnClock();
     }
   }
 
@@ -252,6 +258,7 @@
     game = null;
     selected = null;
     target = null;
+    privateReady = false;
   }
 
   function nextRound() {
@@ -277,10 +284,12 @@
     game = next;
     selected = null;
     target = null;
+    privateReady = false;
     if (game.players[game.current].type === 'bot') runBot();
     else {
       game = drawForTurn(game);
-      startTurnClock();
+      privateReady = game.players.filter((player) => player.type === 'human' && player.alive).length <= 1;
+      if (privateReady) startTurnClock();
     }
   }
 
@@ -295,7 +304,8 @@
       game = drawForTurn(game);
       selected = null;
       target = null;
-      startTurnClock();
+      privateReady = game.players.filter((player) => player.type === 'human' && player.alive).length <= 1;
+      if (privateReady) startTurnClock();
     }
   }
 
@@ -325,6 +335,7 @@
     }
     selected = null;
     target = null;
+    privateReady = false;
     clearTurnClock();
     sfx('tap');
     if (revealForHuman) {
@@ -340,6 +351,12 @@
     } else {
       scheduleAfterAction();
     }
+  }
+
+  function revealPrivateHand() {
+    if (!game || game.result || bot || game.phase !== 'play' || privateReady) return;
+    privateReady = true;
+    startTurnClock();
   }
 
   function play() {
@@ -449,7 +466,11 @@
           ? document.querySelector('.elimination-dialog')
           : priestReveal
             ? document.querySelector('.priest-reveal-dialog')
-            : null;
+            : privateReady
+              ? document.querySelector('.private-turn-screen')
+              : multipleHumans && game?.phase === 'play'
+                ? document.querySelector('.private-handoff')
+                : null;
 
     if (event.key === 'Escape') {
       if (zoomedPlayedCard) { zoomedPlayedCard = null; resumeBotReading(); }
@@ -476,7 +497,7 @@
     }
   }
 
-  onDestroy(() => { clearTimeout(timer); clearTimeout(transitionTimer); clearTimeout(turnClockTimer); clearTimeout(botReadingTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
+  onDestroy(() => { clearTimeout(timer); clearTimeout(turnClockTimer); clearTimeout(botReadingTimer); clearTimeout(toastTimer); clearTimeout(revealTimer); });
 </script>
 
 <svelte:window onkeydown={handleOverlayKeydown} />
@@ -583,7 +604,7 @@
           <div class="player-info"><strong>{player.name}</strong><small>{!player.alive ? 'Écarté·e' : player.protected ? 'Sous protection' : index === game.current ? (player.type === 'human' ? 'À ton tour' : 'À son tour') : 'En attente'}</small></div>
           <div class="token-count"><span>✧</span>{player.tokens}</div>
           {#if player.alive}<div class="hidden-card"><span>✿</span></div>{:else}<div class="eliminated-mark">×</div>{/if}
-          {#if player.knownCard && player.knownBy === game.current && current?.type === 'human' && index !== game.current && player.alive}
+          {#if privateReady && player.knownCard && player.knownBy === game.current && current?.type === 'human' && index !== game.current && player.alive}
             <small class="known-card">Révélée : {name(player.knownCard)}</small>
           {/if}
         </button>
@@ -650,9 +671,20 @@
       </div>
     {/if}
 
-    {#if !game.result && !bot}
-      <section class="hand-section">
-        <div class="section-heading"><div><span class="eyebrow">TES SECRETS</span><h2>Choisis ta carte</h2></div><span class="hand-count">2 cartes</span></div>
+    {#if !game.result && !bot && game.phase === 'play' && multipleHumans && !privateReady && !eliminationNotice && !priestReveal}
+      <section class="private-handoff" role="dialog" aria-modal="true" aria-labelledby="private-handoff-title">
+        <span class="handoff-emblem" aria-hidden="true">✿</span>
+        <span class="eyebrow">À TOI DE JOUER</span>
+        <h2 id="private-handoff-title">Passe le téléphone à</h2>
+        <p class="handoff-player">{current.name}</p>
+        <p class="handoff-caption">Les cartes restent secrètes. Installe-toi avant de découvrir ta main.</p>
+        <button class="play-button" type="button" onclick={revealPrivateHand}>Voir mes cartes <span aria-hidden="true">→</span></button>
+      </section>
+    {/if}
+
+    {#if !game.result && !bot && game.phase === 'play' && privateReady}
+      <section class="hand-section private-turn-screen" role="dialog" aria-modal="true" aria-labelledby="private-turn-title">
+        <div class="section-heading"><div><span class="eyebrow">TOUR DE {current.name}</span><h2 id="private-turn-title">Choisis ta carte</h2><p class="private-turn-hint">Ces cartes sont visibles uniquement par toi.</p></div><span class="hand-count">2 cartes</span></div>
         <div class="hand">
           {#each current.hand as card}
             <div class="playing-card" class:selected={selected?.id === card.id} class:locked={forced >= 0 && current.hand[forced].id !== card.id}>
@@ -665,7 +697,14 @@
                     {#if targets.length === 1}
                       <div class="auto-target"><span>✧</span><div><small>CIBLE AUTOMATIQUE</small><strong>{game.players[target].name}</strong></div><span class="check">✓</span></div>
                     {:else}
-                      <p class="target-hint">Choisis ta cible parmi les joueurs.</p>
+                      <div class="target-picker">
+                        <span class="target-hint">Choisis ta cible</span>
+                        <div class="target-options">
+                          {#each targets as targetIndex}
+                            <button type="button" class:chosen={target === targetIndex} aria-pressed={target === targetIndex} onclick={() => target = targetIndex}>{game.players[targetIndex].name}</button>
+                          {/each}
+                        </div>
+                      </div>
                     {/if}
                   {/if}
                   {#if selected.type === 'guard'}
@@ -1586,6 +1625,265 @@
   @media (max-width: 600px) {
     .event-toast { width: min(520px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
     .event-toast p { font-size: 12px; }
+  }
+
+  /* Private turns are deliberately a single full-screen game surface. */
+  .love .private-handoff,
+  .love .private-turn-screen {
+    position: fixed;
+    z-index: 55;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(196,160,91,.18), transparent 48%),
+      linear-gradient(160deg,#102b21 0%,#0b211a 58%,#081a15 100%);
+    color: #eee8d5;
+  }
+  .love .private-handoff {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 2.5vh, 22px);
+    text-align: center;
+    animation: fade-in .2s ease-out;
+  }
+  .love .handoff-emblem {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    color: #e6c77d;
+    font-size: 44px;
+  }
+  .love .private-handoff h2 {
+    margin: 0;
+    color: #f2e7c8;
+    font-family: Georgia,serif;
+    font-size: clamp(27px, 6vw, 42px);
+    font-weight: 500;
+  }
+  .love .handoff-player {
+    margin: 0;
+    color: #e6c77d;
+    font-family: Georgia,serif;
+    font-size: clamp(34px, 8vw, 58px);
+    font-weight: 700;
+  }
+  .love .handoff-caption {
+    max-width: 340px;
+    margin: 0;
+    color: #c2cbb2;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .love .private-handoff .play-button {
+    width: min(100%, 340px);
+    min-height: 54px;
+    margin-top: 12px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .love .private-turn-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(14px, 3vh, 28px);
+    animation: fade-in .2s ease-out;
+  }
+  .love .private-turn-screen .section-heading {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    align-items: center;
+  }
+  .love .private-turn-screen .section-heading h2 {
+    margin-top: 5px;
+    color: #f2e7c8;
+    font-size: clamp(25px, 5vw, 38px);
+  }
+  .love .private-turn-hint {
+    margin: 7px 0 0;
+    color: #c2cbb2;
+    font-size: 12px;
+  }
+  .love .private-turn-screen .hand {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    align-items: stretch;
+    gap: clamp(12px, 3vw, 24px);
+  }
+  .love .private-turn-screen .playing-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .love .private-turn-screen .playing-card-face {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .love .private-turn-screen .playing-card-face :global(.ll-card.hand) {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    aspect-ratio: .68;
+  }
+  /* Desktop keeps the action attached to the selected card; mobile moves it below. */
+  .love .private-turn-screen .playing-card.selected .ll-card.hand {
+    padding-bottom: 92px !important;
+  }
+  .love .private-turn-screen .playing-card.selected .ll-card.hand .power-panel {
+    visibility: hidden !important;
+  }
+  .love .private-turn-screen .playing-card .action-panel {
+    position: absolute !important;
+    z-index: 4;
+    right: 7px;
+    bottom: 7px;
+    left: 7px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 8px 7px 6px;
+    border: 0;
+    border-top: 1px solid rgba(230,199,125,.45);
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg,rgba(9,39,31,.96),#08271ffb);
+    gap: 10px;
+  }
+  .love .private-turn-screen .playing-card .action-panel .play-button {
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .love .private-turn-screen .target-picker {
+    gap: 8px;
+  }
+  .love .private-turn-screen .target-hint {
+    color: #d7d0b8;
+    font-size: 12px;
+  }
+  .love .private-turn-screen .target-options {
+    gap: 8px;
+  }
+  .love .private-turn-screen .target-options button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-color: rgba(226,199,127,.4);
+    border-radius: 10px;
+    background: rgba(255,255,255,.07);
+    color: #f2e7c8;
+    font-size: 13px;
+  }
+  .love .private-turn-screen .target-options button.chosen {
+    border-color: #e6c77d;
+    background: rgba(230,199,125,.2);
+    color: #fff2cc;
+  }
+  .love .private-turn-screen .guess-picker {
+    color: #e3d8b6;
+    font-size: 12px;
+  }
+  .love .private-turn-screen .guess-picker select {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .love .private-turn-screen .rule-hint {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    background: transparent;
+    color: #d8c99e;
+  }
+  .love .private-turn-screen button:focus-visible {
+    outline: 3px solid #f1d27b;
+    outline-offset: 4px;
+  }
+  @media (max-width: 600px) {
+    .love .private-turn-screen .playing-card {
+      display: flex;
+      height: auto;
+    }
+    .love .private-turn-screen .playing-card-face {
+      position: relative;
+      inset: auto;
+      flex: none;
+      width: 100%;
+      height: clamp(225px, 32dvh, 255px);
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand) {
+      aspect-ratio: .60;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .name-ribbon) {
+      min-height: 27px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .power-panel) {
+      min-height: 48px;
+      gap: 3px;
+      padding: 5px 5px 3px;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand .power-panel p) {
+      font-size: 9px;
+      line-height: 1.25;
+    }
+    .love .private-turn-screen .playing-card.selected .ll-card.hand {
+      padding-bottom: 0 !important;
+    }
+    .love .private-turn-screen .playing-card.selected .ll-card.hand .power-panel {
+      visibility: visible !important;
+    }
+    .love .private-turn-screen .playing-card .action-panel {
+      position: relative !important;
+      inset: auto;
+      z-index: 2;
+      width: 100%;
+      max-width: 320px;
+      margin: 10px auto 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+  }
+  @media (max-height: 650px) {
+    .love .private-turn-screen {
+      justify-content: flex-start;
+      gap: 10px;
+    }
+    .love .private-turn-screen .playing-card-face :global(.ll-card.hand) {
+      max-width: min(100%, calc(46dvh * .69));
+      max-height: 46dvh;
+    }
+    .love .private-turn-screen .playing-card .action-panel {
+      max-width: min(100%, calc(46dvh * .69));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .love .private-handoff,
+    .love .private-turn-screen {
+      animation: none;
+    }
   }
 
 </style>
