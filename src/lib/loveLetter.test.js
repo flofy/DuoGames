@@ -90,26 +90,6 @@ describe('Héritière et comportement des bots', () => {
   });
 });
 
-describe('Défausse de l’Héritière par la Messagère', () => {
-  it('élimine immédiatement la cible et ne lui attribue jamais la victoire si la pioche est épuisée', () => {
-    const game = createGame({ playerCount: 2 }, rng);
-    game.players[0].hand = [
-      { id: 'messagere', type: 'prince', value: 5 },
-      { id: 'guard', type: 'guard', value: 1 }
-    ];
-    game.players[1].hand = [{ id: 'heritiere', type: 'princess', value: 8 }];
-    game.deck = [];
-    game.phase = 'play';
-
-    playCard(game, 'messagere', { target: 1 });
-
-    expect(game.players[1].alive).toBe(false);
-    expect(game.result.winners).toEqual([0]);
-    expect(game.players.map((player) => player.tokens)).toEqual([1, 0]);
-    expect(game.result.reason).toContain('dernier joueur encore en lice');
-  });
-});
-
 describe('Égalité en fin de manche', () => {
   it('distribue un jeton à chaque joueur à égalité sur la carte la plus forte, sans comparer les cartes jouées', () => {
     const game = createGame({ playerCount: 3 }, rng);

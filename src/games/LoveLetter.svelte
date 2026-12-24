@@ -1820,10 +1820,14 @@
   }
   @media (max-width: 600px) {
     .love .private-turn-screen .playing-card {
+      display: flex;
       height: auto;
     }
     .love .private-turn-screen .playing-card-face {
+      position: relative;
+      inset: auto;
       flex: none;
+      width: 100%;
       height: clamp(225px, 32dvh, 255px);
     }
     .love .private-turn-screen .playing-card-face :global(.ll-card.hand) {
